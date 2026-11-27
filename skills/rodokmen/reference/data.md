@@ -39,7 +39,10 @@ P = {
   Názvy obcí ve faktech používá mapa (`mista.json` → `re`). Datum piš hned za značku (`"* 14. 2. 1890 Holice"`,
   `"× 3/1867"`, `"† asi 1785"`, `"† před 1740"`): podle jeho přesnosti hlídá `kontrola.py` i stránka Časová osa
   časovou návaznost (otec zemřel dřív, než se dítě mohlo narodit, matce by bylo 12 let…). Celé datum pozná víc než
-  jen rok, „asi“ počítá s tolerancí ±5 let a hlásí se jen rozpor, který platí pro všechna možná data.
+  jen rok, „asi“ počítá s tolerancí ±5 let a hlásí se jen rozpor, který platí pro všechna možná data. Názvy obcí piš jednotně,
+  ať z faktů jde strojově skládat životní osu, domy a povolání: **dům vždy „Obec čp. N“** („1930 rolník, majitel domu Holice čp. 57“; samotné „čp. N“ se
+  vztáhne k poslední zmíněné obci), **rok nebo datum na začátek** („1869 hospodář v čp. 16“) a **povolání vlastní,
+  v 1. pádu** („sedlák“, „služebná“ – ne „dcera sedláka“).
   Sňatek jmenuje partnera (`× 1919 Holice Josefa Pokorná`); `kontrola.py` hlásí, když žádný sňatek nejmenuje osobu
   na sousedním čísle (manžel 2k, manželka 2k+1, i přes `SAME`). U `doc` hlásí `čp.`, které není v žádném citovaném
   zápisu (`shrnuti`, přepis) jako číslo domu (`čp. 23`, `No 23`, `N. 23`, `[Dům] 23`, `z Ostřetína 23`; datum, věk ani
