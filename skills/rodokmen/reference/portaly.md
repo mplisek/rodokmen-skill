@@ -68,6 +68,8 @@ pauza aspoň 5 s (10 s při listování), nejvýš 120 otevření stránky za ho
 (zapíše se do brzdy `slusne.py`, výstupní kód 4), výzva k přihlášení se vrací uživateli (kód 5). Hook `hlidac_site.py` ruční `Start-Process` prohlížeče
 s adresou takového portálu nebo s `--remote-debugging-port` zamítne; povolený je jen `prohlizec.py`. Čtení pořád jen tempem člověka; smyčky přes celé
 svazky jsou zakázané (SKILL.md → Šetrně k archivům).
+Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové okno PowerShellu**, které by jeho příkazy
+řetězily do dávky stahování; zamítne-li spuštění kontrola oprávnění, neobcházej ji.
 
 ## SOA Třeboň (digi.ceskearchivy.cz) – jen v prohlížeči
 
