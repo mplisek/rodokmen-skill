@@ -114,6 +114,10 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
   U sedláků se zachovanými gruntovními knihami je reálné dno **kolem roku 1650**.
 - **Kniha se nedochovala:** druhopisy a samostatné rejstříky, gruntovní knihy, soupisy (konskripce), u mužů
   vojenské odvodní listiny (Musterlisten). Spojuje číslo domu.
+- **Křest předka není dostupný** (jiný archiv, chybí): čti křty dětí jmenovce ze stejné vsi, třeba bočního příbuzného –
+  uvádějí oba jeho rodiče.
+- **Úmrtí starého člověka mlčí:** projdi celé písmeno rejstříků zemřelých ve **všech navazujících knihách** farnosti, kam
+  se rodina přestěhovala, i když předchozí svazky nic neukázaly (nález bývá 5–10 let po posledním výskytu).
 - **Nemanželské dítě:** legitimace na okraji → pozdější sňatek matky → kmotři → soudní spis o otcovství →
   gruntovní kniha. Spojuje matka a dům dítěte.
 - **Odešel do Vídně:** vídeňská farnost → policejní přihlášky: pro narozené před 1897 sbírka „Austria, Vienna,

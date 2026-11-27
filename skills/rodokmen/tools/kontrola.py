@@ -7,6 +7,7 @@ Hlídá i časovou návaznost narození, sňatků a úmrtí (pravidla v tools/ch
 stejnou osobu na dvou číslech bez SAME (tools/graf.py).
 Návratový kód 1, pokud jsou chyby.
 """
+import ast
 import datetime, json, os, re, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidá složku skriptu: chronologie.py, graf.py…
@@ -17,6 +18,10 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
         _s.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu do cesty
 import chronologie  # noqa: E402 – pravidla časové návaznosti (tools/chronologie.py)
+try:
+    from zaznamy_store import POMOCNIK  # noqa: E402 – sdílený vzor údajů o procesu (povolání „pomocník“ neplatí)
+except ImportError:
+    POMOCNIK = r"pomocník"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # stejná pravidla jako mapa na webu
@@ -55,6 +60,24 @@ def research_log_stats(path):
             else:
                 seen[normalized] = identifier
     return rows, sorted(duplicates, key=str.casefold)
+
+
+def dvojite_klice(zdroj):
+    """Stejný klíč dvakrát ve slovníku P, RODINA, SAME nebo LINES: Python tiše nechá platit jen poslední."""
+    err = []
+    for uzel in ast.parse(zdroj).body:
+        if not (isinstance(uzel, ast.Assign) and isinstance(uzel.value, ast.Dict)):
+            continue
+        jmeno = next((t.id for t in uzel.targets if isinstance(t, ast.Name)), "")
+        if jmeno not in ("P", "RODINA", "SAME", "LINES"):
+            continue
+        radky = {}
+        for k in uzel.value.keys:
+            if isinstance(k, ast.Constant):
+                radky.setdefault(k.value, []).append(k.lineno)
+        err += [f"{jmeno}: klíč {k!r} je v data/osoby.py {len(r)}× (řádky {', '.join(map(str, r))}) – platí jen poslední, "
+                "ostatní se ztrácejí; slouč je do jedné položky" for k, r in radky.items() if len(r) > 1]
+    return err
 
 
 # „otec Václava (72)“ = tato osoba je otcem osoby 72; „syn Jana Nováka (36)“ = je synem osoby 36.
@@ -160,9 +183,11 @@ def main():
     err, warn, info = [], [], []
     ns = {}
     try:
-        exec(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read(), ns)
+        zdroj_osob = open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read()
+        exec(zdroj_osob, ns)
     except Exception as e:  # noqa: BLE001
         sys.exit(f"CHYBA: data/osoby.py nejde načíst: {e}")
+    err += dvojite_klice(zdroj_osob)
     P, SIDE, LINES, SAME = ns.get("P", {}), ns.get("SIDE", []), ns.get("LINES", {}), ns.get("SAME", {})
     zaz = jload("zaznamy.json", [])
     import ucastnici   # účastníci zápisu: kontrola tvaru a odvození vazby zápis ↔ osoba (tools/ucastnici.py)
@@ -622,7 +647,7 @@ def main():
         pass
 
     # údaje o procesu (kdo práci udělal, jak se ověřilo, čísla úkolů) v textech pro web – pravidla: reference/zapisy.md
-    proces = re.compile(r"pomocník|\bagent\w*|\bsonnet\b|\bClaude\b|(?:ověřen\w*|čten\w*|přečten\w*) (?:na|z) (?:snímk\w+|výřez\w+|výřezu)"
+    proces = re.compile(POMOCNIK + r"|\bagent\w*|\bsonnet\b|\bClaude\b|(?:ověřen\w*|čten\w*|přečten\w*) (?:na|z) (?:snímk\w+|výřez\w+|výřezu)"
                         r"|\bvlna \d|\bN\d{1,2}[a-z]\b|\bU-\d{4}\b|čtyř oči|nečteno mnou|mnou ověřen", re.I)
     nalezy = []
     for k, o in P.items():
@@ -644,6 +669,10 @@ def main():
     rows, duplicate_ids = research_log_stats(log)
     if duplicate_ids:
         err.append(f"deník obsahuje duplicitní identifikátory: {', '.join(duplicate_ids)}")
+    denik = os.path.join(DATA, "denik.jsonl")   # strukturovaný deník má přednost před starou tabulkou
+    if os.path.exists(denik):
+        with open(denik, encoding="utf-8-sig") as f:
+            rows = sum(1 for radek in f if radek.strip())
     print(f"{len(P)} osob, {len(zaz)} zápisů, {len(svazky)} svazků, {rows} řádků deníku")
     for e in err:
         print("CHYBA:", e)

@@ -78,7 +78,8 @@ P = {
 - `PARTNERI` (volitelné) – sňatky s podrobnostmi, i mezi předky (druhé manželství):
   `dict(a=44, b="rosalie-culkova", rok=1850, misto="Libice", konec="ovdověl 1860")`; `a`/`b` = číslo z `P` nebo zkratka
   z RODINA. Na stránce osoby v kartě Manželství („sňatek 1850, Libice, ovdověl 1860“); u žijících bez roku a místa. U předka v `P` lze zapsat `sour="hotovo"` / `"částečně"` (stav hledání sourozenců).
-- `SIDE` – jen poznámky, které do RODINA nejdou (nejistý vztah, celá větev jednou větou):
+- `SIDE` – jen poznámky, které do RODINA nejdou (nejistý vztah, celá větev jednou větou); zakládá a mění je
+  `oprava.py` (`"skupina": "SIDE"`, klíč celé jméno):
   `dict(k=<číslo předka>, n="…", v="příbuzný (?)", y="…", t="text", r=[klíče])` – ve stromu jako „pozn.“ u předka.
   `v="bratr"`/`"sestra"` u předka k a `v="syn"`/`"dcera"` u jeho rodiče (2k, 2k+1) web ukáže u rodičů v kartě Děti jako
   „Další děti“ (s odkazem na poznámku); nevlastní sourozence ne – nevíme, po kterém rodiči jsou.

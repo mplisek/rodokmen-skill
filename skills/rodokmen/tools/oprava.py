@@ -16,8 +16,12 @@ Použití (z kořene projektu):
         {"soubor": "mista", "klic": "<obec>", "nove": true, "pole": {"re": "…", "dotaz": "…", "lat": 49.9, "lon": 15.8}},
         {"soubor": "osoby", "klic": 8, "fakta_pridej": ["bydliště Lhota čp. 5 (1840–1870)"], "fakta_nahrad": [["starý", "nový"]]},
         {"soubor": "osoby", "skupina": "RODINA", "klic": "marie-vzorna-1840", "nove": true, "pole": {"n": "…", "otec": 8, "st": "fam"}},
+        {"soubor": "osoby", "skupina": "SIDE", "klic": "<jméno (n)>", "nove": true, "pole": {"k": 9, "v": "bratr", "t": "…"}},
         {"soubor": "dokumenty", "klic": "<img>", "nove": true, "pole": {"popis": "…", "osoby": [8, 9], "rc": [], "druh": "schema"}},
         {"soubor": "issues", "nove": true, "pole": {"k": 9, "otazka": "…", "stav": "otevřené", "text": "…"}}]}
+
+Nová osoba z téže dávky smí být hned otcem, matkou nebo partnerem další. Poznámka SIDE (nejistý příbuzný) se pozná
+podle celého jména n; pole k (číslo předka z P), v, y, t, r.
 
 Postup: (1) kontrola všech změn – důvod a doklad povinné, položka musí existovat (nebo „nove“), jen povolená pole a platné hodnoty
 (druh N/O/Z/B/S/J, svazek z katalogu, souřadnice, stav osoby, osoby v otec/matka/osoby/rc existují, fakt k nahrazení existuje);
@@ -66,6 +70,7 @@ STAVY_OSOB = ("doc", "prob", "fam", "mh", "unk")
 STAVY_OTAZEK = ("otevřené", "hypotéza", "vyřešeno")
 POLE_OSOBY = {"P": ("n", "y", "st", "zap", "f", "note", "vyz", "r", "overeno", "sour"),
               "RODINA": ("n", "y", "sex", "otec", "matka", "partner", "v", "rel", "st", "zap", "f", "r", "note")}
+POLE_SIDE = ("k", "n", "v", "y", "t", "r")
 POLE_DOKUMENTU = ("popis", "osoby", "druh", "rc", "pristupy", "soukrome", "rodiny", "autor", "datum", "soubory")
 POVINNE_NOVE = {"mista": ("re", "dotaz", "lat", "lon"), "dokumenty": ("popis", "osoby", "rc"), "osoby": ("n",), "issues": ("k", "otazka", "stav")}
 VZOR = {"duvod": "rodinné schéma potomků a úmrtní list", "doklad": "dokumenty/schema_novakovi.jpg, úmrtní list 1906 (sken od rodiny 15. 11.)",
@@ -112,7 +117,7 @@ def _seznam_textu(v, n=500):
     return isinstance(v, list) and all(isinstance(x, str) and x.strip() and len(x) <= n for x in v)
 
 
-def over_osobu(z, kde, ns, zaznamy):
+def over_osobu(z, kde, ns, zaznamy, nove_osoby=frozenset()):
     """(chyby, plán) pro změnu osoby v P nebo RODINA."""
     ch = []
     skupina = z.get("skupina", "P")
@@ -133,7 +138,7 @@ def over_osobu(z, kde, ns, zaznamy):
     nezname = sorted(set(z) - {"soubor", "skupina", "klic", "nove", "pole", "fakta_pridej", "fakta_nahrad"})
     if nezname:
         ch.append(f"{kde}: neznámá pole změny: {', '.join(nezname)}")
-    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {})
+    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {}) | nove_osoby
     for p, v in pole.items():
         if p not in POLE_OSOBY[skupina]:
             ch.append(f"{kde}: pole osoby „{p}“ tudy měnit nejde (povolená: {', '.join(POLE_OSOBY[skupina])}; souhlas a soukromí určuje uživatel)")
@@ -173,6 +178,44 @@ def over_osobu(z, kde, ns, zaznamy):
     if not pole:
         ch.append(f"{kde}: žádná změna (pole, fakta_pridej nebo fakta_nahrad)")
     plan = {"soubor": "osoby", "skupina": skupina, "klic": klic, "akce": "nove" if nove else "uprav",
+            "pole": {p: {"bylo": stara.get(p), "je": v} for p, v in pole.items()}}
+    return ch, plan
+
+
+def over_side(z, kde, ns, zaznamy):
+    """(chyby, plán) pro poznámku o bočním příbuzném v SIDE (klíč = celé jméno n)."""
+    ch = []
+    klic, nove = z.get("klic"), bool(z.get("nove"))
+    if not (isinstance(klic, str) and klic.strip()):
+        return [f"{kde}: poznámka SIDE má klíč celé jméno (n)"], None
+    shody = [s for s in ns.get("SIDE") or [] if isinstance(s, dict) and s.get("n") == klic]
+    if nove and shody:
+        return [f"{kde}: poznámka „{klic}“ už v SIDE je (bez „nove“ se upravuje)"], None
+    if not nove and not shody:
+        return [f"{kde}: poznámka „{klic}“ v SIDE není (novou založ s \"nove\": true)"], None
+    if len(shody) > 1:
+        return [f"{kde}: poznámka „{klic}“ je v SIDE víckrát – uprav ručně"], None
+    stara = dict(shody[0]) if shody else {}
+    pole = dict(z.get("pole") or {})
+    if not pole:
+        ch.append(f"{kde}: žádná změna (pole)")
+    if nove:
+        pole.setdefault("n", klic)
+    nezname = sorted(set(z) - {"soubor", "skupina", "klic", "nove", "pole"})
+    if nezname:
+        ch.append(f"{kde}: neznámá pole změny: {', '.join(nezname)}")
+    for p, v in pole.items():
+        if p not in POLE_SIDE:
+            ch.append(f"{kde}: pole poznámky SIDE jen {', '.join(POLE_SIDE)}")
+        elif p == "k" and v not in (ns.get("P") or {}):
+            ch.append(f"{kde}: k {v!r} není předek v P")
+        elif p == "r" and not (isinstance(v, list) and all(x in zaznamy for x in v)):
+            ch.append(f"{kde}: r jen klíče zápisů z data/zaznamy.json")
+        elif p in ("n", "v", "y", "t") and not (isinstance(v, str) and len(v) <= 3000 and (v.strip() or p in ("v", "y"))):
+            ch.append(f"{kde}: {p} je text")
+    if nove:
+        ch += [f"{kde}: nová poznámka SIDE potřebuje {p}" for p in ("k", "t") if p not in pole]
+    plan = {"soubor": "osoby", "skupina": "SIDE", "klic": klic, "akce": "nove" if nove else "uprav",
             "pole": {p: {"bylo": stara.get(p), "je": v} for p, v in pole.items()}}
     return ch, plan
 
@@ -230,7 +273,9 @@ def over(o):
     data = {s: polozky(s) for s in ("zaznamy", "mista", "dokumenty")}
     svazky = nacti("data/svazky.json", {})
     ns = osoby_ns() if any(isinstance(z, dict) and z.get("soubor") in ("osoby", "issues", "dokumenty") for z in zmeny) else {}
-    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {})
+    nove_osoby = frozenset(z["klic"] for z in zmeny if isinstance(z, dict) and z.get("soubor") == "osoby" and z.get("nove")
+                           and z.get("skupina", "P") in ("P", "RODINA") and isinstance(z.get("klic"), (int, str)))
+    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {}) | nove_osoby
     for i, z in enumerate(zmeny, 1):
         kde = f"změna {i}"
         if not isinstance(z, dict) or z.get("soubor") not in SOUBORY:
@@ -238,7 +283,8 @@ def over(o):
             continue
         s = z["soubor"]
         if s == "osoby":
-            c, p = over_osobu(z, kde, ns, data["zaznamy"])
+            c, p = (over_side(z, kde, ns, data["zaznamy"]) if z.get("skupina") == "SIDE"
+                    else over_osobu(z, kde, ns, data["zaznamy"], nove_osoby))
             ch += c
             plan += [p] if p else []
             continue
@@ -299,7 +345,11 @@ def proved(plan):
         if text is None:
             with open(cesta_osob, encoding="utf-8") as f:
                 text = f.read()
-        if z["soubor"] == "osoby":
+        if z["soubor"] == "osoby" and z["skupina"] == "SIDE":
+            puvodni = None if z["akce"] == "nove" else z["klic"]
+            stara = next((dict(s) for s in osoby_ns().get("SIDE") or [] if s.get("n") == puvodni), {}) if puvodni else {}
+            text = osoby_upravy.uloz_side(text, puvodni, {**stara, **hodnoty})
+        elif z["soubor"] == "osoby":
             stara = osoby_upravy.nacti_osobu(text, z["skupina"], z["klic"]) or {}
             text = osoby_upravy.uloz_osobu(text, z["skupina"], z["klic"], {**stara, **hodnoty})
         else:

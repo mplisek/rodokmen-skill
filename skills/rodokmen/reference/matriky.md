@@ -66,7 +66,10 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
    rok bývá jen v nadpisu výtahu. Než napíšeš „zápis tam není“, ověř hlavičky ročníků.
    **Nejisté datum** (číslice z pozdější poznámky): nejdřív projdi všechny možné roky v domovské farnosti, teprve pak
    okolní fary. (Skutečná chyba: „9?“ přečteno jako 97, prošlo se pět okolních far; sňatek byl doma o pět let dřív.)
-5. **Přečti celý zápis**, pak se podívej i na okolí (dvojčata, další děti stejných rodičů).
+5. **Přečti celý zápis**, pak se podívej i na okolí (dvojčata, další děti stejných rodičů). Po nálezu v rejstříku
+   dohledej i **vlastní křty sourozenců**: uvádějí prarodiče a různé zápisy odhalí rozpory v příjmeních, které jeden
+   zápis skryje (rodné příjmení babičky z jediného zápisu je na `doc` křehké). Zápisy o narození z 50. let 19. století
+   uvádějí i datum sňatku rodičů a prarodiče – od úmrtí sourozence předka tak přes křest jeho dítěte rychle doložíš rodinu.
 6. **Sňatek se obvykle konal ve farnosti nevěsty** (v jejím bydlišti) – hledej ho nejdřív tam, pak ve faře ženicha.
    Když oddací rejstřík pod nevěstiným příjmením nic neukáže, zkus také příjmení ženicha; rejstříky se mohou lišit
    způsobem řazení.
@@ -294,6 +297,9 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
   ho volali jinak. V rejstříku proto hledej **všechny děti rodičů** (podle příjmení a domu), ne jen hledané jméno.
 - Rejstřík ukazuje „špatné“ křestní jméno ve správné rodině nebo domě? Otevři zápis – písař mohl jméno v matrice
   opravit (přeškrtnuté Jan → František) a do rejstříku se opsalo to původní.
+- Z celého písmene rejstříku si vypiš **všechny děti jmenovce** (i bočního), ne jen hledanou osobu – druhé čtení
+  téhož rejstříku bývá zbytečné a přehlédnuté křty právě potvrzují sporná příjmení.
+- Kněz u zápisu o křtu (kolem 1840) někdy připsal *copulati* a farnost, kde byli rodiče oddáni – zkratka k jejich sňatku.
 - Sňatek pár měsíců před porodem nebo po něm – není chyba, jen „svatba na poslední chvíli“; zajímavost pro web.
 - Nemanželské dítě nese příjmení matky; otec chybí nebo je dopsán později (legitimace na okraji).
 - Stejný předek dvakrát v rodokmenu (vzdálení příbuzní se vzali) – v datech `SAME`. Najde ho `tools/graf.py`

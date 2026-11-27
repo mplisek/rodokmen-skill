@@ -37,9 +37,11 @@ def _rel(cesta):
         return cesta
 
 
+from zaznamy_store import POMOCNIK  # noqa: E402
+
 PROCES = [
     ("číslo úkolu", re.compile(r"\b(?:U-\d{3,}|N\d{1,2}[a-z])\b")),
-    ("jméno agenta nebo modelu", re.compile(r"\b(?:pomocník\w*|subagent\w*|sonnet\w*|haiku\w*|claude)\b", re.I)),
+    ("jméno agenta nebo modelu", re.compile(POMOCNIK + r"|\b(?:subagent\w*|sonnet\w*|haiku\w*|claude)\b", re.I)),
     ("údaj o procesu", re.compile(r"čtyři oči|ověřeno na snímku|čteno na výřezu", re.I)),
     ("cesta do pracovní složky", re.compile(r"pracovni[/\\]", re.I)),
 ]

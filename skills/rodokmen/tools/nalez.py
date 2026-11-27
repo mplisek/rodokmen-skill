@@ -11,6 +11,10 @@ Použití (z kořene projektu):
   nalez.py zapis  <vstup.json>   totéž a zapíše zápis, přepis, odkazy u osob a řádek deníku – všechno, nebo nic
       --prepsat   zápis se stejným klíčem už existuje a má se nahradit (jinak nástroj skončí)
 
+Povolené hodnoty: zaznam.druh N, O, Z, B, S, J; role účastníka křtěnec, otec, matka, ženich, nevěsta, zemřelý, kmotr,
+svědek, jiné (i u ženy „zemřelý“; manžel, prarodič apod. = jiné); denik.zdroj_typ archiv, stopa, rodina, jiné;
+denik.vysledek nalezeno, vyvráceno, nenalezeno, částečně, nečitelné (u posledních čtyř je povinný rozsah).
+
 Vstup (napiš ho nástrojem Write do pracovni/; jména a čísla jsou smyšlená):
 {
   "klic":     "lhota_krest_josef_vzorny_1812",            klíč zápisu (malá písmena, obec_druh_jmeno_rok)

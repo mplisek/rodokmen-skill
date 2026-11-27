@@ -10,6 +10,29 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.11.1-fork.2 – 27. 11. 2026
+
+Opravy z používání a tři příspěvky otevřené v originále.
+
+### Nové
+
+- `oprava.py` zakládá a mění i poznámky o bočních příbuzných (`SIDE`) a novou osobu z jedné dávky lze hned uvést jako
+  rodiče nebo partnera další.
+- Návody: FamilySearch ve vestavěném prohlížeči, sčítání lidu Moravy a Slezska, práce v cloudu, jednotný zápis faktů
+  (PR #249); rejstříky a civilní matriky AHMP, stažení snímku v eBadatelně, křty sourozenců a čtení rejstříků.
+
+### Opravy
+
+- `kontrola.py` hlásí jako chybu klíč, který je v `P`, `RODINA`, `SAME` nebo `LINES` dvakrát (dřív tiše platil poslední);
+  `oprava.py` mění platný, tedy poslední výskyt.
+- `kontrola.py` počítá řádky deníku z `denik.jsonl` (dřív hlásila 0).
+- Povolání jako „pomocník slévačský“ už se nehlásí jako údaj o procesu.
+- Windows: brzda nespadne na `PermissionError` při ukládání stavu; `npm run overit` nespadne na nečekané odpovědi webu
+  a brzda s vlastním `curl -w` pozná odmítnutí (PR #254).
+- Export do GEDCOM nespadne na aliasu v `SAME` bez vlastní položky v `P` (PR #251).
+- `prohlizec.py` hlásí vypršený čas nebo nenačtenou stránku jednou větou; `denik.py`, `nalez.py` a `zapis.py` mají
+  srozumitelnější nápovědu a hlášky.
+
 ## 0.11.1-fork.1 – 25. 11. 2026
 
 Fork sloučený s originálem 0.11.1: export do GEDCOM (i do MyHeritage), `folio.py`, ZA Opava a AHMP jen v Claude in Chrome

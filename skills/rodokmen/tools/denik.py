@@ -530,7 +530,7 @@ def cmd_overit_migraci(a):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+    if len(sys.argv) < 2 or {"-h", "--help"} & set(sys.argv[1:3]):
         sys.exit(__doc__)
     ap = argparse.ArgumentParser(prog="denik.py", add_help=False)
     sub = ap.add_subparsers(dest="prikaz", required=True)

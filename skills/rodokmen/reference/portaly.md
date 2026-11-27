@@ -218,6 +218,11 @@ svazky jsou zakázané (SKILL.md → Šetrně k archivům).
   snadno zaniknou (popis „kniha obsahuje jen rejstřík“, pole „Narození / index“) – před listováním knihy bez rejstříku
   projdi popisy `matrikaId` ±5. Rejstřík bývá rozdělený na části (písmeno B 1784–1819, pak znovu B 1820–1880); projdi
   všechny, než napíšeš „není“. Rejstříky uvádějí i roky, pro které kniha online ještě není.
+- **Tlačítko portálu pro stažení** (`prohlizec.py klik "text=▼"`) uloží otevřený snímek v plném rozlišení do složky
+  Stažené – funguje i bez `browser_evaluate`. Jen snímky, které čteš, po jednom; z Stažených přesuň jen právě stažený
+  soubor. Přiblížení tlačítkem „+“ je vždy na střed, na okraj stránky proto použij uložený snímek a `vyrez.py`.
+- Po `prohlizec.py start` otevři nejdřív úvodní stránku (přímá adresa snímku skončí `ERR_ABORTED`). První snímek
+  obrazovky bývá bílý – počkej pár sekund, než se obrázek načte.
 - Starší snímky bývají z mikrofilmu nebo silně vybledlé – výřez dělej s `--kontrast` (`vyrez.py`, `overit.py`;
   viz `matriky.md`, Čtení písma) a poznamenej to v přepisu.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `ebad_<matrikaId>`, archiválie `ebad_a_<id>`).
@@ -248,6 +253,27 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
 - Pražské matriky 1890–1940 většinou **nemají rejstříky** a farností je mnoho – bez přesného data a farnosti
   (z úmrtí/sňatku nebo od rodiny) je hledání velmi drahé.
 - Rejstřík sňatků na konci knihy mají jen některé farnosti (např. Žižkov sv. Rocha ano); bez rejstříku je nutné znát farnost i rok.
+
+### AHMP – rejstříky a civilní matriky
+
+Postupy o obsahu knih (11/2026, vyzkoušeno ve starém katalogu; zkratky svazků a čísla snímků v novém katalogu ověř).
+
+- **Rejstřík je nejrychlejší cesta** k neznámému příbuznému i k úmrtí neznámého data. Hledej tři druhy: rejstřík na
+  konci farní knihy (u některých farností předměstí z 19. století v každé knize), souhrnné abecední
+  rejstříky farnosti jako **samostatné svazky „i1“–„i4“** (zvlášť narození, oddaní, zemřelí; často za celé století) a
+  u knih zemřelých a narozených z let 1880+ samostatný index, i když kniha žádný rejstřík nemá.
+  Hledej je v katalogu dotazem na zkratku farnosti s „i“ (dotaz na jméno farnosti je nevypíše).
+- Rejstřík po písmenech: pokračování bývá vepsané u jiného písmene („viz lit. E“) – zkontroluj konec oddílu.
+- **Rejstřík oddaných** uvádí u ženicha i příjmení nevěsty: projitím celého rejstříku najdeš sňatky všech dcer rodiny
+  naráz. Některé knihy mají na konci novodobý rejstřík ženich + nevěsta.
+- **Rejstřík narozených** u matrik vedených po obcích uvádí čísla listů (zjisti posun snímek–list v oddílu), samostatný
+  index uvádí stranu a rok svazku. Po přečtení písmene si vypiš všechny děti jmenovce, i bočního (`matriky.md`).
+- **Strana ≠ snímek − konstanta:** mezi stránkami bývají nafocené vložené lístky a listiny, listy bývají přehozené.
+  Posun ověř na vzorku poblíž cíle. Rozsah let v katalogu nemusí sedět s obsahem knihy.
+- Celý snímek rejstříku v polovičním rozlišení ve skupinové montáži přečíst nejde: vyřízni textový sloupec pravé strany
+  (asi 50–90 % šířky) a dej 2–3 výřezy vedle sebe v původní velikosti.
+- **Civilní (magistrátní) matriky 20. století** mají v katalogu zkratky „MG…“; lidé bez vyznání jsou jen tam. Zápis
+  o úmrtí uvádí datum a místo narození, bydliště, příčinu a pohřeb (2 zápisy na dvojstranu, po datech).
 
 ## SOA Litoměřice (severní Čechy) – `tools/soal_zoomify.py`
 

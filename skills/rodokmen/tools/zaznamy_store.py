@@ -8,9 +8,12 @@ import time
 
 # Texty, které jdou na web, nesmějí obsahovat procesní údaje (reference/zapisy.md): kdo práci udělal, jak se ověřila, čísla
 # úkolů, cesty, opravy uvnitř textu a chyby tvaru. Pole puvodni a proces (jen v datech) se nekontrolují.
+# „pomocník“ jako čtenář zápisu; povolání („pomocník slévačský“, „zednický pomocník“, „pomocník u zedníka“) neplatí
+POMOCNIK = (r"(?<!ský )(?<!cký )(?<!ském )(?<!ckém )(?<!ským )(?<!ckým )(?<!ského )(?<!ckého )(?<!obchodní )(?<!stavební )"
+            r"\bpomocník\w*(?!\s+(?:\w+(?:sk|ck)(?:ý|ého|ému|ém|ým)\b|u\s))")
 ZAKAZANE = [
     ("číslo úkolu", re.compile(r"\b(?:U-\d{2,}|N\d{1,2}[a-z])\b")),
-    ("jméno agenta nebo modelu", re.compile(r"\b(?:pomocník\w*|subagent\w*|agent\w*|sonnet\w*|opus\w*|haiku\w*|claude)\b", re.I)),
+    ("jméno agenta nebo modelu", re.compile(POMOCNIK + r"|\b(?:subagent\w*|agent\w*|sonnet\w*|opus\w*|haiku\w*|claude)\b", re.I)),
     ("údaj o procesu", re.compile(r"čtyři oči|ověřeno na snímku|čteno na výřezu|\bvln[aeuyě]\b|hlavní agent", re.I)),
     ("cesta", re.compile(r"pracovni[/\\]|[A-Za-z]:\\|/tmp/", re.I)),
     ("oprava uvnitř textu", re.compile(r"dříve chybně|\bopraveno:|\boprava:", re.I)),

@@ -337,8 +337,12 @@ def main():
     sloucit, prepsat = "--sloucit" in sys.argv, "--prepsat" in sys.argv
     if sloucit and prepsat:
         sys.exit("--sloucit a --prepsat nejdou spolu – vyber jedno.")
-    if len(args) != 3 or args[0] not in {*SEZNAMY, *SLOVNIKY}:
+    if len(args) != 3:
         sys.exit(__doc__)
+    if args[0] not in {*SEZNAMY, *SLOVNIKY}:
+        navrh = os.path.splitext(os.path.basename(args[0]))[0]
+        sys.exit(f"Neznámý soubor „{args[0]}“. Piš jen název bez cesty a přípony: {', '.join(sorted({*SEZNAMY, *SLOVNIKY}))}"
+                 + (f" (tady „{navrh}“)." if navrh in {*SEZNAMY, *SLOVNIKY} else "."))
     nazev, klic, vstup = args
     try:
         obj = json.load(sys.stdin if vstup == "-" else open(vstup, encoding="utf-8-sig"))

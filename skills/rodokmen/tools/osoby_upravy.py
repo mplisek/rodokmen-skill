@@ -8,7 +8,7 @@ seznamu. Hodnoty musí být literály (text, číslo, seznam, slovník, True/Fal
 import ast
 import json
 
-POSTUP = ("n", "y", "sex", "otec", "matka", "partner", "v", "st", "zap", "f", "r", "note", "vyz", "sour", "overeno")
+POSTUP = ("k", "n", "y", "sex", "otec", "matka", "partner", "v", "st", "zap", "f", "r", "note", "vyz", "sour", "overeno", "t")
 
 
 def lit(v):
@@ -79,7 +79,7 @@ def nacti_osobu(text, skupina, klic):
     slovnik = _prirazeni(ast.parse(text), skupina)
     if not isinstance(slovnik, ast.Dict):
         return None
-    for k, v in zip(slovnik.keys, slovnik.values):
+    for k, v in reversed(list(zip(slovnik.keys, slovnik.values))):   # u dvojitého klíče platí poslední
         if k is not None and ast.literal_eval(k) == klic:
             return _hodnota(v)
     return None
@@ -98,7 +98,7 @@ def uloz_osobu(text, skupina, klic, d):
     slovnik = _prirazeni(ast.parse(text), skupina)
     if not isinstance(slovnik, ast.Dict):
         raise ValueError(f"{skupina} v data/osoby.py není slovník")
-    for k, v in zip(slovnik.keys, slovnik.values):
+    for k, v in reversed(list(zip(slovnik.keys, slovnik.values))):
         if k is not None and ast.literal_eval(k) == klic:
             _hodnota(v)                                        # ověří, že položka je literál
             a, b = _pozice(text, v), _pozice(text, v, konec=True)
@@ -128,3 +128,24 @@ def uloz_otazku(text, puvodni_otazka, d):
             a, b = _pozice(text, uzel), _pozice(text, uzel, konec=True)
             return text[:a] + "dict(" + ", ".join(f"{k}={lit(x)}" for k, x in d.items()) + ")" + text[b:]
     return _vloz_na_konec(text, seznam, "dict(" + ", ".join(f"{k}={lit(x)}" for k, x in d.items()) + ")")
+
+
+def uloz_side(text, puvodni_n, d):
+    """Nahradí poznámku SIDE se jménem puvodni_n, nebo (None) připíše novou na konec; chybějící SIDE založí."""
+    seznam = _prirazeni(ast.parse(text), "SIDE")
+    novy = dict_text(d)
+    if seznam is None:
+        return text.rstrip("\n") + "\n\nSIDE = [\n " + novy + ",\n]\n"
+    if not isinstance(seznam, ast.List):
+        raise ValueError("SIDE v data/osoby.py není seznam")
+    if puvodni_n is None:
+        return _vloz_na_konec(text, seznam, novy)
+    for prvek in seznam.elts:
+        try:
+            shoda = _hodnota(prvek).get("n") == puvodni_n
+        except ValueError:
+            continue
+        if shoda:
+            a, b = _pozice(text, prvek), _pozice(text, prvek, konec=True)
+            return text[:a] + novy + text[b:]
+    raise ValueError(f"poznámka SIDE „{puvodni_n}“ není dict(...) s literály")

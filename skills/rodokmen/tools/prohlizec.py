@@ -314,6 +314,13 @@ def main(argv=None):
     except (IndexError, ValueError) as e:
         print(f"chyba použití: {e}", file=sys.stderr)
         return 2
+    except Exception as e:  # noqa: BLE001 – chyby Playwrightu (vypršený čas, net::ERR_ABORTED): jedna věta místo výpisu
+        prvni = (str(e).strip().splitlines() or [type(e).__name__])[0][:300]
+        rada = ("zkontroluj selektor a počkej, až se stránka načte" if "Timeout" in prvni else
+                "otevři nejdřív úvodní stránku portálu a pak adresu snímku" if "ERR_ABORTED" in prvni else
+                "zkontroluj relaci (prohlizec.py stav) a stránku (prohlizec.py snimek)")
+        print(f"prohlizec: akce se nepovedla: {prvni} – {rada}; neopakuj ji ve smyčce.", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

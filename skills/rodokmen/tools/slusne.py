@@ -209,7 +209,14 @@ def _uloz(path, data):
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f)
-    os.replace(tmp, path)   # atomicky – souběžné procesy nikdy nenačtou rozepsaný soubor
+    for pokus in range(20):
+        try:
+            os.replace(tmp, path)   # atomicky – souběžné procesy nikdy nenačtou rozepsaný soubor
+            return
+        except PermissionError:   # Windows: soubor má na okamžik otevřený jiné vlákno, proces nebo antivir
+            if pokus == 19:
+                raise
+            time.sleep(0.05)
 
 
 def _cas(t):
