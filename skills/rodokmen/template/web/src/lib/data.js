@@ -23,8 +23,10 @@ export const lineByK = Object.fromEntries(Object.values(lines).map((l) => [l.k, 
 // Místo v grafu předků: { k, p }. U přímé linie rodiče podle Kekulého čísla (2k, 2k+1 – ukáže i předka za mezerou),
 // u osoby z RODINA (k = 0) podle odkazů otec/matka z exportu (p.parents); od přímého předka se pak jde zase po číslech.
 export const slot = (p) => ({ k: p && !p.extra ? p.k : 0, p: p ?? null });
+// Předek zapsaný dvakrát (SAME): pod druhým číslem rodiče nejsou, pokračuje se od jeho hlavního čísla.
 export function rodiceSlotu({ k, p }) {
-  if (k) return [{ k: 2 * k, p: byK[2 * k] ?? null }, { k: 2 * k + 1, p: byK[2 * k + 1] ?? null }];
+  const c = k && p && !p.extra ? p.k : k;
+  if (c) return [{ k: 2 * c, p: byK[2 * c] ?? null }, { k: 2 * c + 1, p: byK[2 * c + 1] ?? null }];
   return (p?.parents ?? [null, null]).map((s) => slot(s ? people[s] : null));
 }
 export const hloubka = (sl) => { const [a, b] = rodiceSlotu(sl); return a.p || b.p ? 1 + Math.max(hloubka(a), hloubka(b)) : 0; };

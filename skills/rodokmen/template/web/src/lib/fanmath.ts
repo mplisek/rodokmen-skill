@@ -3,7 +3,7 @@
 export type Box = { x: number; y: number; w: number; h: number };
 export type Size = { width: number; height: number };
 
-export const MAX_ZOOM = 40;          // nejmenší výřez = 1/40 celého vějíře
+export const MAX_ZOOM = 400;         // nejmenší výřez = 1/400 celého vějíře (drobná jména 11.–13. generace)
 export const MIN_ZOOM = 1 / 1.2;     // nejvíc oddálit na 120 % celého vějíře
 
 const OFF = new Set(['false', '0', 'no', 'ne', 'off']);

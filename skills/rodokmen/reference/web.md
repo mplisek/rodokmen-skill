@@ -101,6 +101,8 @@ Pozor: takový web nemá přihlášení – je vidět z celé domácí sítě. V
   „Catharina Nowakin / Kateřina Nováková“). Výchozí je dnešní spisovná podoba; původní tvar je pak jen řádkem na stránce osoby.
 - `citlive_schvaleno`: seznam úryvků textu, které uživatel na webu schválil (např. `["oběsil se ve stodole"]`) –
   `kontrola.py` je pak nehlásí jako `CITLIVÉ`. Úryvek musí obsahovat hlášené slovo; když se text změní, hlásí se znovu.
+- `mapa_bez_obce_schvaleno`: čísla doložených předků, u kterých obec v zápisu nejde určit (nečitelná, zaniklá) –
+  `kontrola.py` je pak nehlásí mezi předky bez obce na mapě, např. `[370, 586]`.
 
 ## Stránka Dokumenty
 
@@ -336,7 +338,8 @@ a po úpravě zkontroluj web na mobilu i počítači.
 `/vejir/` je vějíř výchozí osoby. Každá další osoba se známým otcem nebo matkou (předek i příbuzný z `RODINA`) má svůj
 vějíř předků na `/vejir/<adresa osoby>/` – odkaz je na její stránce a ve vějíři pole „Vějíř pro jinou osobu“.
 SVG kreslí `tools/fan_chart.py <soubor.svg> --web <hrefs> --root <číslo předka nebo zkratka z RODINA>` (volá ho
-`npm run data`, několik vějířů najednou). Vějíř ukazuje nejvýš 10 generací nad osobou.
+`npm run data`, několik vějířů najednou). Vějíř ukazuje nejvýš 13 generací nad osobou
+(11.–13. v tenkých prstencích, jména jsou čitelná po přiblížení).
 
 ## Vějíř na webu – plynulý posun a přibližování
 
