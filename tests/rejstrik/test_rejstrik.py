@@ -11,10 +11,10 @@ SKILL = os.path.join(REPO, "skills", "rodokmen") if os.path.isdir(os.path.join(R
 PY = [sys.executable, "-I", "-X", "utf8"]
 VYSLEDKY = []
 
-DENIK_NAVIC = """| 3 | 2026-01-02 | ARON, O Holice 1915–1925 | sn. 10–40 | sňatek Jana Nováka (č. 8) | nalezeno: přepis „Ho-\\|lice“ zalomen svislítkem | ukazka_snatek_jan_novak_josefa_pokorna_1919 |
-| 3 | 2026-01-02 | ARON, Z Holice 1940–1950 | sn. 1–5 | úmrtí | duplicitní číslo řádku | — |
-| 4 | 2026-01-03 | Kramerius, Holické listy sn. 3 | kovárna Jana Nováka | zmínka o kovárně Jana Nováka v Holicích | — |
-| 5 | 2026-01-04 | ARON, N Holice 1880–1900 | sn. 1–49 | sourozenci | křest sestry Josefy Pokorné, otec uveden jako Pokorný | — |
+DENIK_NAVIC = """| 4 | 2026-01-02 | ARON, O Holice 1915–1925 | sn. 10–40 | sňatek Jana Nováka (č. 8) | nalezeno: přepis „Ho-\\|lice“ zalomen svislítkem | ukazka_snatek_jan_novak_josefa_pokorna_1919 |
+| 4 | 2026-01-02 | ARON, Z Holice 1940–1950 | sn. 1–5 | úmrtí | duplicitní číslo řádku | — |
+| 5 | 2026-01-03 | Kramerius, Holické listy sn. 3 | kovárna Jana Nováka | zmínka o kovárně Jana Nováka v Holicích | — |
+| 6 | 2026-01-04 | ARON, N Holice 1880–1900 | sn. 1–49 | sourozenci | křest sestry Josefy Pokorné, otec uveden jako Pokorný | — |
 """
 
 
@@ -67,47 +67,47 @@ def test(nazev):
 @test("postaví rejstřík a vypíše počty")
 def _(d):
     out = spust(d)
-    assert "osoby:" in out and "denik: 6" in out, out
+    assert "osoby:" in out and "denik: 7" in out, out
 
 
 @test("svislítko \\| v buňce deníku neposune sloupce")
 def _(d):
     spust(d)
-    vys, cit = db(d).execute("SELECT vysledek, citace FROM denik WHERE radek=3").fetchone()
+    vys, cit = db(d).execute("SELECT vysledek, citace FROM denik WHERE radek=4").fetchone()
     assert "Ho-|lice" in vys and cit == "ukazka_snatek_jan_novak_josefa_pokorna_1919", (vys, cit)
 
 
-@test("duplicitní číslo řádku se neztratí (3b)")
+@test("duplicitní číslo řádku se neztratí (4b)")
 def _(d):
     spust(d)
-    assert db(d).execute("SELECT count(*) FROM denik WHERE radek='3b'").fetchone()[0] == 1
+    assert db(d).execute("SELECT count(*) FROM denik WHERE radek='4b'").fetchone()[0] == 1
 
 
 @test("6sloupcový řádek (bez rozsahu) se srovná na 7 sloupců")
 def _(d):
     spust(d)
-    r = db(d).execute("SELECT rozsah, hledano, citace FROM denik WHERE radek=4").fetchone()
+    r = db(d).execute("SELECT rozsah, hledano, citace FROM denik WHERE radek=5").fetchone()
     assert r[0] == "" and r[1] == "kovárna Jana Nováka" and r[2] == "—", r
 
 
 @test("citace klíče zápisu propojí řádek deníku s osobou (jistě)")
 def _(d):
     spust(d)
-    jak = {r[0] for r in db(d).execute("SELECT jak FROM zminky WHERE druh='denik' AND ref='3' AND cislo=8")}
+    jak = {r[0] for r in db(d).execute("SELECT jak FROM zminky WHERE druh='denik' AND ref='4' AND cislo=8")}
     assert "citace" in jak, jak
 
 
 @test("jméno v jiném pádě (Josefy Pokorné) najde osobu jako vodítko")
 def _(d):
     spust(d)
-    jak = {r[0] for r in db(d).execute("SELECT jak FROM zminky WHERE druh='denik' AND ref='5' AND cislo=9")}
+    jak = {r[0] for r in db(d).execute("SELECT jak FROM zminky WHERE druh='denik' AND ref='6' AND cislo=9")}
     assert jak & {"jmeno", "jmeno_rok", "jmeno_vice"}, jak
 
 
 @test("osoba 8: fakta, zápisy i řádky deníku")
 def _(d):
     out = spust(d, "osoba", "8")
-    assert "Jan Novák" in out and "ukazka_krest_jan_novak_1890" in out and "ř. 3" in out, out[:2000]
+    assert "Jan Novák" in out and "ukazka_krest_jan_novak_1890" in out and "ř. 4" in out, out[:2000]
 
 
 @test("hledej bez diakritiky najde kontext; pomocníci až na konci")
@@ -128,7 +128,7 @@ def _(d):
 @test("denik --posledni 2 vypíše jen konec")
 def _(d):
     out = spust(d, "denik", "--posledni", "2")
-    assert "ř. 4" in out and "ř. 5" in out and "ř. 1 " not in out, out
+    assert "ř. 5" in out and "ř. 6" in out and "ř. 1 " not in out, out
 
 
 @test("zapis podle klíče: svazek, přepis, osoby, deník")

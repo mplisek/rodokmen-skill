@@ -106,7 +106,8 @@ P = {
 
 - `klic`: malá písmena bez diakritiky, `obec_druh_kdo_rok` (druh: krest, snatek, umrti, index, scitani…). Je to i název obrázku.
 - `druh` = **událost**: `N` křest / narození, `O` sňatek (i ohlášky), `Z` úmrtí / pohřeb, `B` biřmování, `S` soupis
-  obyvatel (sčítání lidu, soupis duší, soupis poddaných), `J` jiný pramen (policejní přihláška, pozemková kniha, parte…).
+  obyvatel (sčítání lidu – jeden zápis na sčítací arch, klíč v `r` všech zapsaných členů domácnosti, vzor přepisu
+  v `scitani.md`; soupis duší, soupis poddaných), `J` jiný pramen (policejní přihláška, pozemková kniha, parte…).
   Web podle něj řadí stránku Zápisy do skupin.
 - `rejstrik: true` – jen položka **rejstříku** (abecední seznam s odkazem do knihy: jméno, datum, dům), samotný zápis
   nečten. `druh` je i tak událost (položka rejstříku zemřelých → `"Z"`); na webu má štítek „rejstřík“. Starší

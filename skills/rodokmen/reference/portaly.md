@@ -21,6 +21,7 @@ Matriky jsou online u osmi státních archivů (a židovské ještě v Národní
 | Terezínská iniciativa | oběti nacistické perzekuce (Židé z českých zemí) | holocaust.cz/databaze-obeti | **ano – `obeti.py`** |
 | VHÚ / VÚA-VHA | vojáci 1. světové války (seznamy ztrát, vojenské matriky), válečné hroby | digitalnistudovna.mo.gov.cz, valecnehroby.army.cz | nevyzkoušeno (ze zkušebního prostředí nedostupné) |
 
+Sčítání lidu (sčítací operáty 1857–1921) po archivech: `scitani.md`.
 Adresy u nevyzkoušených portálů ověř při prvním použití (portály se mění). Když nástroj selže, spusť `python3 -I tools/smoke_test.py [nástroj]`:
 jedním bezpečným dotazem ověří síťové nástroje a řekne, jestli portál neodpovídá (NEDOSTUPNÉ), brzda web zastavila (ZASTAVENO), nebo se portál změnil (CHYBA) – pak je třeba opravit
 nástroj i tento návod. Test nic nestahuje a souhlas s podmínkami portálů za uživatele nepotvrzuje. Pro pohraničí a mimo ČR viz `metodika.md`
@@ -49,7 +50,8 @@ nástroj i tento návod. Test nic nestahuje a souhlas s podmínkami portálů za
   Odkazy z dřívějších verzí (id souboru PUBLISHED) otevřou knihu na prvním snímku – najde je
   `aron_img.py odkazy`, opraví `aron_img.py odkazy --opravit` (v `data/`, pak znovu `npm run data`).
 - **Svazek do dat:** `python3 -I tools/aron_img.py <apu_id> svazek` (klíč = prvních 8 znaků apu_id → pole `svazek` v zápisu).
-- V ARON jsou i další fondy (sčítání lidu, některé gruntovní knihy, kroniky) – `aron_search.py "Obec" "název fondu"`.
+- V ARON jsou i další fondy (některé gruntovní knihy, kroniky, sčítací operáty okresních archivů – `scitani.md`) –
+  `aron_search.py "Obec" "název fondu"`.
 - Stejnojmenných obcí bývá víc (Vinice u Hořic × Vinice u Velké Jesenice). Výsledky jsou seřazené podle farnosti;
   zúžit jde víc slovy oddělenými čárkou, která musí být v popisu všechna: `aron_search.py "Vinice,Hořice"`
   (nebo hledej sousední obec či farní obec).
@@ -88,7 +90,7 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   případně její úvodní snímky. Malé osady portál nezná (Malá Chyška) – hledej farní nebo sousední obec a osadu v popisu knih.
   Malé osady portál nezná (Malá Chyška) – hledej farní nebo sousední obec a osadu v popisu knih.
   Na stránce místa jsou vlevo i **sčítání lidu** (v anglické verzi CENSUS), **pozemkové knihy** (LAND REGISTERS)
-  a **kroniky** (CHRONICLES) – sčítání viz „Sčítání lidu“ níže.
+  a **kroniky** (CHRONICLES) – sčítání viz `scitani.md`.
 - Snímek: `https://digi.ceskearchivy.cz/<kniha>/<snímek>` (zároveň trvalý odkaz). Knihy mívají dobrovolnický jmenný
   rejstřík (stránka místa → „Rejstříky“) – obrovská úspora; ne každá kniha ho má. Prázdný výsledek nebo chybějící
   písmeno **nedokazuje, že osoba v matrice není**; rejstřík je jen pomůcka, zápis ověř v samotné matrice.
@@ -132,6 +134,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   za den asi 275 stránek bez odmítnutí.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `trebon_<kniha>`).
 - Některé fary mají knihy po vesnicích, které nejsou v seznamu knih místa (Vacov → Žár) – hledej podle titulků knih fary.
+- **Sčítání lidu 1857–1921** se jmennými rejstříky napříč archivem (HLEDÁNÍ → Jmenné rejstříky → Typ materiálu:
+  Sčítání lidu): postup v `scitani.md`.
 - **Civilní matriky (1920–1945) lidí bez vyznání** jsou v knihách okresních úřadů (např. Tábor, kniha 12304) a mají
   dobrovolnický rejstřík. Dobrá cesta, když farní matrika mlčí. U obce se neukážou (patří okresu) – hledej u okresního města.
 - U oddacích rejstříků zkus při neúspěchu hledat také pod příjmením ženicha; řazení se může lišit. Číslo folia
@@ -163,7 +167,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   (`*i`, `ooi`, `+i` v seznamu knih fary). Stránky portálu proto nestahuj přes `slusne.py curl` – dostane 403 a brzda
   zastaví celý portál na 30 minut; používej `portafontium.py`.
 - Kromě matrik má portál **kroniky** (u části okresů jen ukázka prvních snímků) a u některých okresů **sčítání lidu
-  1880–1921**. `portafontium.py` umí jen matriky – ostatní v prohlížeči.
+  1857–1921**. Sčítání: `portafontium.py scitani "<obec>" "<soudní okres>"`, `domy <id>` (postup v `scitani.md`);
+  kroniky jen v prohlížeči.
 - Knihy bez popisu („Plný popis bude zveřejněn…“, typicky 20. století): `info` neřekne, zda je kniha po obcích, nebo
   chronologická – stáhni `nahled` prvních dvou a pár dalších snímků. U oddacích knih 20. století náhled stačí na jména
   snoubenců; plné rozlišení jen u nalezeného zápisu.
@@ -322,6 +327,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
 - Nástroj `litomerice.py` (`hledat`, `info`, `snimek`, `link`, `svazek`) umí hledání knih i snímky bez prohlížeče, ale jen dokud
   portál nežádá ověření. Hlásí-li „ověření v prohlížeči“, postupuj podle návodu výše (nic neobcházej). Limit zhruba 100 rychlých
   požadavků na stránky portálu platí i pro něj (jeden `snimek`/`info`/`link` jsou ~4 požadavky).
+- **Sčítání lidu** (ikona Operáty, okresní archivy kraje): postup v `scitani.md`.
 
 ## ZA Opava (severní Morava, Slezsko, Olomoucko, Litovelsko) – jen v prohlížeči, Claude in Chrome
 
@@ -492,11 +498,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   jen v prohlížeči, skriptem je MZA nepovoluje (brzda je zastaví) – viz výše.
 - **Sčítací operáty (1857–1921) nejsou v Acta Publica**, ale v samostatném portálu
   `https://www.mza.cz/scitacioperaty/digisada/search` – jen v prohlížeči (brzda jiné adresy MZA nepustí), stejná pravidla
-  jako u matrik: žádné stahování ani skládání dlaždic. Hledej obec (pole „Město/obec nebo část obce/osada“); sada =
-  jedna obec a jeden rok (u obce bývá jen některý rok, např. jen 1921), s rozsahem čísel popisných. Detail
-  `…/digisada/detail/<id>` má stejný prohlížeč `viewer` jako matriky (postup výše). Snímek 1 je soupis s metadaty
-  (rozpis čísel, poznámky typu „čp. 134 má 2 archy“), pak archy po domech. 1857 uvádí jen rok narození, 1869 a 1880
-  místo i datum; sloupec dat narození bývá psaný svisle – při čtení přiblížený výřez otoč o 90°.
+  jako u matrik: žádné stahování ani skládání dlaždic; postup v `scitani.md` (MZA Brno).
 - **ARON MZA – pozemkové knihy zdarma:** `https://www.mza.cz/aron`, fond **C 17 „MZA v Brně: Pozemkové knihy“** (strom po
   panstvích → „Celé panství“ / „Jednotlivé obce“; hledání `…/aron/arch-desc?q=<obec> pozemková kniha`). Bez přihlášení
   (na rozdíl od FamilySearch) a jsou tam i knihy, které na FamilySearch chybí. Pro Moravu je to první místo, kde gruntovní
@@ -761,27 +763,6 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
 - Portál při vstupu žádá o „Podmínky vstupu do databáze“ (citlivé údaje, osobní odpovědnost uživatele). Nástroj proto bez souhlasu nic nestahuje (kód 4) a **souhlas musí potvrdit uživatel sám**:
   `!python3 -I tools/obeti.py souhlas` (jednou za 30 dní); Claude ho nikdy nepotvrzuje za uživatele. robots.txt hledání nezakazuje.
 - Údaje jsou citlivé – na web jen se souhlasem rodiny (`soukromi.md`). Je to vodítko k osudu a k původu rodiny (poslední bydliště), ne náhrada matriky.
-
-## Sčítání lidu – domácnosti a sourozenci
-
-Sčítací archy (1857, 1869, 1880, 1890, 1900, 1910, 1921) zapisují **celou domácnost** po domech: jména, vztah
-k přednostovi, datum (nebo rok) a místo narození, náboženství, povolání, od kdy v obci. Nejcennější je pro konec 19.
-a začátek 20. století, kdy křty dětí ještě nejsou online: ukáže sourozence, ovdovělé rodiče, švagry a děti, které
-odešly z domu.
-
-- **Kde:** SOA Třeboň (stránka místa → sčítání lidu; archy 1921 podle čísla domu, asi 2 snímky na dům – dům najdi
-  podle náhledů), ARON (fondy sčítání, `aron_search.py "Obec" "název fondu"`), Porta fontium u některých okresů (1880–1921,
-  v prohlížeči), Slovensko 1869 na FamilySearch (`metodika.md`). Jinde bývají archy ve fondu obce nebo okresního úřadu
-  ve státním okresním archivu – zeptej se archivu. Operáty 1930 nejsou přístupné (`matriky.md`).
-- **Indexy MyHeritage** (sčítání 1921) bez předplatného ukážou jen jména a roky – stačí jako ukazatel, kde hledat.
-  Zúžit výsledky podle místa jde jen ručním výběrem z nabídky míst (adresa ani automaticky psaný formulář místo
-  nevezmou) – ať to udělá uživatel a pošle adresu výsledků.
-- **Vytěž celou domácnost**, ne jen hledanou osobu: všechny osoby s vztahem, daty a místem narození, sloupce o sňatku
-  a ovdovění. Projdi i ostatní domy obce se stejným příjmením a dům rodiny manželky.
-- **Potom dohledej křty.** Vztah ze sčítání („syn“, „sestra přednosty“) je doložený jen k přednostovi, rodiče
-  nejmenuje: sourozence předka zapiš jako doloženého až s křtem (oba rodiče výslovně), do té doby `prob`. Spolubydlící
-  stejného příjmení bez uvedeného vztahu je stopa do deníku, ne příbuzný.
-- Zápis: `druh` „S“ v `zaznamy.json`, klíč např. `horni_lhota_scitani_1921_cp12`, výřez celé domácnosti.
 
 ## Hroby a hřbitovy
 

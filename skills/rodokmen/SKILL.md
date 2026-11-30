@@ -16,8 +16,9 @@ uživatel dodává znalost rodiny, rozhoduje sporná místa a schvaluje, co jde 
 **Složka tohoto skillu** (dále `SKILL_DIR`) je ta, kterou ti systém ukázal při načtení skillu („Base directory“).
 Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `reference/` (podrobné návody – čti je, až je potřebuješ):
 `instalace.md` (příprava počítače, Windows), `matriky.md` (čtení matrik, pasti), `portaly.md` (archivy), `metodika.md`
-(spojování záznamů, ztotožnění, mrtvé body, prameny mimo ČR), `data.md` (formát dat, import stromu), `zapisy.md` (deník,
-otázky, pevná pole čtení), `pribehy.md`, `web.md`, `soukromi.md`, `stavby.md`, `zadosti.md`.
+(spojování záznamů, ztotožnění, mrtvé body, prameny mimo ČR), `scitani.md` (sčítání lidu), `data.md` (formát dat,
+import stromu), `zapisy.md` (deník, otázky, pevná pole čtení), `pribehy.md`, `web.md`, `soukromi.md`, `stavby.md`,
+`zadosti.md`.
 
 ## Jak mluvit s uživatelem
 
@@ -96,7 +97,8 @@ Základní smyčka pro každou osobu:
    sňatek rodičů, rejstříky), a chybějící zápis dej do `archivni_dotazy.md`.
 2. **Ověř přístupnost**: matriky jsou v archivu až po uplynutí lhůty od *posledního* zápisu ve svazku (narození 100 let,
    sňatky i úmrtí 75; `matriky.md` → Lhůty). Mladší údaje jsou na matričním úřadě – zápis starší lhůty tam
-   dostane kdokoli, mladší jen rodina; zapiš do `data/archivni_dotazy.md`, žádost viz `reference/zadosti.md`.
+   dostane kdokoli, mladší jen rodina; zapiš do `data/archivni_dotazy.md`, žádost viz `reference/zadosti.md`. Narození po ~1910
+   a celou domácnost často ukáže sčítání lidu 1921 – znáš-li obec a dům, zkus ho dřív (`reference/scitani.md`).
 3. **Najdi svazek**: podle obce → farnost → archiv. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
    `python3 -I tools/portafontium.py obec "Obec"`, Praha: `tools/ahmp_search.sh` (do 30. 11. 2026, pak Claude in Chrome), SOA Litoměřice `litomerice.py`,
    židovské matriky `vademecum.py`, Vídeň `matricula.py`; další v `reference/portaly.md`. **SOA Praha, MZA Brno a SOA Třeboň
@@ -136,6 +138,8 @@ Pravidla, která chrání kvalitu:
 - **Víc kandidátů stejného jména** (`tools/rodiny.py`, `matriky.md`): zapiš všechny a čti po vrstvách, dokud se jejich
   kmotři, svědci nebo dům nepotkají s doloženými údaji. Nevybírej prvního nalezeného.
 - **Ztotožnění míst ověř** podle panství/kraje v zápisu („Langenau bey Hohenelbe“ = u Vrchlabí).
+- **Sčítání lidu 1857–1921** ukáže domácnost, rodiště a domovskou obec; data narození bývají vedle – matrika má
+  přednost (`reference/scitani.md`).
 - U úředníků, vojáků, lékařů, učitelů, farářů zkus noviny a ročenky (`portaly.md` → Noviny); pro 17. století soupis
   poddaných 1651, berní rulu a gruntovní knihy (`portaly.md` → Starší prameny) – matriky před ~1650 skoro nejsou.
 - **Spornou věc**, kterou nerozhodneš (dvě čtení pole, dva kandidáti), ukaž uživateli s výřezem a nech ho rozhodnout; do té

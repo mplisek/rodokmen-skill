@@ -62,6 +62,7 @@ jobs:
           python -X utf8 -I tests/aktualizace/test_aktualizace.py skills/rodokmen
           python -X utf8 -I tests/anno/test_ztraty.py $T
           python -X utf8 -I tests/portafontium/test_obec.py $T
+          python -X utf8 -I tests/portafontium/test_scitani.py $T
           python -X utf8 -I tests/mapa/test_sloupce.py $T
           python -X utf8 -I tests/verze/test_verze.py skills/rodokmen
           python -X utf8 -I tests/folio/test_folio.py $T
