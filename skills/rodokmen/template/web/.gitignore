@@ -12,6 +12,7 @@ public/img/
 public/zdroje/
 public/prihlaseni.html
 nginx.conf
+apache.htaccess
 netlify/edge-functions/
 netlify/functions/
 netlify/stranky/

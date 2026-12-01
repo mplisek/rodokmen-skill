@@ -12,7 +12,7 @@ Vznikl při skutečném hledání předků jedné rodiny.
 **Autor původního skillu:** Jindřich Šaršon ([sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill)).
 
 > **Tohle je fork** – [mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skill). Vychází z originálu, přebírá
-> jeho novinky (naposledy verzi 0.11.1) a navíc obsahuje příspěvky, které v originále zatím nejsou (jsou tam jako otevřené
+> jeho novinky (naposledy verzi 0.12.0) a navíc obsahuje příspěvky, které v originále zatím nejsou (jsou tam jako otevřené
 > pull requesty): další archivy a nástroje (SOA Litoměřice, židovské matriky, oběti a vězni 2. sv. války, Encyklopedie
 > Brna, hledání v MZA Brno…), stromový graf, stránky Statistiky, Domy, Osobnosti, Časová osa a stránky míst, víc příběhů rodu,
 > vlastní stránky příbuzných mimo přímou linii, vějíř předků pro libovolnou osobu, vynucené soukromí žijících na webu,
@@ -22,7 +22,7 @@ Vznikl při skutečném hledání předků jedné rodiny.
 > skriptem a co jen v prohlížeči) fork dodržuje. Kdo přechází z originálu, najde postup v části
 > [Přechod z originálu](#přechod-z-originálu).
 
-**Aktuální verze: 0.11.1-fork.2 (vydána 27. 11. 2026).** Skill se průběžně vyvíjí – opravuji chyby a doplňuji postupy pro další archivy
+**Aktuální verze: 0.12.0-fork.1 (vydána 1. 12. 2026).** Skill se průběžně vyvíjí – opravuji chyby a doplňuji postupy pro další archivy
 podle toho, na co narazíte vy. Jak aktualizovat, najdete v části [Instalace](#instalace), přehled změn
 po verzích v [CHANGELOG.md](CHANGELOG.md).
 
@@ -80,7 +80,7 @@ s přepisem a překladem, „Co hledáme“ a deník hledání. **[Podívejte se
 AI se vyvíjí rychle a za pár měsíců může skill dávat lepší, nebo jen jiné výsledky. Proto je tu uvedeno, s čím byl
 vyzkoušený.
 
-- **Stav k 27. 11. 2026 (verze 0.11.1-fork.2):** Claude Code s hlavním modelem **Claude Opus 5.5**. Pomocníci, kteří hledají
+- **Stav k 1. 12. 2026 (verze 0.12.0-fork.1):** Claude Code s hlavním modelem **Claude Opus 5.5**. Pomocníci, kteří hledají
   a čtou matriky jako první, běží na **Claude Sonnet 5.5**. Každý zápis se čte podruhé po pevných polích; co se neshoduje,
   rozhoduje uživatel nad výřezem.
 - Vyzkoušeno na několika skutečných rodokmenech (největší má 243 předků v 11 generacích a 192 matričních zápisů).
@@ -296,7 +296,8 @@ tady v repozitáři.
   při práci potřebuje, a Claude Code se vás na ně zeptá.
   Jediná výjimka je volitelný **hlídač sítě**. Claude se na něj zeptá při zakládání projektu a bez vašeho souhlasu
   se nezapne. Je to malý skript v projektu (`tools/hlidac_site.py`, hook v `.claude/settings.json` projektu). Před
-  každým příkazem zkontroluje, jestli nejde na web archivu mimo brzdu, a takový příkaz zamítne. Sám nic nestahuje
+  každým příkazem i čtením stránky přes WebFetch zkontroluje, jestli nejde na web archivu mimo brzdu, a takový příkaz
+  zamítne. Sám nic nestahuje
   ani nikam neposílá. Vypnete ho příkazem `novy_projekt.py <projekt> --bez-hlidace`.
 - **Brzda proti zablokování archivem.** Archivy blokují IP adresu po sérii rychlých dotazů. Nástroje proto mají
   společný limit pro každý web (`tools/slusne.py`) a po varování archivu se na 30 minut zastaví. Projekt má

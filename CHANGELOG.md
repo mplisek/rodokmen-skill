@@ -10,6 +10,22 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.12.0-fork.1 – 1. 12. 2026
+
+Fork sloučený s originálem 0.12.0 (web na hostingu s Apache, tempo v prohlížeči, MZA, SOA Třeboň – podrobně v sekci
+0.12.0 níže) a dva příspěvky otevřené v originále.
+
+### Nové
+
+- **Sčítání lidu 1857–1921** (PR #255): návod `reference/scitani.md`, hledání domů na Porta fontium
+  (`portafontium.py scitani`, `domy`, `svazek`) a ukázkový zápis ze sčítání 1921.
+
+### Opravy
+
+- Kontrola dat odhalí víc chyb a strom i vějíř na webu jdou dál do minulosti (PR #256).
+- `tools/prohlizec.py` drží nové tempo: aspoň 10 s mezi stránkami, u MZA 15 s. V prohlížeči nepracují pomocníci.
+- Brána pro Apache nevznikne u webu s přístupy nebo osobními odkazy (neuměla by je) – tam zůstává Netlify.
+
 ## 0.11.1-fork.2 – 27. 11. 2026
 
 Opravy z používání a tři příspěvky otevřené v originále.
@@ -244,6 +260,34 @@ Fork na originálu 0.10.1 (sloučeno) a navíc:
   stejných jmen v obci, místo původu („ex <obec>“), pasti kurentu a čtení podivných příjmení, gruntovní knihy a kroniky,
   evangelíci na Moravě, průměrná délka generace 30–35 let; portály: ARON MZA (pozemkové knihy zdarma), globální hledání
   a rejstříky SOA Třeboň, Geneteka, FamilySearch pro Slovensko (filiální obce, „Image Restricted“), matriky.online.
+
+## 0.12.0 – 30. 11. 2026
+
+Hlavní změny: **web s přihlášením i na běžném hostingu s Apache** (FTP, NAS) a **šetrnější práce s archivy
+v prohlížeči** – delší pauzy, opatrný limit MZA a žádné obcházení blokace.
+
+**Nové**
+
+- Web na vlastním hostingu s Apache (webhosting přes FTP/SFTP, NAS Synology Web Station): `npm run pripravit-apache`
+  sestaví web i s přihlašovací bránou `.htaccess` (rodinná otázka jako na Cloudflare). Když hosting `.htaccess`
+  nepodporuje, vrátí chybu, ne otevřený web; `npm run overit -- --url …` po nahrání ověří, že brána funguje.
+  Dřív byl web nahraný přes FTP otevřený komukoli.
+- Hlídač sítě (volitelný) nově zamítne i čtení webu archivu přes WebFetch – šlo mimo brzdu. Jiné weby (Wikipedie,
+  mapy) pustí.
+
+**Opravy**
+
+- Windows: brzda pozná odpověď 429 i u příkazu `curl` s vlastním `-w` (dřív archiv nezastavila) a `npm run overit`
+  nepadá s chybou Node (#254, díky Tomáši Krausovi).
+
+**Návody**
+
+- Prohlížeč: mezi stránkami archivu aspoň 10 s, výslovným krokem čekání (v Claude in Chrome i v Playwrightu), stránky
+  s náhledy jen výjimečně, žádní pomocníci v prohlížeči.
+- MZA: počítat jen s 10–15 snímky denně (limit je na IP adresu), 15 s mezi snímky; po blokaci aspoň den pauza
+  a nikdy jiná síť, VPN ani mobilní data – to platí obecně pro všechny archivy.
+- SOA Třeboň: nové podmínky použití a postup, jak s nimi pracovat; FamilySearch jako jiná cesta ke knihám Třeboně;
+  fara malé obce v „Historické údaje“; oprava souřadnic přiblížení v Claude in Chrome (#258).
 
 ## 0.11.1 – 25. 11. 2026
 

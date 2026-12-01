@@ -64,9 +64,9 @@ nástroj i tento návod. Test nic nestahuje a souhlas s podmínkami portálů za
 ## Prohlížeč pro portály, kam skript nesmí – `tools/prohlizec.py`
 
 Portály ze `ZAKAZ` (SOA Třeboň, eBadatelna, ZA Opava, MZA) se čtou jen v prohlížeči tempem člověka. Prohlížeč spouští
-a ovládá `tools/prohlizec.py` (Claude sám, nebo jeden pomocník) (`stav`, `start`, `otevri <url> [--listovani]`, `klik`, `pis`, `text`, `snimek pracovni/…png`, `stop`); uživatel nic
+a ovládá `tools/prohlizec.py` (Claude sám, ne pomocník) (`stav`, `start`, `otevri <url> [--listovani]`, `klik`, `pis`, `text`, `snimek pracovni/…png`, `stop`); uživatel nic
 nespouští ani nenastavuje. Nástroj používá vlastní instanci Edge (vlastní profil, ladicí port, bez adresy portálu při startu) a drží pravidla sám:
-pauza aspoň 5 s (10 s při listování), nejvýš 120 otevření stránky za hodinu, jeden archiv na relaci, stop při HTTP 403/429/503 a při CAPTCHA
+pauza aspoň 10 s (u MZA 15 s), nejvýš 120 otevření stránky za hodinu, jeden archiv na relaci, stop při HTTP 403/429/503 a při CAPTCHA
 (zapíše se do brzdy `slusne.py`, výstupní kód 4), výzva k přihlášení se vrací uživateli (kód 5). Hook `hlidac_site.py` ruční `Start-Process` prohlížeče
 s adresou takového portálu nebo s `--remote-debugging-port` zamítne; povolený je jen `prohlizec.py`. Čtení pořád jen tempem člověka; smyčky přes celé
 svazky jsou zakázané (SKILL.md → Šetrně k archivům).
@@ -77,12 +77,23 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
 
 - **Od 2. 11. 2026 archiv nástroj odmítá** (HTTP 403 podle User-Agentu „rodokmen“), `trebon.py` je odstraněn a brzda
   skripty na digi.ceskearchivy.cz zastaví. Neobcházej to (jiný User-Agent, vlastní skript). Matriky čti v prohlížeči
-  (nejlépe Playwright) stejně jako u MZA: přiblížit zápis, uložit snímek obrazovky, `vyrez.py`. Tempo 5–10 s mezi
-  stránkami (SKILL.md, Šetrně k archivům), jen stránky, které čteš, žádní pomocníci. Bez prohlížeče ať pošle snímky
+  (nejlépe Playwright) stejně jako u MZA: přiblížit zápis, uložit snímek obrazovky, `vyrez.py`. Tempo aspoň 10 s mezi
+  stránkami, výslovným krokem čekání (SKILL.md, Šetrně k archivům), jen stránky, které čteš, žádní pomocníci; záložku
+  NÁHLEDY (asi 15 miniatur naráz) otevírej jen výjimečně. Bez prohlížeče ať pošle snímky
   obrazovky uživatel.
 - **Ověření člověka (ALTCHA):** od 10. 11. 2026 může portál před snímkem ukázat „Ochrana webu aktivována… ověřte, že
   jste člověk“. Ověření projde jen uživatel sám ve svém prohlížeči – ty ho neřeš ani neobcházej, skonči a řekni mu to.
   Okno o skončené relaci stačí potvrdit.
+- **Podmínky archivu (listopad 2026):** při otevření knihy vyskočí „Podmínky použití“ (totéž v Nápovědě, kap. 2,
+  `https://digi.ceskearchivy.cz/help/2`), které upřesňují podmínky využití AI. Správce skillu je vykládá tak, že
+  omezují **stahování snímků** (skripty, dlaždice, `fetch`, export za uživatele), ne čtení v prohlížeči a snímek
+  obrazovky přiblíženého zápisu tempem člověka. Je to výklad, ne svolení archivu: řekni ho uživateli a nech rozhodnout
+  jeho. Okno s podmínkami („Rozumím a přijímám“) odklikne uživatel sám, ne ty. Když nesouhlasí, použij jinou cestu
+  (FamilySearch níže, nebo snímky přečte či vestavěným exportem pro registrované pošle uživatel); nikdy neskonči bez ní.
+- **Jiná cesta: FamilySearch.** Katalog má knihy SOA Třeboň po farách („Czech Republic, <okres>, <fara>, church records“,
+  autor „State Regional Archive. Třeboň“), snímky po přihlášení. Svazky s posledním zápisem po ~1925 jsou zamčené
+  a dobrovolnické rejstříky DigiArchivu tam nejsou.
+- Fara malé obce: stránka obce v DigiArchivu ji uvádí v „Historické údaje“ (farní úřad).
 - Obec: `https://digi.ceskearchivy.cz/<Obec>` (bez diakritiky a mezer, např. `RatiborskeHory`) → stránka místa, vlevo
   „Matriční knihy“ (stránka je v rámci `ram_obsah`) → seznam knih s roky a obcemi; kliknutí otevře knihu v nové záložce.
   **Zkontroluj název a okres**: u stejnojmenných obcí portál vybere jinou (Buk → Bukovka), u měst i okres nebo synagogu.
@@ -120,7 +131,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   }
   ```
 
-  Souřadnice ber vždy z aktuálního snímku okna (po načtení stránky nebo `vp.reset()`), ne ze staršího.
+  Souřadnice ber vždy z aktuálního snímku okna (po načtení stránky nebo `vp.reset()`), ne ze staršího. V Claude in
+  Chrome má snímek obrazovky jiné měřítko než CSS px – souřadnice z něj vynásob `innerWidth / šířka snímku`.
 - **Globální hledání** (pole „Globální hledání…“ nahoře) prohledává i poznámky uživatelů u snímků a jmenný rejstřík sčítání
   1921. Dotaz **v uvozovkách** („Jméno Příjmení“) vrátí dobrovolnické výpisy rodin s číslem knihy a snímku; bez uvozovek
   desetitisíce výsledků. Dobrovolnický přepis je i dobré „druhé čtení“ už přečteného zápisu. Je to nápověda, zápis ověř na snímku.
@@ -183,7 +195,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   `ebadatelna.py` stahovat nesmí (fungují `link`, `a-link` a `snimek` ze snímků uložených z prohlížeče) a brzda
   skripty na soapraha.cz zastaví. Neobcházej to (jiný User-Agent, vlastní skript, fetch). Matriky čti v prohlížeči
   (nejlépe Playwright).
-  Tempo 5–10 s mezi stránkami (SKILL.md, Šetrně k archivům), jen stránky, které čteš, žádní pomocníci. Bez prohlížeče
+  Tempo aspoň 10 s mezi stránkami, výslovným krokem čekání (SKILL.md, Šetrně k archivům), jen stránky, které čteš,
+  žádní pomocníci. Bez prohlížeče
   ať pošle snímky obrazovky uživatel.
 - Hledání: Matriky → pole „lokalita“ vyplň obcí bez posledního písmene (`browser_type`) a poslední písmeno napiš
   se `slowly` (teprve to ukáže našeptávač; psaní po písmenech do prázdného pole se připojí k textu „lokalita“). Vyber
@@ -426,7 +439,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
      nepřibudou (jiný prohlížeč, Windows), zůstaň u snímků obrazovky.
   Jen snímky, které čteš, žádné dávky celých svazků ani pomocníci na tomto archivu.
 - **POZOR na blokování**: rychlé dotazy → CAPTCHA, „operace vyhodnoceny jako
-  nestandardní“ nebo „Access blocked“ na 30 minut. Pauza aspoň 5 s mezi stránkami, stránky výsledků neprocházej
+  nestandardní“ nebo „Access blocked“ na 30 minut. Pauza aspoň 10 s mezi stránkami (krok čekání), stránky výsledků neprocházej
   za sebou a nepouštěj smyčky na pozadí ani dávky celých svazků. **Žádný `fetch`** (na `showZoomify`, permalinky
   ani nic jiného) – ochrana proti robotům ho zachytí, u permalinků hned napoprvé; čísla a adresy snímků zjišťuj
   jen běžnou navigací, po jednom.
@@ -483,17 +496,21 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   }
   ```
 
-- Nezobrazuj celou stránku v plném rozlišení (velké okno) – stovky dlaždic naráz a MZA vrací 503. Tempo 5–10 s mezi
-  stránkami (SKILL.md, Šetrně k archivům), jen stránky, které opravdu čteš. Když ověření nepustí nebo MZA hlásí chybu, skonči a řekni to uživateli.
-- **Blokace snímků (403):** MZA po zhruba 45–60 snímcích za den (počítá se každé přiblížení – stahuje nové dlaždice)
-  přestane vydávat obraz: stránka i ověření projdou, ale snímek zůstane bílý a dlaždice vrací 403. **Není to pomalé
-  načítání – okamžitě přestaň**, nezkoušej znovu a řekni to uživateli. Blokace trvala i druhý den; další den zkus nejvýš
-  jeden snímek.
+- Nezobrazuj celou stránku v plném rozlišení (velké okno) – stovky dlaždic naráz a MZA vrací 503. Tempo u MZA aspoň
+  **15 s** mezi snímky, výslovným krokem čekání (SKILL.md, Šetrně k archivům), jen stránky, které opravdu čteš. Když
+  ověření nepustí nebo MZA hlásí chybu, skonči a řekni to uživateli.
+- **Limit: počítej jen s 10–15 snímky denně.** Limit je na IP adresu – sdílí ho všichni ve stejné síti a platí i pro
+  běžný prohlížeč uživatele; každé přiblížení se počítá (stahuje nové dlaždice). Než začneš, vyber s uživatelem snímky,
+  které opravdu potřebuješ (rejstřík, odhad snímku podle let), a do limitu se vejdi.
+- **Blokace snímků (403/429):** stránka i ověření projdou, ale snímek zůstane bílý a dlaždice vrací 403 nebo 429.
+  **Není to pomalé načítání – okamžitě přestaň**, nezkoušej znovu a řekni to uživateli. MZA počítá za delší dobu:
+  blokace může přijít hned na první snímek i po dni klidu. Pauza aspoň celý den, pak zkus nejvýš jeden snímek.
+  **Jinou síť, VPN ani mobilní data po blokaci nikdy** – stopka platí pro archiv, ne pro připojení.
 - Dlaždice vracející **410** není blokace – vypršel token v adrese; stačí znovu otevřít stejnou adresu snímku (`?image=…jp2`).
 - Trvalý odkaz = adresa v prohlížeči `…/matrika/detail/<id>?image=<soubor>.jp2` (soubor končí číslem snímku × 10:
   snímek 16 → `…-00160.jp2`). Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4).
 - Doména actapublica.eu MZA nepatří (MZA to potvrdila) – nepoužívej ji, jen <www.mza.cz/actapublica>. Když MZA nejde
-  načíst ani v prohlížeči, ať uživatel zkusí vypnout VPN nebo jinou síť.
+  otevřít vůbec od začátku (ještě žádný snímek, typicky přes VPN), ať uživatel zkusí VPN vypnout – po blokaci ne (výše).
 - `tools/mza.py hledat|puvodce` jen hledá knihy (stejné dotazy jako výše, přes brzdu). Detail knihy, odkaz na snímek i snímky jsou od 2. 11. 2026
   jen v prohlížeči, skriptem je MZA nepovoluje (brzda je zastaví) – viz výše.
 - **Sčítací operáty (1857–1921) nejsou v Acta Publica**, ale v samostatném portálu

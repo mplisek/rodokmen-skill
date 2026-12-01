@@ -19,7 +19,8 @@ a překladem), stránka osoby, rodiny, „Co hledáme“, výzkumný deník, hle
 | `npm run dev` | vývojový režim při úpravách vzhledu |
 | `npm run nasadit-cloudflare` | data + build + nahrání na Cloudflare (výchozí) + kontrola |
 | `npm run nasadit` | data + build + nahrání na Netlify + kontrola |
-| `npm run overit` | kontrola nasazeného webu bez přihlášení (rodinná otázka × ochrana týmu Netlify / stránka Cloudflare) |
+| `npm run pripravit-apache` | data + build + brána `dist/.htaccess` pro běžný hosting s Apache (nahrání přes FTP dělá uživatel) |
+| `npm run overit` | kontrola nasazeného webu bez přihlášení (rodinná otázka × ochrana týmu Netlify / stránka Cloudflare); jinde `-- --url https://…` |
 
 Náhled spouštěj na pozadí a uživateli pošli odkaz. `nahled` i `nasadit` po sestavení spustí `scripts/over_css.mjs`: ověří,
 že každá stránka odkazuje na existující styly. Když selže (web by byl bez stylů – stává se u projektu za odkazem typu
@@ -231,6 +232,14 @@ zkus v `launch.json` `"runtimeExecutable": "node"` a `"runtimeArgs": ["web/node_
 
 ## Vlastní server (pokročilé)
 
+- **Běžný hosting s Apache** (webhosting přes FTP/SFTP, NAS Synology Web Station): `cd web && npm run pripravit-apache`
+  sestaví web a do `dist/` přidá bránu `.htaccess` (rodinná otázka jako na Cloudflare; s přístupy nebo osobními
+  odkazy brána nevznikne a příkaz skončí chybou). Uživatel nahraje **celý obsah
+  `dist/` i se skrytým `.htaccess`** do kořene domény nebo subdomény (ne do podsložky); v některých FTP programech je
+  potřeba zapnout zobrazení skrytých souborů. Brána potřebuje `mod_rewrite` a povolený `.htaccess` – bez nich hosting
+  vrátí chybu 500, web otevřený nebude. **Po každém nahrání** spusť `npm run overit -- --url https://…`: když hosting
+  `.htaccess` ignoruje, je web otevřený všem a kontrola to ohlásí. Jiný server bez Apache (statický hosting bez
+  `.htaccess`, nginx bez Dockeru) bránu nemá – web se žijícími tam nenahrávej; nabídni Cloudflare, Netlify nebo Docker.
 - Docker: `web/Dockerfile` jen servíruje hotový web – `dist/` a `nginx.conf` (z `nginx.sablona.conf`, s přístupy
   z `nginx.pristupy.sablona.conf`) se sestaví na počítači (`npm run data && npm run build`). Kontejner Python nepotřebuje.
 - Přestavba nechává na disku starý image bez tagu (stovky MB). Po `docker build` smaž jen starý image tohoto webu:

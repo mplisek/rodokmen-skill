@@ -4,7 +4,7 @@
 Čte data/osoby.py, data/zaznamy.json, data/svazky.json, data/prepisy.json, data/zvyrazneni.json,
 data/mista.json, data/web.json, data/dokumenty.json, data/pozvanky.json a markdownové poznámky. Zapisuje
 web/src/data/site.json, web/src/generated/*, web/public/{img,zdroje}, web/public/prihlaseni.html,
-web/nginx.conf a web/netlify/edge-functions/brana.js.
+web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
@@ -784,6 +784,7 @@ def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None):
             print("POZOR: nginx.conf (Docker/CapRover) osobní odkazy neumí – pustí jen přes odpovědi přístupů. "
                   "Osobní odkazy fungují na Netlify (npm run nasadit).")
         cloudflare_files(cfg, "", False, "přístupy")
+        apache_files("", False, "přístupy")
         return True
     for k in klice.values():
         if k["pristup"] not in (None, "vse"):
@@ -816,6 +817,7 @@ def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None):
         sys.exit("CHYBA: web/nginx.sablona.conf má v mapě $cookie_rodokmen jiný default než jediné „default 0;“. "
                  + AKTUALIZUJTE)
     write(os.path.join(WEB, "nginx.conf"), nginx)
+    apache_files(digest, not gated, "osobní odkazy" if odkazy else "")
     cloudflare_files(cfg, digest, not gated, "osobní odkazy" if odkazy else "")
     return gated
 
@@ -829,6 +831,25 @@ def deploy_error(cfg, otisky, odkazy=False):
             "web by byl otevřený komukoli.\n"
             "Nastavte prihlaseni.odpoved, nebo přidejte odkaz: python3 -I tools/pozvanky.py pridej \"Jméno\". "
             "Otevřený web jen výslovně (když to opravdu chcete) přes prihlaseni.otevreny: true.")
+
+
+def apache_files(digest, otevreny, duvod_ne=""):
+    """Brána pro běžný hosting s Apache (web/apache.htaccess pro `npm run pripravit-apache`). Stejně jako Cloudflare umí
+    jen jednu rodinnou otázku: s přístupy nebo osobními odkazy (`duvod_ne`) se soubor nevyrobí (a starý se smaže),
+    aby nahraný web nebyl otevřený ani s jinou bránou, než jakou projekt má."""
+    tpl = os.path.join(WEB, "apache.sablona.htaccess")
+    cil = os.path.join(WEB, "apache.htaccess")
+    if duvod_ne or not (otevreny or digest):
+        if os.path.exists(cil):
+            os.remove(cil)
+        return
+    if not os.path.exists(tpl):   # projekt ze starší šablony ho nemá – vznikne po aktualizaci projektu
+        return
+    brana = ("# otevřený web (prihlaseni.otevreny) – bez brány" if otevreny else
+             "# bez cookie s otiskem odpovědi → 401 a přihlašovací stránka\n"
+             f"RewriteCond %{{HTTP_COOKIE}} !(?:^|;\\s*)rodokmen={digest}(?:;|$)\n"
+             "RewriteRule ^ - [R=401,L]")
+    write(cil, open(tpl, encoding="utf-8-sig").read().replace("{{BRANA}}", brana))
 
 
 def cloudflare_files(cfg, digest, otevreny, duvod_ne=""):

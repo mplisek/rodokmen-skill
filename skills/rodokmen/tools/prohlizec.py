@@ -7,7 +7,7 @@
   - Edge se spustí jako VLASTNÍ instance (vlastní --user-data-dir v pracovni/, --remote-debugging-port, bez adresy portálu), takže se
     nepřipojí k běžícímu prohlížeči uživatele (ten by volbu port ignoroval);
   - jen portály ze ZAKAZ (ostatní čti nástroji přes brzdu, mezipaměť a mapu knihy), jeden archiv na jednu relaci;
-  - mezi akcemi pauza aspoň 5 s (10 s při --listovani), nejvýš 120 otevření stránky za hodinu (žádné smyčky přes celé svazky);
+  - mezi akcemi pauza aspoň 10 s (u MZA 15 s), nejvýš 120 otevření stránky za hodinu (žádné smyčky přes celé svazky);
   - HTTP 403/429/503, CAPTCHA nebo „příliš mnoho požadavků“ = stop: zapíše se do stavu brzdy (slusne.py) a nástroj další akce na ten archiv odmítne;
   - snímek obrazovky jen do pracovni/.
 
@@ -40,7 +40,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRACOVNI = os.path.join(ROOT, "pracovni")
 STAV = os.path.join(PRACOVNI, ".prohlizec.json")
 PROFIL = os.path.join(PRACOVNI, "prohlizec_profil")
-PAUZA, PAUZA_LISTOVANI, MAX_OTEVRENI_ZA_HODINU = 5.0, 10.0, 120
+PAUZA, MAX_OTEVRENI_ZA_HODINU = 10.0, 120
+PAUZA_ARCHIVU = {"mza.cz": 15.0}   # delší tempo archivu (reference/portaly.md); --listovani zůstává kvůli starším postupům
 STOP_TEXT = re.compile(r"captcha|nejste robot|are you a robot|unusual traffic|too many requests|příliš mnoho požadavků|přístup byl zablokován|"
                        r"access denied|byl[ai]? jste zablokován", re.I)
 PRIHLASENI = re.compile(r"přihlaste se|přihlášení je vyžadováno|please log ?in|sign in to continue", re.I)
@@ -63,9 +64,9 @@ def zakazany_portal(host):
     return next((s for s in slusne.ZAKAZ if host == s or host.endswith("." + s)), None)
 
 
-def pauza(minule, ted, listovani=False):
+def pauza(minule, ted, host=""):
     """Kolik sekund ještě čekat od poslední akce (0 = hned)."""
-    potreba = PAUZA_LISTOVANI if listovani else PAUZA
+    potreba = PAUZA_ARCHIVU.get(zakazany_portal(host), PAUZA)
     return max(0.0, potreba - (ted - minule)) if minule else 0.0
 
 
@@ -127,7 +128,7 @@ def pred_akci(st, host, ted, listovani=False, otevreni=False):
         raise Stop(f"{zast}. Nezkoušej to znovu dřív, nic neobcházej, řekni uživateli, co se stalo.")
     if otevreni and moc_otevreni(st.get("otevreni", []), ted):
         raise Stop(f"{MAX_OTEVRENI_ZA_HODINU} otevření stránky za hodinu je strop: žádné smyčky přes celé svazky; počkej, nebo úkol vrať uživateli.")
-    return pauza(st.get("posledni", 0), ted, listovani)
+    return pauza(st.get("posledni", 0), ted, host)
 
 
 def po_akci(st, host, ted, otevreni=False):

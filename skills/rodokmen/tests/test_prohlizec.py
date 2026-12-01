@@ -1,5 +1,5 @@
 """tools/prohlizec.py: vlastní prohlížeč pro portály, kam skript nesmí (poznámka browser-reader, 14. 11. 2026). Pravidla jsou v nástroji:
-jen portály ze ZAKAZ, jeden archiv na relaci, pauza 5 s (10 s při listování), strop otevření za hodinu, stop při 403/429/CAPTCHA (sdílí brzdu slusne),
+jen portály ze ZAKAZ, jeden archiv na relaci, pauza 10 s (MZA 15 s), strop otevření za hodinu, stop při 403/429/CAPTCHA (sdílí brzdu slusne),
 snímek jen do pracovni/. Bez sítě a bez prohlížeče: stránka je náhrada, čekání zaznamenává. Hook pouští jen tento nástroj, ne ruční Start-Process."""
 import json
 import subprocess
@@ -70,8 +70,9 @@ class CistaPravidla(unittest.TestCase):
 
     def test_pauza(self):
         self.assertEqual(prohlizec.pauza(0, 100), 0.0)
-        self.assertEqual(prohlizec.pauza(100, 102), 3.0)
-        self.assertEqual(prohlizec.pauza(100, 102, listovani=True), 8.0)
+        self.assertEqual(prohlizec.pauza(100, 102), 8.0)
+        self.assertEqual(prohlizec.pauza(100, 102, "digi.ceskearchivy.cz"), 8.0)
+        self.assertEqual(prohlizec.pauza(100, 102, "www.mza.cz"), 13.0)
         self.assertEqual(prohlizec.pauza(100, 200), 0.0)
 
     def test_strop_otevreni_za_hodinu(self):
@@ -106,12 +107,12 @@ class Akce(Zaklad):
         self.otevri(st)
         self.assertEqual((st["host"], st["posledni"], len(st["otevreni"])), (TREBON, 1000.0, 1))
         self.assertEqual(self.cekani, [])
-        self.otevri(st, ted=1001.0)                                         # druhá akce za 1 s: čeká 4 s
-        self.assertEqual(self.cekani, [4.0])
+        self.otevri(st, ted=1001.0)                                         # druhá akce za 1 s: čeká 9 s
+        self.assertEqual(self.cekani, [9.0])
         self.otevri(st, ted=1100.0, listovani=True)
-        self.assertEqual(self.cekani, [4.0])                                # po 100 s už nečeká
+        self.assertEqual(self.cekani, [9.0])                                # po 100 s už nečeká
 
-    def test_listovani_ceka_10_s(self):
+    def test_listovani_ceka_stejne(self):
         st = {}
         self.otevri(st)
         self.otevri(st, ted=1002.0, listovani=True)

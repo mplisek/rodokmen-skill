@@ -79,8 +79,8 @@ Vyzkoušeno 11/2026 na projektu s repozitářem na GitHubu. Cloud je Linux s če
    pak `cd web && npm ci && npm run nahled` (na pozadí; Node.js ≥ 22.19.0, stejný pro build) a pošli mu odkaz <http://localhost:4321>.
 2. Zeptej se, jestli zapnout **hlídač sítě** (`… novy_projekt.py <složka> --hlidac`, vypnutí `--bez-hlidace`).
    Vysvětli jednou větou: archivy blokují IP adresu po sérii rychlých dotazů. Hlídač je malý skript v projektu
-   (`tools/hlidac_site.py`), který před každým příkazem zkontroluje, že stahování jde přes brzdu, a jinak ho zamítne.
-   Sám nic nestahuje. Je úzký: hlídá jen weby archivů, **localhost a vlastní nasazení (Netlify, Cloudflare, vlastní domény
+   (`tools/hlidac_site.py`), který před každým příkazem zkontroluje, že stahování jde přes brzdu, a jinak ho zamítne;
+   zamítne i čtení webu archivu přes WebFetch. Sám nic nestahuje. Je úzký: hlídá jen weby archivů, **localhost a vlastní nasazení (Netlify, Cloudflare, vlastní domény
    z `data/web.json` → `domeny`) neblokuje**, takže web jde normálně testovat. Nový projekt ho má zapnutý sám; plošný zákaz
    `curl`/`wget` z dřívějších verzí se při aktualizaci odstraní a hlídač ho nahradí. Spolu s ním se zapíše **hlídač zápisů**
    (`tools/hlidac_zapisu.py`): zamítne ruční úpravu `data/denik.jsonl`, `data/verejne_otazky.json` a generovaných souborů

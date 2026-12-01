@@ -16,6 +16,7 @@
     "nasadit": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit.mjs && node scripts/overit.mjs",
     "nasadit-cloudflare": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit_cloudflare.mjs",
     "overit": "node scripts/overit.mjs",
+    "pripravit-apache": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/apache.mjs",
     "poznamky": "node scripts/poznamky.mjs",
     "pack": "tar -czf ../rodokmen-web.tar.gz Dockerfile captain-definition nginx.conf dist",
     "deploy-caprover": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && npm run pack && caprover deploy -t ../rodokmen-web.tar.gz"

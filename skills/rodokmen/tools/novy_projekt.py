@@ -319,7 +319,7 @@ KOD = ("import os,runpy;p=os.path.join(os.environ.get('CLAUDE_PROJECT_DIR','.'),
        "os.path.isfile(p) and runpy.run_path(p,run_name='__main__')")
 PY = sys.executable.replace("\\", "/") if os.name == "nt" else "python3"
 HLIDAC = f'"{PY}" -I -c "{KOD}"'   # tvar se shellem (macOS, Linux)
-MATCHER = "Bash|PowerShell|Monitor"   # Monitor spouští příkaz v bashi stejně jako Bash
+MATCHER = "Bash|PowerShell|Monitor|WebFetch"   # Monitor spouští příkaz v bashi stejně jako Bash; WebFetch na weby archivů ne
 MATCHER_ZAPISU = "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor"   # hlidac_zapisu.py hlídá i úpravy souborů
 HOOKY = (("hlidac_site.py", MATCHER), ("hlidac_zapisu.py", MATCHER_ZAPISU))
 

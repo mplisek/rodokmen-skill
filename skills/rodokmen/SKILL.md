@@ -164,15 +164,19 @@ pro každý web pro všechny procesy na počítači.
   `python3 -I tools/slusne.py curl …` (jedna adresa na příkaz), shellový skript `python3 -I tools/slusne.py bash pracovni/x.sh`.
   Přímé `curl`/`wget` na weby archivů zastaví hlídač sítě; `localhost` a vlastní nasazený web jde testovat normálně.
 - **Hláška „slusne: … je zastavený“ (kód 3)** = archiv dal najevo, že ho zatěžujeme (429/503/403, stránka
-  „zablokováno“, spojení odmítnuto). Nezkoušej to znovu, neobcházej to (jiný nástroj, prohlížeč), řekni to uživateli
-  a dělej jinou práci. Stav: `slusne.py stav`. `slusne.py odblokuj` jen když víš, že šlo o tvou chybu (špatná adresa).
+  „zablokováno“, spojení odmítnuto). Nezkoušej to znovu, neobcházej to (jiný nástroj, prohlížeč, jiná síť, VPN,
+  mobilní data), řekni to uživateli a dělej jinou práci. Stav: `slusne.py stav`. `slusne.py odblokuj` jen když víš, že šlo o tvou chybu (špatná adresa).
 - **Výpadky** (večer a v noci, údržba, prošlý certifikát): nástroj hlásí „neodpovídá“ a brzda po 3 neúspěšných
   spojeních za sebou web zastaví. Přepni na jiný archiv nebo práci. Kontrolu certifikátu nikdy nevypínej, na prošlý jen počkej.
-- **V prohlížeči** hlídá tempo `tools/prohlizec.py` (aspoň 5 s mezi stránkami, při listování 10 s); má-li archiv
-  v `portaly.md` vlastní tempo, platí to. Na jednom archivu jen jeden prohlížeč, žádné souběžné dotazy ani smyčky přes celé
-  svazky. Při 403, 429 nebo 503 hned skonči, zapiš to brzdě (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`),
-  řekni to uživateli a na tom archivu ten den už nepokračuj. Když nejde ani prohlížeč, ať uživatel snímek uloží sám
-  do `pracovni/` a pošle adresu stránky.
+- **V prohlížeči** hlídá tempo `tools/prohlizec.py` (aspoň **10 s** mezi stránkami, u MZA 15 s). Kde čteš jinak
+  (Claude in Chrome, Playwright), hlídáš se sám: mezi dvěma stránkami nebo snímky (i přiblížením, které stáhne nové
+  dlaždice) aspoň 10 s **výslovným krokem** (`browser_batch`: první krok `computer` `wait` 10 s; Playwright
+  `browser_wait_for` s `time: 10`); má-li archiv v `portaly.md` delší tempo, platí to. Náhledy celé knihy jen
+  výjimečně. Na jednom archivu jen jeden prohlížeč, žádní pomocníci v prohlížeči,
+  žádné souběžné dotazy ani smyčky přes celé svazky. Při 403, 429 nebo 503 hned skonči, zapiš to brzdě
+  (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`), řekni to uživateli a na tom archivu ten den už
+  nepokračuj (ani z jiné sítě). Když nejde ani prohlížeč, ať uživatel snímek uloží sám do `pracovni/` a pošle adresu
+  stránky.
 - **Na jeden archiv nejvýš jeden pomocník.** Víc projektů na jednom počítači má jednu IP adresu.
 - **Mezipaměť obrázků:** co se stáhne přes brzdu, uloží se a příště se vezme z disku (`tools/cache.py`, společná pro
   všechny projekty; `cache.py stav` ukáže úsporu).
@@ -195,7 +199,7 @@ schválit. Hledání a první čtení knihy **s rejstříkem** dej levnějšímu
 - **Čtení pomocníka je první čtení**, ne doklad: kontrolní čtení stejných pevných polí uděláš ty
   (`tools/overit.py <snímek> x0,y0,x1,y1 pracovni/over` rozdělí zápis na dvě čitelné poloviny); neshoda jde k uživateli.
 - Na špatně čitelné knihy (kurent 1. poloviny 19. století, vybledlé snímky) pomocníky nepouštěj, nebo jim dej přesný
-  snímek. Prohlížeč může mít najednou jen jeden pomocník, proto dávej přednost nástrojům bez prohlížeče.
+  snímek.
 
 ### Kdy přestat
 
@@ -239,6 +243,8 @@ nasazení pustí jen zelenou bránu pro aktuální data. Výchozí je **Cloudfla
 poznámkami **Netlify**): `npx -y wrangler@4 login`, název adresy do `web.json` (`cloudflare.nazev`) a `npm run nasadit-cloudflare`
 – postup v `reference/web.md`. Nic nezveřejňuj bez výslovného souhlasu uživatele. Po zveřejnění **nenasazuj po každém
 kole** (Netlify zdarma vystačí asi na 20 nasazení měsíčně) – nasazuj na pokyn nebo jednou na konci sezení.
+Na vlastní hosting s Apache (FTP, NAS) jen přes `npm run pripravit-apache` (brána `.htaccess`) a po nahrání vždy
+`npm run overit -- --url …` – jinak může být web otevřený všem (`reference/web.md`, Vlastní server).
 
 ## Poznámky pro správce skillu
 
