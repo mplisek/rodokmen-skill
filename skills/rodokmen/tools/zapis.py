@@ -356,6 +356,9 @@ def zapis(nazev, klic, obj, sloucit=False, prepsat=False):
     (`aron_img.py`, `portafontium.py`, `ebadatelna.py` u příkazu svazek)."""
     if not isinstance(obj, dict):
         sys.exit("Vstup musí být jeden objekt JSON ({…}).")
+    if nazev in SLOVNIKY and set(obj) == {klic} and isinstance(obj[klic], dict):   # uložilo by se vnořené dvakrát
+        sys.exit(f"Vstup je zabalený v klíči „{klic}“ – nic jsem nezapsal. Do vstupu patří jen pole položky "
+                 f"({{…}}), klíč už je v příkazu.")
     path = os.path.join(ROOT, "data", nazev + ".json")
     seznam = nazev in SEZNAMY
     if seznam and obj.setdefault(SEZNAMY[nazev], klic) != klic:

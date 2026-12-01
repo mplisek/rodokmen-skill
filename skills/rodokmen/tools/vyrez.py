@@ -8,8 +8,8 @@ Použití:
       --out SLOŽKA = jen náhled: uloží SLOŽKA/<klic>.jpg v plném rozlišení a nic víc (ne zdroje/, vyrezy/ ani pamatování oblasti);
       pro čtení bez zápisu do veřejných složek webu (agent smí zapisovat jen do pracovni/vysledky/). Web výřez udělá až zápis bez --out.
       Výřez pro čtení smí mít delší stranu nejvýš 2000 px (větší se při čtení zmenší a čte se z něj nespolehlivě): delší nástroj odmítne.
-      --dily (jen s --out) = řádek širší než limit rozdělí na díly <klic>_a.jpg, _b.jpg … s překryvem a vypíše, kterou část stránky každý
-      pokrývá; ověřovatel dostane všechny díly téhož řádku najednou.
+      --dily (jen s --out) = výřez větší než limit (široký řádek, dvojstrana i na výšku) rozdělí na díly <klic>_a.jpg, _b.jpg … s překryvem
+      (zleva doprava, pak shora dolů) a vypíše, kterou část stránky každý pokrývá; ověřovatel dostane všechny díly najednou.
       --kontrast = vybledlý zápis: šedá škála, papír vybělit a písmo ztmavit (obojí ve zdroje/ i vyrezy/).
       --vylepsit = silnější úprava, když nepomůže ani --kontrast: navíc místní vyrovnání kontrastu a doostření
       (na zkoušku nejdřív overit.py … --vylepsit).
@@ -39,7 +39,15 @@ PREKRYV = 200        # překryv sousedních dílů širokého řádku, aby slovo
 
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
-from obraz import magick   # společný hledač ImageMagicku (tools/obraz.py)
+from obraz import magick, na_srgb   # společný hledač ImageMagicku a převod barev (tools/obraz.py)
+
+
+def rozdel(delka, limit):
+    """[(začátek, délka dílu)] pro jednu osu: díly nejvýš `limit` px s překryvem aspoň PREKRYV; kratší osa zůstane vcelku."""
+    if delka <= limit:
+        return [(0, delka)]
+    n = max(2, -(-(delka - PREKRYV) // (limit - PREKRYV)))
+    return [(round(i * (delka - limit) / (n - 1)), limit) for i in range(n)]
 
 
 def vylepseni(m):
@@ -132,7 +140,7 @@ def main():
     if out is None:
         os.makedirs(os.path.dirname(small), exist_ok=True)
     oblast = [0, 0, 1, 1]
-    cmd = [MAGICK, src, "-auto-orient"]   # fotky z mobilu: otočit podle EXIF (EXIF i s GPS pak smaže +profile, barevný profil ICC zůstane)
+    cmd = [MAGICK, src, *na_srgb(MAGICK, src), "-auto-orient"]   # fotky z mobilu: otočit podle EXIF (EXIF i s GPS pak smaže +profile, barevný profil ICC zůstane)
     if len(args) > 2:
         x0, y0, x1, y1 = (float(v) for v in args[2].split(","))
         if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):   # pixely by ImageMagick jen varoval a uložil celou stránku
@@ -151,24 +159,28 @@ def main():
         w2, h2 = (int(v) for v in subprocess.run([MAGICK, full, "-format", "%w %h", "info:"], capture_output=True, text=True, check=True).stdout.split())
         limit = int(os.environ.get("RODOKMEN_VYREZ_LIMIT") or LIMIT_CTENI)
         if max(w2, h2) > limit:   # delší výřez by čtenář i ověřovatel viděl zmenšený a četl by z něj nespolehlivě
-            if not dily or h2 > limit:
+            if not dily:
                 os.remove(full)
                 sys.exit(f"ODMÍTNUTO: výřez má {w2}×{h2} px, delší strana nad {limit} px se při čtení zmenší. "
-                         + ("Zmenši výšku oblasti (jeden záznam)." if h2 > limit else
-                            "Zmenši oblast na jeden záznam, nebo přidej --dily (široký řádek rozdělí na díly s překryvem)."))
-            n = max(2, -(-(w2 - PREKRYV) // (limit - PREKRYV)))
-            krok = (w2 - limit) / (n - 1)
+                         "Zmenši oblast na jeden záznam, nebo přidej --dily (rozdělí ji na díly s překryvem).")
             x0, y0, x1, y1 = oblast
+            sirky, vysky = rozdel(w2, limit), rozdel(h2, limit)
             casti = []
-            for i in range(n):
-                px = round(i * krok)
-                cil = os.path.join(os.path.dirname(full), f"{key}_{chr(97 + i)}.jpg")
-                subprocess.run([MAGICK, full, "-crop", f"{limit}x{h2}+{px}+0", "+repage", "-quality", "92", cil], check=True)
-                casti.append((cil, x0 + (x1 - x0) * px / w2, x0 + (x1 - x0) * (px + limit) / w2))
+            for py, vyska in vysky:
+                for px, sirka in sirky:
+                    cil = os.path.join(os.path.dirname(full), f"{key}_{chr(97 + len(casti))}.jpg")
+                    subprocess.run([MAGICK, full, "-crop", f"{sirka}x{vyska}+{px}+{py}", "+repage", "-quality", "92", cil], check=True)
+                    casti.append((cil, x0 + (x1 - x0) * px / w2, x0 + (x1 - x0) * (px + sirka) / w2,
+                                  y0 + (y1 - y0) * py / h2, y0 + (y1 - y0) * (py + vyska) / h2))
             os.remove(full)
-            print(f"uloženo {n} dílů téhož řádku (zleva doprava, překryv aspoň {PREKRYV} px; oblast stránky y {y0:.4f}–{y1:.4f}):")
-            for cil, a0, a1 in casti:
-                print(f"  {cil}  x {a0:.4f}–{a1:.4f}")
+            if len(vysky) == 1:
+                print(f"uloženo {len(casti)} dílů téhož řádku (zleva doprava, překryv aspoň {PREKRYV} px; oblast stránky y {y0:.4f}–{y1:.4f}):")
+                for cil, a0, a1, _, _ in casti:
+                    print(f"  {cil}  x {a0:.4f}–{a1:.4f}")
+            else:
+                print(f"uloženo {len(casti)} dílů téhož výřezu (zleva doprava, pak shora dolů, překryv aspoň {PREKRYV} px):")
+                for cil, a0, a1, b0, b1 in casti:
+                    print(f"  {cil}  x {a0:.4f}–{a1:.4f}  y {b0:.4f}–{b1:.4f}")
             return
         print("uloženo:", full, f"({w2}×{h2} px, náhled; zdroje/ a vyrezy/ se nemění)" + (" (zvýšený kontrast)" if kontrast or vylepsit else ""))
         return

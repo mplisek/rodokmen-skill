@@ -522,7 +522,8 @@ def main():
         print("Hlásí se při každé aktualizaci, dokud je nevyřešíte. Po ručním převzetí změn spusťte:\n"
               f"  python3 -I {os.path.abspath(__file__)} {dst} --vyreseno <soubor> [--vyreseno <soubor> …]")
     if any(f.startswith("web/") for k in ("prepsano", "zalohovano", "slouceno") for f in vysl[k]):
-        print("Ve web/ pak `npm ci`, `npm run data` a `npm run build` (s Node.js >=22.19.0).")
+        print("Ve web/ pak `npm ci`, `npm run data` a `npm run build` (s Node.js >=22.19.0). Běžící místní náhled "
+              "(`npm run nahled`, `npm run dev`) nejdřív ukonči – na Windows jinak `npm ci` skončí EPERM.")
 
 
 if __name__ == "__main__":

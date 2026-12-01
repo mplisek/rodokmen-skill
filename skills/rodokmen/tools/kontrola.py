@@ -86,8 +86,12 @@ _DITE = re.compile(r"\b(syn|dcera)\s+(\w+)[^()\"]{0,40}?\((\d+)\)", re.I)
 
 
 def _stejne_jmeno(gen, jmeno):
-    """Jméno v 2. pádě („Václava“, „Josefy“) patří ke křestnímu jménu („Václav“, „Josefa“)?"""
+    """Jméno v 2. pádě („Václava“, „Josefy“) patří ke křestnímu jménu („Václav“, „Josefa“)?
+    V 1. pádě („syn Jan (188)“) jde o zmínku o tom synovi či otci samém, ne o vztah „syn někoho“ – nepočítá se.
+    U jmen se stejným 2. pádem (Marie, Jiří) to poznat nejde, ta se počítají."""
     a, b = gen.lower(), (jmeno.split() or [""])[0].lower()
+    if a == b and not b.endswith(("e", "i", "í", "y", "ý")):
+        return False
     return len(a) >= 3 and len(b) >= 3 and a[:3] == b[:3]
 
 
@@ -177,6 +181,20 @@ def co_hledame(ns, P, LINES):
                 warn.append(f"{name}: oddíl {', '.join(f'„{h}“' for h in podle_osob[:3])} nevypadá jako archiv ani úřad – "
                             "oddíly mají být podle archivů (SOA Zámrsk, Matriční úřad …), rod a osobu napiš do odrážky")
     return warn
+
+
+def zajimavosti_bez_rodu():
+    """Oddíly zajímavostí bez řádku „Rod:“ i bez <!-- rody: N --> (stejná pravidla jako export_web.py)."""
+    path = os.path.join(DATA, "zajimavosti.md")
+    if not os.path.exists(path):
+        return []
+    oddily = re.split(r"(?m)^(?=## )", open(path, encoding="utf-8-sig").read())
+    bez = [o.splitlines()[0][3:].strip() for o in oddily if o.startswith("## ")
+           and not re.search(r"(?m)^Rod:|<!--\s*rody?\s*:\s*\d|<!--\s*obecn", o)]
+    if not bez:
+        return []
+    return [f"zajimavosti.md: {len(bez)} oddílů bez rodu uvidí každý přístup ({', '.join(f'„{h}“' for h in bez)}) – přidej "
+            "pod nadpis „Rod: [Název](/rod/<slug>/)“, nebo u záměrně obecného oddílu komentář <!-- obecná -->"]
 
 
 # Křestní jména, u kterých koncovka -a/-e neurčí pohlaví (mužská na -a, ženská bez -a/-e).
@@ -355,6 +373,14 @@ def main():
 
     cited = ({r for p in list(P.values()) + list(R.values()) for r in p.get("r", [])} | {r for s in SIDE for r in s.get("r", [])}
              | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])})
+    for k, sv in svazky.items():
+        if not isinstance(sv, dict):
+            err.append(f"svazek {k}: má být objekt {{\"archiv\": …, \"svazek\": …}}")
+        elif isinstance(sv.get(k), dict):
+            err.append(f"svazek {k}: údaje jsou vnořené ještě jednou pod klíčem „{k}“ – oprav: zapis.py svazky {k} "
+                       "<vstup jen s poli svazku> --prepsat")
+        elif not str(sv.get("svazek") or "").strip():
+            warn.append(f"svazek {k}: chybí pole „svazek“ (signatura a obsah knihy) – na kartě zápisu bude prázdné")
     for z in zaz:
         k = z.get("klic", "?")
         if "pricina_umrti" in z:
@@ -385,6 +411,7 @@ def main():
         if z.get("ukazka"):   # vymyšlený zápis ukázkové rodiny – nemá snímek ani přepis
             continue
         sv = svazky.get(z.get("svazek", ""))
+        sv = sv if isinstance(sv, dict) else None
         if not z.get("odkaz") and not (sv or {}).get("url") and not (sv and not sv.get("portal")):
             # svazek bez „portal“ = doklad od rodiny nebo z badatelny, online odkaz nemá (#37)
             warn.append(f"zápis {k}: chybí odkaz na snímek (pole 'odkaz')")
@@ -414,6 +441,8 @@ def main():
                     " – jakmile znáš pradědečky a prababičky (8–15), vyplň v data/osoby.py LINES (reference/data.md)")
 
     warn += co_hledame(ns, P, LINES)
+    if jload("web.json", {}).get("pristupy"):   # s víc přístupy vidí oddíl bez rodu každý z nich – často omylem
+        warn += zajimavosti_bez_rodu()
 
     # Časová návaznost: stejná pravidla ukazuje web na stránce Časová osa; ověřený údaj se odškrtne polem overeno.
     for k in sorted(k for k in P if isinstance(k, int)):

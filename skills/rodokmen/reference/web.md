@@ -401,7 +401,9 @@ nebo složku na místě zálohy skript odmítne s hláškou POZOR a soubory za n
 2. **Přepsáno, původní verze v záloze:** porovnej `puvodni/<soubor>` s novou verzí. Jsou-li v ní vlastní úpravy
    (ne jen starší stav šablony), nabídni jejich převzetí do nové verze.
 3. **Sloučeno:** prohlédni výsledek (`git diff`), jestli dává smysl.
-4. Ve `web/` se stejnou verzí Node.js `>=22.19.0` pro instalaci i build `npm ci`, `npm run data` a `npm run build`, pak `python3 -I tools/kontrola.py`.
+4. Běžící místní náhled (`npm run nahled`, `npm run dev`) nejdřív ukonči – na Windows jinak `npm ci` skončí
+   `EPERM unlink …` a nechá `node_modules` neúplné.
+   Ve `web/` se stejnou verzí Node.js `>=22.19.0` pro instalaci i build `npm ci`, `npm run data` a `npm run build`, pak `python3 -I tools/kontrola.py`.
 Starou šablonu přihlášení `export_web.py` odmítne s výzvou k aktualizaci, stejně jako šablonu bez osobních odkazů,
 když už nějaké jsou v `data/pozvanky.json`.
 5. Projekt z verze před 0.7.0-fork.1: `python3 -I tools/aron_img.py odkazy` najde odkazy na ARON, které otevírají knihu

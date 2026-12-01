@@ -51,9 +51,13 @@ class Nalez(unittest.TestCase):
         pred = self.data()
         r = self.nalez("nahled")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue((self.p / "vyrezy" / f"{KLIC}.jpg").exists())
         self.assertTrue((self.p / "pracovni" / f"ramecek_{KLIC}.jpg").exists())
+        self.assertTrue((self.p / "pracovni" / "nalez" / f"{KLIC}_vyrez.jpg").exists())
         self.assertEqual(self.data(), pred)
+        for cesta in (f"vyrezy/{KLIC}.jpg", f"zdroje/{KLIC}.jpg"):   # po změně klíče nesmí nic osiřet
+            self.assertFalse((self.p / cesta).exists(), cesta)
+        zvyr = self.p / "data" / "zvyrazneni.json"
+        self.assertNotIn(KLIC, zvyr.read_text(encoding="utf-8") if zvyr.exists() else "")
 
     def test_zapis_zapise_zapis_ucastniky_prepis_odkaz_a_denik(self):
         r = self.nalez("zapis")

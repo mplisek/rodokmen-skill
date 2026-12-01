@@ -20,7 +20,8 @@ Použití (z kořene projektu):
         {"soubor": "dokumenty", "klic": "<img>", "nove": true, "pole": {"popis": "…", "osoby": [8, 9], "rc": [], "druh": "schema"}},
         {"soubor": "issues", "nove": true, "pole": {"k": 9, "otazka": "…", "stav": "otevřené", "text": "…"}}]}
 
-Nová osoba z téže dávky smí být hned otcem, matkou nebo partnerem další. Poznámka SIDE (nejistý příbuzný) se pozná
+Nová osoba z téže dávky smí být hned otcem, matkou nebo partnerem další a patřit k ní smí i nová otázka nebo poznámka SIDE
+(pořadí: nejdřív osoba). Účastníky zápisu mění tools/ucastnici.py zapis ({"<klíč>": {"ucastnici": [ … ]}} – nahradí celý seznam). Poznámka SIDE (nejistý příbuzný) se pozná
 podle celého jména n; pole k (číslo předka z P), v, y, t, r.
 
 Postup: (1) kontrola všech změn – důvod a doklad povinné, položka musí existovat (nebo „nove“), jen povolená pole a platné hodnoty
@@ -175,6 +176,8 @@ def over_osobu(z, kde, ns, zaznamy, nove_osoby=frozenset()):
         pole["f"] = fakta
     if nove and not str(pole.get("n") or "").strip():
         ch.append(f"{kde}: nová osoba potřebuje n (jméno)")
+    if nove:
+        pole.setdefault("y", "")   # ostatní osoby pole y mají, ať je záznam stejného tvaru
     if not pole:
         ch.append(f"{kde}: žádná změna (pole, fakta_pridej nebo fakta_nahrad)")
     plan = {"soubor": "osoby", "skupina": skupina, "klic": klic, "akce": "nove" if nove else "uprav",
@@ -182,7 +185,7 @@ def over_osobu(z, kde, ns, zaznamy, nove_osoby=frozenset()):
     return ch, plan
 
 
-def over_side(z, kde, ns, zaznamy):
+def over_side(z, kde, ns, zaznamy, nove_osoby=frozenset()):
     """(chyby, plán) pro poznámku o bočním příbuzném v SIDE (klíč = celé jméno n)."""
     ch = []
     klic, nove = z.get("klic"), bool(z.get("nove"))
@@ -207,7 +210,7 @@ def over_side(z, kde, ns, zaznamy):
     for p, v in pole.items():
         if p not in POLE_SIDE:
             ch.append(f"{kde}: pole poznámky SIDE jen {', '.join(POLE_SIDE)}")
-        elif p == "k" and v not in (ns.get("P") or {}):
+        elif p == "k" and v not in (ns.get("P") or {}) and not (isinstance(v, int) and v in nove_osoby):
             ch.append(f"{kde}: k {v!r} není předek v P")
         elif p == "r" and not (isinstance(v, list) and all(x in zaznamy for x in v)):
             ch.append(f"{kde}: r jen klíče zápisů z data/zaznamy.json")
@@ -220,7 +223,7 @@ def over_side(z, kde, ns, zaznamy):
     return ch, plan
 
 
-def over_otazku(z, kde, ns):
+def over_otazku(z, kde, ns, nove_osoby=frozenset()):
     ch = []
     nove = bool(z.get("nove"))
     pole = dict(z.get("pole") or {})
@@ -229,7 +232,7 @@ def over_otazku(z, kde, ns):
         stare = next((dict(i) for i in ns.get("ISSUES") or [] if isinstance(i, dict) and i.get("otazka") == z.get("klic")), None)
         if stare is None:
             return [f"{kde}: otázka „{z.get('klic')}“ v ISSUES není (klíč = přesný text otázky; novou s \"nove\": true)"], None
-    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {})
+    osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {}) | nove_osoby
     for p, v in pole.items():
         if p not in ("k", "otazka", "stav", "text"):
             ch.append(f"{kde}: pole otázky jen k, otazka, stav, text")
@@ -283,13 +286,13 @@ def over(o):
             continue
         s = z["soubor"]
         if s == "osoby":
-            c, p = (over_side(z, kde, ns, data["zaznamy"]) if z.get("skupina") == "SIDE"
+            c, p = (over_side(z, kde, ns, data["zaznamy"], nove_osoby) if z.get("skupina") == "SIDE"
                     else over_osobu(z, kde, ns, data["zaznamy"], nove_osoby))
             ch += c
             plan += [p] if p else []
             continue
         if s == "issues":
-            c, p = over_otazku(z, kde, ns)
+            c, p = over_otazku(z, kde, ns, nove_osoby)
             ch += c
             plan += [p] if p else []
             continue
@@ -314,7 +317,8 @@ def over(o):
         for p, v in pole.items():
             if p not in povolena:
                 ch.append(f"{kde}: pole „{p}“ tudy měnit nejde (povolená: {', '.join(povolena)}"
-                          + ("; začernění jen přes tools/vyrez.py --zacernit" if s == "dokumenty" else "") + ")")
+                          + ("; začernění jen přes tools/vyrez.py --zacernit" if s == "dokumenty" else "")
+                          + ("; účastníky přes tools/ucastnici.py zapis" if p == "ucastnici" else "") + ")")
                 continue
             if s == "dokumenty":
                 chyba = over_dokument(p, v, osoby)

@@ -269,6 +269,12 @@ def main(argv=None):
     if not a or a[0] in ("-h", "--help"):
         print(__doc__)
         return 0
+    tvar = {"hledej": "hledej <portál> <svazek> (--pismeno F | --rok 1856 | --cislo 107)", "zapis": "zapis <vysledek.json>",
+            "stav": "stav <portál> <svazek>", "snimek": "snimek <portál> <svazek> <n> [--zdroj …]"}
+    povinne = {"hledej": 2, "zapis": 1, "stav": 2, "snimek": 3}   # kolik poziční argumentů příkaz potřebuje
+    if len(a) <= povinne.get(a[0], 0):
+        print(f"mapa: chybí argumenty – mapa.py {tvar[a[0]]}", file=sys.stderr)
+        return 2
     try:
         if a[0] == "hledej":
             portal, svazek = a[1], a[2]

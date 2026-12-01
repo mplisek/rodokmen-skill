@@ -223,7 +223,8 @@ Viz `web.md`.
   v tabulce `research_log.md`: převede ho `denik.py migruj` (a `denik.py overit-migraci` ověří, že se nic neztratilo);
   do převodu se web čte ze starého souboru. Podrobně: `zapisy.md`.
 - `zajimavosti.md` – `## Nadpis`, pod ním řádek `Rod: [Plíškové](/rod/pliskove/)` (rod, ke kterému zajímavost patří; víc
-  odkazů čárkou) + text, odkazy `[Jméno](/osoba/<slug>/)`. Zajímavost bez řádku `Rod:` je obecná (vidí ji každý přístup).
+  odkazů čárkou) + text, odkazy `[Jméno](/osoba/<slug>/)`. Zajímavost bez řádku `Rod:` je obecná (vidí ji každý přístup);
+  má-li web víc přístupů, `kontrola.py` takové oddíly vypíše – u záměrně obecného přidej `<!-- obecná -->`.
 - `pribeh.md` – původní jediný příběh: frontmatter `title`, `lead` + kapitoly `##`; pokud `data/pribehy/` neobsahuje
   Markdown příběhy, zůstává stránka `/pribehy/` zachována. Více příběhů ukládej jako `data/pribehy/<slug>.md` s frontmatter
   `title`, `lead` a číselným `rod` (8–15) nebo `rody: 8, 10` (víc rodů); bez rodu je příběh obecný text (u přístupů

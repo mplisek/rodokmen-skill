@@ -6,8 +6,9 @@ a na účastníky zápisu (tools/ucastnici.py; tak se zápis přiřadí i osobá
 se zapomínalo (přepis, rámeček, odkaz u osoby, deník) a výřez jednou vznikl ze zmenšeného snímku.
 
 Použití (z kořene projektu):
-  nalez.py nahled <vstup.json>   stáhne snímek v plném rozlišení, udělá výřez a rámeček a vypíše kontrolní obrázek; data
-                                 nemění (zdroje/, vyrezy/ a zvyrazneni.json přepíše – tak se ladí souřadnice)
+  nalez.py nahled <vstup.json>   stáhne snímek v plném rozlišení, udělá výřez a rámeček a vypíše kontrolní obrázek (tak se ladí
+                                 souřadnice); data/, zdroje/ ani vyrezy/ nemění – po změně klíče nic nezůstane osiřelé.
+                                 Náhled výřezu je v pracovni/nalez/<klic>_vyrez.jpg
   nalez.py zapis  <vstup.json>   totéž a zapíše zápis, přepis, odkazy u osob a řádek deníku – všechno, nebo nic
       --prepsat   zápis se stejným klíčem už existuje a má se nahradit (jinak nástroj skončí)
 
@@ -39,6 +40,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -254,6 +256,12 @@ def zaloha():
     return out
 
 
+def soubory_nahledu(klic):
+    """Co vyrez.py a ramecek.py při náhledu přepíšou a po něm se vrátí."""
+    return [os.path.join(ROOT, *c) for c in (("data", "zvyrazneni.json"), ("zdroje", klic + ".jpg"), ("vyrezy", klic + ".jpg"),
+                                             ("pracovni", "vyrezy_oblasti.json"))]
+
+
 def obnov(stav):
     for p, obsah in stav.items():
         if obsah is None:
@@ -283,10 +291,16 @@ def main(argv=None):
         print(f"ODMÍTNUTO, nic se nestáhlo ani nezapsalo: {e}")
         return 1
     stav = zaloha()
+    if not zapis:
+        for p in soubory_nahledu(v["klic"]):
+            stav[p] = open(p, "rb").read() if os.path.exists(p) else None
     try:
         kontrolni = obrazky(v)
         if zapis:
             data(v, radek, prepsat)
+        else:
+            shutil.copyfile(os.path.join(ROOT, "vyrezy", v["klic"] + ".jpg"), os.path.join(PRAC, v["klic"] + "_vyrez.jpg"))
+            obnov(stav)
     except Odmitnuto as e:
         obnov(stav)
         print(f"ZAPSÁNO NIC (data vrácena): {e}")

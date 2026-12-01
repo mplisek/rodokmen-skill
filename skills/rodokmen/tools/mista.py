@@ -20,7 +20,7 @@ stejného jména. Vystěhovalci (Chicago, Vídeň) varování dostanou taky, jen
 Položka může mít "hypoteza": true a "rod": <Kekulé 8–15> – pak se na mapě ukáže jako hypotéza bez osob.
 """
 import json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
-if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
+if {"-h", "--help"} & set(sys.argv[1:]):   # nápověda kdekoli v příkazu – „pridej --help“ by jinak založilo místo „--help“
     sys.exit(__doc__.strip())
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 from soubory import zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)  # noqa: E402
@@ -127,6 +127,9 @@ def main():
             sys.exit("--souradnice potřebuje zeměpisnou šířku a délku v desetinných stupních, např. --souradnice 49.6512,15.2031")
         souradnice = (round(float(m.group(1)), 4), round(float(m.group(2)), 4))
         sys.argv = argv = argv[:i] + argv[i + 2:]
+    nezname = [x for x in argv[1:] if x.startswith("--")]
+    if nezname:
+        sys.exit(f"Neznámá volba {nezname[0]} – nic jsem nezměnil (mista.py --help).")
     if souradnice and argv[1:2] != ["pridej"]:
         sys.exit('--souradnice jen s „pridej“: mista.py pridej "Název" --souradnice 49.6512,15.2031')
     if len(sys.argv) > 2 and sys.argv[1] == "pridej":

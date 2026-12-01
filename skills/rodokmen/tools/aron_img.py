@@ -61,6 +61,31 @@ def volume(apu_id):
         return json.load(f)
 
 
+def cele_apu(apu):
+    """Celé apu_id i ze zkratky (prvních 8 znaků – klíč v data/svazky.json): z odkazu svazku, nebo z mezipaměti popisů.
+    Bez sítě; neznámá zkratka skončí s radou (ARON by na ni odpověděl jen HTTP 404)."""
+    if not re.fullmatch(r"[0-9a-f]{8}", apu):
+        return apu
+    nalez = set()
+    try:
+        with open(os.path.join(ROOT, "data", "svazky.json"), encoding="utf-8-sig") as f:
+            m = re.search(r"/apu/(" + apu + r"-[0-9a-f-]{27})", str((json.load(f).get(apu) or {}).get("url", "")))
+        nalez |= {m.group(1)} if m else set()
+    except (OSError, ValueError, AttributeError):
+        pass
+    nalez |= {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(CACHE, apu + "-*.json"))}
+    if len(nalez) != 1:
+        sys.exit(f"Zkrácené id {apu} neumím doplnit (v data/svazky.json ani v pracovni/.cache_aron/ k němu není jedno celé "
+                 "apu_id) – zadej celé id z aron_search.py.")
+    return nalez.pop()
+
+
+def velikost(path):
+    """„Š×V px“ uloženého obrázku (po zmenšení a výřezu), nebo prázdný text, když nejde zjistit."""
+    r = subprocess.run([magick(), path + "[0]", "-format", "%w×%h px", "info:"], capture_output=True, text=True, encoding="utf-8")
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def tiles_by_order(vol):
     out = {}
     for dao in vol.get("digitalObjects", []):
@@ -246,7 +271,7 @@ if __name__ == "__main__":
         sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
-    apu = sys.argv[1]
+    apu = cele_apu(sys.argv[1])
     try:
         vol = volume(apu)
     except urllib.error.HTTPError as e:
@@ -300,7 +325,7 @@ if __name__ == "__main__":
         path, dims = vysledek or fetch_image(tiles[n], lo, out, crop)
     except SIT + (ET.ParseError,) as e:
         chyba_archivu(e)
-    print(path, "full size", dims)
+    print(path, f"uloženo {velikost(path)} (celý sken v plném rozlišení {dims[0]}×{dims[1]} px)")
     try:   # identita snímku do mapy knihy (tools/mapa.py): víme, že ho máme; popis obsahu doplní čtenář
         import mapa
         mapa.snimek_bezpecne("aron", apu[:8], n, "cache")
