@@ -1,10 +1,12 @@
 """tools/prohlizec.py: vlastní prohlížeč pro portály, kam skript nesmí (poznámka browser-reader, 14. 11. 2026). Pravidla jsou v nástroji:
 jen portály ze ZAKAZ, jeden archiv na relaci, pauza 10 s (MZA 15 s), strop otevření za hodinu, stop při 403/429/CAPTCHA (sdílí brzdu slusne),
 snímek jen do pracovni/. Bez sítě a bez prohlížeče: stránka je náhrada, čekání zaznamenává. Hook pouští jen tento nástroj, ne ruční Start-Process."""
+import contextlib
 import json
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -169,6 +171,80 @@ class Akce(Zaklad):
         self.assertEqual([v[0] for v in s.volani], ["click", "fill", "screenshot"])
         with self.assertRaises(ValueError):
             prohlizec.akce("snimek", {"soubor": "../ven.png"}, s, st, TREBON, 400.0, spi=self.spi)
+
+
+class Karta:
+    def __init__(self, url, stranky):
+        self.url, self.stranky = url, stranky
+
+    def title(self):
+        return "titulek"
+
+    def close(self):
+        self.stranky.remove(self)
+
+    def wait_for_load_state(self, *a, **kw):
+        pass
+
+    def click(self, sel, **kw):
+        pass
+
+    def inner_text(self, sel, **kw):
+        return "kniha"
+
+
+class StrankaSeStazenim(Stranka):
+    """expect_download jako v Playwrightu: obsah None = žádné stažení, po bloku vyprší."""
+    def __init__(self, obsah):
+        super().__init__()
+        self.obsah = obsah
+
+    @contextlib.contextmanager
+    def expect_download(self, **kw):
+        info = types.SimpleNamespace(value=types.SimpleNamespace(save_as=lambda cil: Path(cil).write_bytes(self.obsah)))
+        yield info
+        if self.obsah is None:
+            raise TimeoutError("vypršelo")
+
+
+class KartyAStazeni(Zaklad):
+    def test_nova_karta_po_kliknuti_a_zavreni(self):
+        stranky = []
+        prvni = Karta("https://digi.ceskearchivy.cz/Obec", stranky)
+        stranky.append(prvni)
+        prvni.click = lambda sel, **kw: stranky.append(Karta("https://digi.ceskearchivy.cz/123", stranky))
+        st = {"host": TREBON, "posledni": 0}
+        out = prohlizec.akce("klik", {"selektor": "text=kniha"}, prvni, st, TREBON, 100.0, spi=self.spi, karty=lambda: stranky)
+        self.assertIn("nová karta", out)
+        self.assertEqual((st["karta"], len(st["otevreni"])), ("https://digi.ceskearchivy.cz/123", 1))
+        self.assertIn("* 2", prohlizec.prace_s_kartami("karty", "", list(stranky), st))
+        prohlizec.prace_s_kartami("zavri", "2", list(stranky), st)
+        self.assertEqual((len(stranky), st["karta"]), (1, prvni.url))
+        with self.assertRaises(ValueError):
+            prohlizec.prace_s_kartami("zavri", "1", list(stranky), st)
+        stranky.append(Karta("https://example.org/", stranky))
+        with self.assertRaises(ValueError):
+            prohlizec.prace_s_kartami("karta", "2", list(stranky), st)
+
+    def test_stazeni_ulozi_soubor_nebo_rekne_ze_neprisel(self):
+        puvodni = prohlizec.ROOT
+        prohlizec.ROOT = self.tmp.name
+        try:
+            st = {"host": TREBON, "posledni": 0}
+            s = StrankaSeStazenim(b"snimek")
+            out = prohlizec.akce("klik", {"selektor": "x", "stahni": "pracovni/a.jpg"}, s, st, TREBON, 100.0, spi=self.spi)
+            self.assertIn("staženo", out)
+            self.assertEqual((Path(self.tmp.name) / "pracovni" / "a.jpg").read_bytes(), b"snimek")
+            self.assertEqual([v[0] for v in s.volani], ["click"])
+            out = prohlizec.akce("klik", {"selektor": "x", "stahni": "pracovni/b.jpg"}, StrankaSeStazenim(None), st, TREBON,
+                                 200.0, spi=self.spi)
+            self.assertIn("NEPROVEDLO", out)
+            for spatne in ("../ven.jpg", "pracovni/a.jpg"):   # mimo pracovni/ a přepsání hotového souboru
+                with self.assertRaises(ValueError, msg=spatne):
+                    prohlizec.akce("klik", {"selektor": "x", "stahni": spatne}, StrankaSeStazenim(b"x"), st, TREBON, 300.0,
+                                   spi=self.spi)
+        finally:
+            prohlizec.ROOT = puvodni
 
 
 class Rozhrani(unittest.TestCase):

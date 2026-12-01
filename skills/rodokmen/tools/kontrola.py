@@ -8,7 +8,7 @@ stejnou osobu na dvou číslech bez SAME (tools/graf.py).
 Návratový kód 1, pokud jsou chyby.
 """
 import ast
-import datetime, json, os, re, sys, unicodedata
+import datetime, json, os, re, runpy, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidá složku skriptu: chronologie.py, graf.py…
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
@@ -181,6 +181,18 @@ def co_hledame(ns, P, LINES):
                 warn.append(f"{name}: oddíl {', '.join(f'„{h}“' for h in podle_osob[:3])} nevypadá jako archiv ani úřad – "
                             "oddíly mají být podle archivů (SOA Zámrsk, Matriční úřad …), rod a osobu napiš do odrážky")
     return warn
+
+
+def zapisy_staveb():
+    """Klíče zápisů citované dějinami domů (data/stavby.py → r u držitelů, obyvatel a událostí)."""
+    cesta = os.path.join(DATA, "stavby.py")
+    if not os.path.exists(cesta):
+        return set()
+    try:
+        D = runpy.run_path(cesta).get("D") or {}
+        return {r for s in D.values() for kat in ("udalosti", "drzitele", "obyvatele") for it in s.get(kat, []) for r in it.get("r", [])}
+    except Exception:   # noqa: BLE001 – rozbitý soubor hlásí stavby.py kontrola
+        return set()
 
 
 def zajimavosti_bez_rodu():
@@ -372,7 +384,8 @@ def main():
             warn.append(f"prepisy.json „{k}“: chybí překlad („cs“)")
 
     cited = ({r for p in list(P.values()) + list(R.values()) for r in p.get("r", [])} | {r for s in SIDE for r in s.get("r", [])}
-             | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])})
+             | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])}
+             | zapisy_staveb())
     for k, sv in svazky.items():
         if not isinstance(sv, dict):
             err.append(f"svazek {k}: má být objekt {{\"archiv\": …, \"svazek\": …}}")
@@ -422,7 +435,7 @@ def main():
         if k not in prep:
             warn.append(f"zápis {k}: chybí přepis a překlad v data/prepisy.json")
         if k not in cited:
-            warn.append(f"zápis {k}: necituje ho žádná osoba (doplnit do 'r' u osoby nebo bočního příbuzného)")
+            warn.append(f"zápis {k}: necituje ho žádná osoba (doplnit do 'r' u osoby, bočního příbuzného nebo položky stavby)")
     for k, v in prep.items():   # web čte jen „orig“ a „cs“ – jiné pole (třeba „preklad“) by tiše chybělo (#74)
         if not isinstance(v, dict):
             err.append(f"přepis {k}: má být objekt {{\"orig\": …, \"cs\": …}}")

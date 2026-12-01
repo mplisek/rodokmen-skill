@@ -24,6 +24,11 @@ Nová osoba z téže dávky smí být hned otcem, matkou nebo partnerem další 
 (pořadí: nejdřív osoba). Účastníky zápisu mění tools/ucastnici.py zapis ({"<klíč>": {"ucastnici": [ … ]}} – nahradí celý seznam). Poznámka SIDE (nejistý příbuzný) se pozná
 podle celého jména n; pole k (číslo předka z P), v, y, t, r.
 
+Povýšení příbuzného na přímého předka a smazání osoby (samostatná dávka, nic jiného v ní; tools/osoby_presun.py):
+        {"soubor": "osoby", "skupina": "RODINA", "klic": "jan-vzorny-1790", "povys": 16}
+        {"soubor": "osoby", "skupina": "RODINA", "klic": "omylem-zalozena", "smaz": true}
+Povýšení přepíše odkazy na osobu na nové číslo; smazat jde jen osobu, na kterou nic neodkazuje.
+
 Postup: (1) kontrola všech změn – důvod a doklad povinné, položka musí existovat (nebo „nove“), jen povolená pole a platné hodnoty
 (druh N/O/Z/B/S/J, svazek z katalogu, souřadnice, stav osoby, osoby v otec/matka/osoby/rc existují, fakt k nahrazení existuje);
 (2) zápis všech změn (formát souborů zůstane: tools/zapis.py, u osoby.py jen text dotčené položky – tools/osoby_upravy.py);
@@ -39,6 +44,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import osoby_presun  # noqa: E402
 import zapis  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -142,7 +148,8 @@ def over_osobu(z, kde, ns, zaznamy, nove_osoby=frozenset()):
     osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {}) | nove_osoby
     for p, v in pole.items():
         if p not in POLE_OSOBY[skupina]:
-            ch.append(f"{kde}: pole osoby „{p}“ tudy měnit nejde (povolená: {', '.join(POLE_OSOBY[skupina])}; souhlas a soukromí určuje uživatel)")
+            ch.append(f"{kde}: pole osoby „{p}“ tudy měnit nejde (povolená: {', '.join(POLE_OSOBY[skupina])}; souhlas a soukromí určuje uživatel)"
+                      + ("; dite web nečte – vazbu zapiš u dítěte polem otec nebo matka" if p == "dite" else ""))
         elif p in ("n", "y", "note", "vyz", "v", "rel", "sour") and not (isinstance(v, str) and len(v) <= 3000 and (v.strip() or p in ("y", "note", "rel"))):
             ch.append(f"{kde}: {p} je text")
         elif p == "st" and v not in STAVY_OSOB:
@@ -279,6 +286,19 @@ def over(o):
     nove_osoby = frozenset(z["klic"] for z in zmeny if isinstance(z, dict) and z.get("soubor") == "osoby" and z.get("nove")
                            and z.get("skupina", "P") in ("P", "RODINA") and isinstance(z.get("klic"), (int, str)))
     osoby = set(ns.get("P") or {}) | set(ns.get("RODINA") or {}) | nove_osoby
+    if any(osoby_presun.je_presun(z) for z in zmeny):
+        if not all(osoby_presun.je_presun(z) and z.get("soubor") == "osoby" for z in zmeny):
+            return ch + ["povýšení a smazání osoby dej do samostatné dávky (bez jiných změn)"], plan
+        videno = set()
+        for i, z in enumerate(zmeny, 1):
+            c, p = osoby_presun.over(z, f"změna {i}", ns)
+            klice = {str(x) for x in (z.get("klic"), z.get("povys")) if x is not None}
+            if klice & videno:
+                c.append(f"změna {i}: stejná osoba nebo číslo je v dávce dvakrát")
+            videno |= klice
+            ch += c
+            plan += [p] if p else []
+        return ch, plan
     for i, z in enumerate(zmeny, 1):
         kde = f"změna {i}"
         if not isinstance(z, dict) or z.get("soubor") not in SOUBORY:
@@ -342,6 +362,9 @@ def proved(plan):
     cesta_osob = os.path.join(ROOT, "data", "osoby.py")
     text = None
     for z in plan:
+        if z["akce"] in ("povys", "smaz"):
+            osoby_presun.proved(z)
+            continue
         hodnoty = {p: v["je"] for p, v in z["pole"].items()}
         if z["soubor"] in ("zaznamy", "mista", "dokumenty"):
             zapis.zapis(z["soubor"], z["klic"], hodnoty, sloucit=z["akce"] == "uprav")
@@ -409,13 +432,18 @@ def main(argv=None):
     if not plan:
         print("nic ke změně: data už mají uvedené hodnoty")
         return 0
+    poznamky = [x for z in plan if z.get("akce") == "povys" for x in osoby_presun.poznamky(z, osoby_ns())]
     for z in plan:
+        if z.get("akce") in ("povys", "smaz"):
+            print(f"osoby „{z['klic']}“: " + (f"povýšení z RODINA na č. {z['cil']}" if z["akce"] == "povys" else "smazání"))
+            continue
         print(f"{z['soubor']} „{z['klic']}“: " + "; ".join(f"{p} {v['bylo']} → {v['je']}" for p, v in z["pole"].items()))
     if nanecisto:
         print("(nanečisto, nic nezapsáno)")
         return 0
     zaloha = {}
-    for rel in sorted(set(SOUBORY.values())) + [HISTORIE]:
+    presun = any(z.get("akce") in ("povys", "smaz") for z in plan)
+    for rel in sorted(set(SOUBORY.values()) | {HISTORIE} | set(osoby_presun.SOUBORY if presun else ())):
         p = os.path.join(ROOT, rel)
         zaloha[p] = open(p, "rb").read() if os.path.exists(p) else None
 
@@ -443,6 +471,11 @@ def main(argv=None):
     with open(os.path.join(ROOT, HISTORIE), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(zaznam, ensure_ascii=False) + "\n")
     soubory = sorted({SOUBORY[z["soubor"]] for z in plan}) + [HISTORIE]
+    if presun:   # povýšení mohlo přepsat i další soubory s odkazy
+        soubory = sorted(rel for rel, p in ((r, os.path.join(ROOT, r)) for r in osoby_presun.SOUBORY)
+                         if os.path.exists(p) and open(p, "rb").read() != zaloha.get(p))
+    for x in poznamky:
+        print("  pozor: " + x)
     print(f"opraveno ({sum(len(z['pole']) for z in plan)} polí), kontrola dat bez nové chyby; historie {HISTORIE}")
     print(f'uložit: git add {" ".join(soubory)} && git commit -m "Oprava: {o["duvod"].strip()[:80]}"')
     return 0

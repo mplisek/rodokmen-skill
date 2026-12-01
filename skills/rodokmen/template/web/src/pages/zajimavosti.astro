@@ -13,3 +13,9 @@ import { lines, linesTitle } from '../lib/data.js';
     <p><a class="btn" href="/rody/">{linesTitle(Object.keys(lines).length)} →</a> <a class="btn" href="/mapa/">Mapa →</a> <a class="btn" href="/vejir/">Vějíř předků →</a></p>
   </div>
 </Base>
+
+<style>
+  /* boxy zajímavostí (vznikají z Markdownu): mezera mezi nimi, nadpis blíž k hornímu okraji */
+  .prose :global(.rod-box) { margin: 1.25rem 0; padding-top: 0.6rem; }
+  .prose :global(.rod-box > h2:first-child) { margin-top: 0; }
+</style>

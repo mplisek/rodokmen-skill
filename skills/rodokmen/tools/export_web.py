@@ -105,6 +105,16 @@ def hvezdicky_narozeni(md):
     return re.sub(r"(?m)(?<!^)(?<![*\\])\*(?!\*)(?= ?\d)", r"\\*", md)
 
 
+MESICE_2P = "ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince"
+DATUM_NA_ZACATKU = re.compile(rf"(?m)^([ \t]{{0,3}}\d{{1,2}})\.(?=[ \t]+(?:(?:{MESICE_2P})\b|\d{{1,2}}\.[ \t]*\d{{3,4}}))")
+
+
+def data_na_zacatku(md):
+    """Odstavec začínající datem („4. května 1760 …“, „4. 5. 1760 …“) by markdown vykreslil jako číslovaný seznam –
+    tečku za dnem ošetří zpětným lomítkem."""
+    return DATUM_NA_ZACATKU.sub(r"\1\\.", md)
+
+
 STAVY_OTAZEK = ("otevřené", "hypotéza", "vyřešeno")
 
 
@@ -1720,7 +1730,7 @@ def main():
             text = ""
         if dst in ("otazky.md", "dotazy.md"):
             hledame_md[dst] = text   # filtrovaný podle přístupu, ještě s komentáři <!-- rody --> a <!-- ceka -->
-        text = hvezdicky_narozeni(strip_comments(prepis_odkazy_rodu(text)))
+        text = data_na_zacatku(hvezdicky_narozeni(strip_comments(prepis_odkazy_rodu(text))))
         write(os.path.join(gen_dir, dst), text)
         generovane[dst] = bool(text.strip())
     site["hledame"] = hledame_struktura(hledame_md.get("otazky.md", ""), hledame_md.get("dotazy.md", ""), site["issues"])
@@ -1729,12 +1739,12 @@ def main():
     shutil.rmtree(os.path.join(gen_dir, "pribehy"), ignore_errors=True)
     if multi_stories:
         for story in stories:
-            write(os.path.join(gen_dir, "pribehy", story["slug"] + ".md"), strip_comments(prepis_odkazy_rodu(story["text"])))
+            write(os.path.join(gen_dir, "pribehy", story["slug"] + ".md"), data_na_zacatku(strip_comments(prepis_odkazy_rodu(story["text"]))))
     write(os.path.join(gen_dir, "pribehy.json"), json.dumps(
         [{key: story.get(key) for key in ("slug", "title", "lead", "rod", "rody")} for story in stories if story["slug"]],
         ensure_ascii=False, indent=1))
     story = stories[0]["text"] if stories else "---\ntitle: Příběh\nlead: ''\n---\n"
-    write(os.path.join(gen_dir, "pribeh.md"), strip_comments(prepis_odkazy_rodu(story)))
+    write(os.path.join(gen_dir, "pribeh.md"), data_na_zacatku(strip_comments(prepis_odkazy_rodu(story))))
 
     gated = login_files(cfg_puvodni, otisky, odkazy, pristupy, load_klice(cfg_puvodni))
     question = bool(norm_answer((cfg_puvodni.get("prihlaseni") or {}).get("odpoved", ""))) or \

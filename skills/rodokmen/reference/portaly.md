@@ -64,12 +64,16 @@ nástroj i tento návod. Test nic nestahuje a souhlas s podmínkami portálů za
 ## Prohlížeč pro portály, kam skript nesmí – `tools/prohlizec.py`
 
 Portály ze `ZAKAZ` (SOA Třeboň, eBadatelna, ZA Opava, MZA) se čtou jen v prohlížeči tempem člověka. Prohlížeč spouští
-a ovládá `tools/prohlizec.py` (Claude sám, ne pomocník) (`stav`, `start`, `otevri <url> [--listovani]`, `klik`, `pis`, `text`, `snimek pracovni/…png`, `stop`); uživatel nic
+a ovládá `tools/prohlizec.py` (Claude sám, ne pomocník) (`stav`, `start`, `otevri <url> [--listovani]`, `klik`, `pis`, `text`, `snimek pracovni/…png`,
+`karty`, `karta <n>`, `zavri <n>`, `stop`); uživatel nic
 nespouští ani nenastavuje. Nástroj používá vlastní instanci Edge (vlastní profil, ladicí port, bez adresy portálu při startu) a drží pravidla sám:
 pauza aspoň 10 s (u MZA 15 s), nejvýš 120 otevření stránky za hodinu, jeden archiv na relaci, stop při HTTP 403/429/503 a při CAPTCHA
 (zapíše se do brzdy `slusne.py`, výstupní kód 4), výzva k přihlášení se vrací uživateli (kód 5). Hook `hlidac_site.py` ruční `Start-Process` prohlížeče
 s adresou takového portálu nebo s `--remote-debugging-port` zamítne; povolený je jen `prohlizec.py`. Čtení pořád jen tempem člověka; smyčky přes celé
 svazky jsou zakázané (SKILL.md → Šetrně k archivům).
+Otevře-li `klik` novou kartu (knihy v DigiArchivu i v eBadatelně), nástroj na ni přepne sám; zpět `karta <n>`, uklidit
+`zavri <n>`. Na ladicí port se nepřipojuj `curl`em ani vlastním skriptem. Na prvek čeká až 60 s (portál po startu umí být
+dlouho prázdný).
 Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové okno PowerShellu**, které by jeho příkazy
 řetězily do dávky stahování; zamítne-li spuštění kontrola oprávnění, neobcházej ji.
 
@@ -96,6 +100,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
 - Fara malé obce: stránka obce v DigiArchivu ji uvádí v „Historické údaje“ (farní úřad).
 - Obec: `https://digi.ceskearchivy.cz/<Obec>` (bez diakritiky a mezer, např. `RatiborskeHory`) → stránka místa, vlevo
   „Matriční knihy“ (stránka je v rámci `ram_obsah`) → seznam knih s roky a obcemi; kliknutí otevře knihu v nové záložce.
+  Prvek v rámci vyber v `prohlizec.py klik` selektorem
+  `"iframe[name=ram_obsah] >> internal:control=enter-frame >> text=<text>"`.
   **Zkontroluj název a okres**: u stejnojmenných obcí portál vybere jinou (Buk → Bukovka), u měst i okres nebo synagogu.
   Název sídla farnosti sám neurčuje, které obce svazek pokrývá: porovnej popis a seznam obcí u konkrétní knihy,
   případně její úvodní snímky. Malé osady portál nezná (Malá Chyška) – hledej farní nebo sousední obec a osadu v popisu knih.
@@ -238,11 +244,12 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   snadno zaniknou (popis „kniha obsahuje jen rejstřík“, pole „Narození / index“) – před listováním knihy bez rejstříku
   projdi popisy `matrikaId` ±5. Rejstřík bývá rozdělený na části (písmeno B 1784–1819, pak znovu B 1820–1880); projdi
   všechny, než napíšeš „není“. Rejstříky uvádějí i roky, pro které kniha online ještě není.
-- **Tlačítko portálu pro stažení** (`prohlizec.py klik "text=▼"`) uloží otevřený snímek v plném rozlišení do složky
-  Stažené – funguje i bez `browser_evaluate`. Jen snímky, které čteš, po jednom; z Stažených přesuň jen právě stažený
-  soubor. Přiblížení tlačítkem „+“ je vždy na střed, na okraj stránky proto použij uložený snímek a `vyrez.py`.
-- Po `prohlizec.py start` otevři nejdřív úvodní stránku (přímá adresa snímku skončí `ERR_ABORTED`). První snímek
-  obrazovky bývá bílý – počkej pár sekund, než se obrázek načte.
+- **Tlačítko portálu pro stažení** uloží otevřený snímek v plném rozlišení – funguje i bez `browser_evaluate`:
+  `prohlizec.py klik "text=▼" --stahni pracovni/<název>.jpg` stažený soubor uloží; když se stažení nespustí, řekne to
+  (zkontroluj stránku a klikni znovu, nikdy ve smyčce). Bez `--stahni` se soubor po odpojení nástroje ztratí. Jen
+  snímky, které čteš, po jednom. Přiblížení tlačítkem „+“ je vždy na střed, na okraj stránky proto použij uložený snímek a `vyrez.py`.
+- Po `prohlizec.py start` otevři nejdřív úvodní stránku (přímá adresa snímku skončí `ERR_ABORTED`). První otevření bývá
+  prázdné i 45 s a první snímek obrazovky bílý – počkej, než se obrázek načte.
 - Starší snímky bývají z mikrofilmu nebo silně vybledlé – výřez dělej s `--kontrast` (`vyrez.py`, `overit.py`;
   viz `matriky.md`, Čtení písma) a poznamenej to v přepisu.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `ebad_<matrikaId>`, archiválie `ebad_a_<id>`).

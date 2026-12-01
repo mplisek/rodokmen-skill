@@ -57,6 +57,43 @@ class Cteni(unittest.TestCase):
         self.dvojice({"dum": "12"}, {"dum": "2"})                                        # podruhé spor nezdvojí
         self.assertEqual(len(self.spory()), 1)
 
+    def test_davka_naslepo_neprozradi_klic_a_porovnani_ho_doplni(self):
+        (self.p / "data").mkdir()
+        (self.p / "vyrezy").mkdir()
+        klic = "lhota_umrti_tajny_1856"
+        (self.p / "data" / "zaznamy.json").write_text(json.dumps(
+            [{"klic": klic, "druh": "Z", "nazev": "Úmrtí Tajného", "shrnuti": "Tajné shrnutí", "svazek": "sv1", "snimek": 7}],
+            ensure_ascii=False), encoding="utf-8")
+        (self.p / "vyrezy" / f"{klic}.jpg").write_bytes(b"jpg")
+        r = self.cteni("davka", klic)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("d01  druh Z  svazek sv1  snímek 7", r.stdout)
+        davka = self.p / "pracovni" / "cteni_davka"
+        formular = (davka / "cteni_d01_2.json").read_text(encoding="utf-8")
+        for tajne in ("tajny", "Tajn"):
+            self.assertNotIn(tajne, r.stdout + formular)
+        self.assertEqual((davka / "d01.jpg").read_bytes(), b"jpg")
+        for n in (1, 2):
+            d = json.loads(formular)
+            d["pole"] = {"dum": str(n), "vek": "80"}
+            d["mimo_vyrez"] = ["datum_umrti"]
+            (davka / f"cteni_d01_{n}.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        r = self.cteni("porovnej", "pracovni/cteni_davka/cteni_d01_1.json", "pracovni/cteni_davka/cteni_d01_2.json")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("neověřeno, mimo výřez: datum_umrti", r.stdout)
+        self.assertIn("Ověřená pole (částečně ověřený zápis): vek", r.stdout)
+        self.assertEqual([(x["klic"], x["pole"], x["vyrez"]) for x in self.spory()], [(klic, "dum", f"vyrezy/{klic}.jpg")])
+        self.assertIn("celkem 1 sporných polí v 1 zápisech", self.cteni("spory").stdout)
+
+    def test_jen_pole_mimo_vyrez_neni_spor_ani_overeni(self):
+        for n in (1, 2):
+            (self.p / "pracovni" / f"c{n}.json").write_text(json.dumps(
+                {"klic": "lhota_umrti_test_1856", "druh": "Z", "pole": {"vek": "80"}, "mimo_vyrez": ["datum_umrti"]}), encoding="utf-8")
+        r = self.cteni("porovnej", "pracovni/c1.json", "pracovni/c2.json")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertNotIn("ověřený. Zapiš", r.stdout)
+        self.assertEqual(self.spory(), [])
+
     def test_kratsi_prepis_a_necitelne_pole_jsou_spor(self):
         r = self.dvojice({"jmeno": "Josef Vzorny vejminkar", "pricina": "zimnice"}, {"jmeno": "Josef Vzorny"},
                          necitelne=("pricina",))

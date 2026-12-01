@@ -106,6 +106,25 @@ def uloz_osobu(text, skupina, klic, d):
     return _vloz_na_konec(text, slovnik, f"{lit(klic)}: {dict_text(d)}")
 
 
+def smaz_osobu(text, skupina, klic):
+    """Text osoby.py bez položky osoby (i s čárkou za ní)."""
+    slovnik = _prirazeni(ast.parse(text), skupina)
+    if not isinstance(slovnik, ast.Dict):
+        raise ValueError(f"{skupina} v data/osoby.py není slovník")
+    for k, v in reversed(list(zip(slovnik.keys, slovnik.values))):
+        if k is not None and ast.literal_eval(k) == klic:
+            a, b = _pozice(text, k), _pozice(text, v, konec=True)
+            zbytek = text[b:]
+            carka = len(zbytek) - len(zbytek.lstrip(" \t"))
+            if zbytek[carka:carka + 1] == ",":
+                b += carka + 1
+            pred, za = text[:a], text[b:]
+            if not pred[pred.rfind("\n") + 1:].strip() and za.lstrip(" \t\r").startswith("\n"):   # celý řádek pryč
+                pred, za = pred[:pred.rfind("\n") + 1], za.lstrip(" \t\r")[1:]
+            return pred + za
+    raise ValueError(f"osoba {klic} v {skupina} není")
+
+
 def otazky(text):
     """[(slovník, uzel)] otázek ISSUES ve tvaru dict(...)."""
     seznam = _prirazeni(ast.parse(text), "ISSUES")

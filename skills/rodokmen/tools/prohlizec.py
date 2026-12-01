@@ -15,7 +15,13 @@ Použití (z kořene projektu):
   prohlizec.py stav                         Playwright, Edge, běžící relace (uživatel nic nespouští ani nenastavuje)
   prohlizec.py start [--port 9222]          spustí vlastní Edge (about:blank); jinak nic
   prohlizec.py otevri <url> [--listovani]   přejde na adresu portálu (pauza, kontrola stopu)
-  prohlizec.py klik <selektor> [--listovani]       klik na prvek stránky
+  prohlizec.py klik <selektor> [--listovani]       klik na prvek stránky; otevře-li klik novou kartu, další příkazy míří na ni
+  prohlizec.py klik <selektor> --stahni <pracovni/soubor.jpg>
+        klik na tlačítko stažení portálu a uložení staženého souboru do pracovni/ (jeden klik = jeden soubor; nepřijde-li
+        do 60 s, řekne to – neopakuj ve smyčce). Bez --stahni se stažený soubor po odpojení nástroje ztratí.
+  prohlizec.py karty                        vypíše otevřené karty (* = aktuální)
+  prohlizec.py karta <číslo>                přepne na jinou kartu
+  prohlizec.py zavri <číslo>                zavře kartu (poslední zůstane)
   prohlizec.py pis <selektor> <text>               vyplní pole (např. hledání)
   prohlizec.py text [<selektor>]            vypíše text stránky nebo prvku (bez pauzy, jen čtení)
   prohlizec.py snimek <pracovni/soubor.png>        snímek obrazovky do pracovni/
@@ -44,6 +50,9 @@ PAUZA, MAX_OTEVRENI_ZA_HODINU = 10.0, 120
 PAUZA_ARCHIVU = {"mza.cz": 15.0}   # delší tempo archivu (reference/portaly.md); --listovani zůstává kvůli starším postupům
 STOP_TEXT = re.compile(r"captcha|nejste robot|are you a robot|unusual traffic|too many requests|příliš mnoho požadavků|přístup byl zablokován|"
                        r"access denied|byl[ai]? jste zablokován", re.I)
+CEKANI_PRVKU = 60000     # ms; portál po startu umí ukazovat prázdnou stránku i 45 s
+CEKANI_STAZENI = 60000   # ms
+PRIPONY_STAZENI = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".jp2", ".pdf")
 PRIHLASENI = re.compile(r"přihlaste se|přihlášení je vyžadováno|please log ?in|sign in to continue", re.I)
 
 
@@ -83,14 +92,38 @@ def duvod_stopu(status, text):
     return None
 
 
-def cesta_snimku(soubor, koren=None):
-    """Absolutní cesta snímku obrazovky; jen uvnitř pracovni/ projektu, jinak ValueError."""
+def cesta_snimku(soubor, koren=None, pripony=(".png", ".jpg", ".jpeg")):
+    """Absolutní cesta snímku obrazovky nebo staženého souboru; jen uvnitř pracovni/ projektu, jinak ValueError."""
     koren = os.path.abspath(koren or ROOT)
     p = os.path.abspath(os.path.join(koren, soubor))
     pracovni = os.path.join(koren, "pracovni") + os.sep
-    if not p.startswith(pracovni) or not p.lower().endswith((".png", ".jpg", ".jpeg")):
-        raise ValueError("snímek obrazovky jen do pracovni/ (.png nebo .jpg)")
+    if not p.startswith(pracovni) or not p.lower().endswith(pripony):
+        raise ValueError(f"snímek obrazovky i stažený soubor jen do pracovni/ ({', '.join(pripony)})")
     return p
+
+
+def cekani(page, spi):
+    """Čekání, během kterého Playwright zpracuje události (nové karty) – samotný time.sleep je nezpracuje."""
+    if spi is time.sleep and hasattr(page, "wait_for_timeout"):
+        return lambda s: page.wait_for_timeout(s * 1000)
+    return spi
+
+
+def klik_se_stazenim(page, selektor, cil):
+    """Klikne a stažený soubor uloží do `cil`. Playwright stažení z ovládaného prohlížeče přebírá k sobě a po odpojení maže,
+    proto ho nástroj musí uložit sám, ještě připojený. Vrací True, False = do limitu se žádné stažení nespustilo."""
+    kliknuto = False
+    try:
+        with page.expect_download(timeout=CEKANI_STAZENI) as stazeni:
+            page.click(selektor, timeout=CEKANI_PRVKU)
+            kliknuto = True
+        os.makedirs(os.path.dirname(cil), exist_ok=True)
+        stazeni.value.save_as(cil)
+    except Exception as e:   # noqa: BLE001 – vypršení Playwrightu pozná jen podle názvu (modul nemusí být po ruce)
+        if kliknuto and type(e).__name__ == "TimeoutError":
+            return False
+        raise
+    return True
 
 
 def stav_nacti(cesta=None):
@@ -152,8 +185,9 @@ def vyhodnot_stranku(host, status, text):
         raise Stop(f"{host}: stránka žádá přihlášení – vrať úkol uživateli.", 5)
 
 
-def akce(co, args, page, st, host, ted, spi=time.sleep):
-    """Provede jednu akci nad stránkou (Playwright `page` nebo náhrada) podle pravidel; vrací výstup. `spi` = čekání (v testech náhrada)."""
+def akce(co, args, page, st, host, ted, spi=time.sleep, karty=None):
+    """Provede jednu akci nad stránkou (Playwright `page` nebo náhrada) podle pravidel; vrací výstup. `spi` = čekání (v testech
+    náhrada), `karty` = funkce vracející otevřené karty (pro klik, který otevře novou)."""
     cti = co == "text"
     if not cti:
         cekej = pred_akci(st, host, ted, listovani=bool(args.get("listovani")), otevreni=(co == "otevri"))
@@ -162,13 +196,36 @@ def akce(co, args, page, st, host, ted, spi=time.sleep):
             ted = time.time() if spi is time.sleep else ted + cekej
     out = ""
     status = None
+    otevrena = False
     if co == "otevri":
         odpoved = page.goto(args["url"], wait_until="domcontentloaded", timeout=60000)
         status = getattr(odpoved, "status", None)
     elif co == "klik":
-        page.click(args["selektor"], timeout=30000)
+        cil = cesta_snimku(args["stahni"], pripony=PRIPONY_STAZENI) if args.get("stahni") else None
+        if cil and os.path.exists(cil):
+            raise ValueError(f"{args['stahni']} už existuje – dej jiný název")
+        pred_karty = list(karty()) if karty else []
+        if cil:
+            if klik_se_stazenim(page, args["selektor"], cil):
+                out = f"staženo: {args['stahni']}"
+            else:
+                out = (f"STAŽENÍ SE NEPROVEDLO: do {CEKANI_STAZENI // 1000} s po kliknutí se žádné nespustilo – zkontroluj stránku "
+                       "(prohlizec.py snimek) a klikni znovu jedním příkazem")
+        else:
+            page.click(args["selektor"], timeout=CEKANI_PRVKU)
+        if not cil and karty:
+            cekani(page, spi)(2)
+            nove = [k for k in karty() if k not in pred_karty]
+            if nove:
+                nova = nove[-1]
+                nova.wait_for_load_state("domcontentloaded", timeout=CEKANI_PRVKU)
+                if zakazany_portal(host_z_url(nova.url)) == zakazany_portal(host):
+                    page, otevrena = nova, True
+                    out = f"otevřela se nová karta {nova.url} – další příkazy míří na ni (prohlizec.py karty)"
+                else:
+                    out = f"otevřela se nová karta mimo archiv ({nova.url}) – zůstávám na původní"
     elif co == "pis":
-        page.fill(args["selektor"], args["text"], timeout=30000)
+        page.fill(args["selektor"], args["text"], timeout=CEKANI_PRVKU)
     elif co == "text":
         out = page.inner_text(args.get("selektor") or "body", timeout=30000)
     elif co == "snimek":
@@ -178,7 +235,9 @@ def akce(co, args, page, st, host, ted, spi=time.sleep):
         raise ValueError(f"neznámá akce {co}")
     if not cti:
         vyhodnot_stranku(host, status, page.inner_text("body", timeout=30000)[:4000] if co != "snimek" else "")
-        po_akci(st, host, ted, otevreni=(co == "otevri"))
+        po_akci(st, host, ted, otevreni=(co == "otevri" or otevrena))
+        if getattr(page, "url", None):
+            st["karta"] = page.url
     return out
 
 
@@ -249,12 +308,38 @@ def prehled():
             "napoveda": None if playwright_je() else "python -m pip install --user playwright (uživatel nic nespouští, nainstaluj to ty)"}
 
 
-def pripoj(port):
+def prace_s_kartami(co, cislo, stranky, st):
+    """Příkazy karty, karta a zavri nad seznamem otevřených karet (bez dotazu na archiv, proto bez pauzy)."""
+    aktualni = next((i for i, p in enumerate(stranky) if p.url == st.get("karta")), 0)
+    if co == "karty":
+        return "\n".join(f"{'*' if i == aktualni else ' '} {i + 1}  {p.url}  {p.title()[:80]}" for i, p in enumerate(stranky))
+    if not (cislo.isdigit() and 1 <= int(cislo) <= len(stranky)):
+        raise ValueError(f"karta {cislo or '?'} není (prohlizec.py karty: 1–{len(stranky)})")
+    i = int(cislo) - 1
+    if co == "karta":
+        host = host_z_url(stranky[i].url)
+        if host and zakazany_portal(host) != zakazany_portal(st.get("host") or ""):
+            raise ValueError(f"karta {cislo} nepatří archivu relace ({st.get('host')})")
+        st["karta"] = stranky[i].url
+        return f"aktuální karta {cislo}: {stranky[i].url}"
+    if len(stranky) == 1:
+        raise ValueError("poslední kartu nezavírám (relaci ukončí prohlizec.py stop)")
+    adresa = stranky[i].url
+    stranky[i].close()
+    if i == aktualni:
+        zbyle = [p for j, p in enumerate(stranky) if j != i]
+        st["karta"] = zbyle[-1].url
+    return f"zavřeno: {adresa}"
+
+
+def pripoj(port, karta=None):
     from playwright.sync_api import sync_playwright
     pw = sync_playwright().start()
     br = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
     ctx = br.contexts[0] if br.contexts else br.new_context()
-    return pw, (ctx.pages[0] if ctx.pages else ctx.new_page())
+    if not ctx.pages:
+        return pw, ctx.new_page()
+    return pw, next((p for p in ctx.pages if p.url == karta), ctx.pages[0])
 
 
 def main(argv=None):
@@ -265,6 +350,10 @@ def main(argv=None):
     co, rest = a[0], a[1:]
     listovani = "--listovani" in rest
     rest = [x for x in rest if x != "--listovani"]
+    stahni = None
+    if "--stahni" in rest:
+        i = rest.index("--stahni")
+        stahni, rest = (rest[i + 1] if i + 1 < len(rest) else ""), rest[:i] + rest[i + 2:]
     try:
         if co == "stav":
             print(json.dumps(prehled(), ensure_ascii=False, indent=1))
@@ -276,7 +365,7 @@ def main(argv=None):
         if co == "stop":
             print(stop())
             return 0
-        if co not in ("otevri", "klik", "pis", "text", "snimek"):
+        if co not in ("otevri", "klik", "pis", "text", "snimek", "karty", "karta", "zavri"):
             print(f"neznámý příkaz {co}", file=sys.stderr)
             return 2
         st = stav_nacti()
@@ -286,7 +375,17 @@ def main(argv=None):
         if not playwright_je():
             print("Playwright chybí: python -m pip install --user playwright", file=sys.stderr)
             return 2
-        args = {"listovani": listovani}
+        if stahni is not None and (co != "klik" or not stahni):
+            raise ValueError("--stahni <pracovni/soubor> patří jen k příkazu klik")
+        if co in ("karty", "karta", "zavri"):
+            pw, page = pripoj(st["port"], st.get("karta"))
+            try:
+                print(prace_s_kartami(co, rest[0] if rest else "", list(page.context.pages), st))
+            finally:
+                stav_uloz(st)
+                pw.stop()
+            return 0
+        args = {"listovani": listovani, "stahni": stahni}
         if co == "otevri":
             args["url"], host = rest[0], host_z_url(rest[0])
         else:
@@ -302,9 +401,12 @@ def main(argv=None):
         if co != "otevri" and not host:
             print("relace ještě nemá archiv: nejdřív prohlizec.py otevri <url>", file=sys.stderr)
             return 2
-        pw, page = pripoj(st["port"])
+        pw, page = pripoj(st["port"], st.get("karta"))
         try:
-            print(akce(co, args, page, st, host if co != "text" else (host or ""), time.time()))
+            out = akce(co, args, page, st, host if co != "text" else (host or ""), time.time(), karty=lambda: page.context.pages)
+            print(out)
+            if out.startswith("STAŽENÍ SE NEPROVEDLO"):
+                return 2
         finally:
             stav_uloz(st)
             pw.stop()

@@ -92,6 +92,9 @@ P = {
   otázky; vyřešené se skryjí (časem je smaž). Starší dvojice `("Otázka", "Otevřené: …")` dál fungují, jen bez rodu.
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
+- Povýšení bočního příbuzného z `RODINA` na číslo přímého předka a smazání osoby dělá `oprava.py` samostatnou dávkou:
+  `{"soubor": "osoby", "skupina": "RODINA", "klic": "…", "povys": 16}`, resp. `"smaz": true` (jen osoba, na kterou nic
+  neodkazuje). Při povýšení řetězce postupuj od potomka k předkům.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).
   `kontrola.py` (přes `tools/graf.py`) upozorní na stejné jméno a rok narození na dvou číslech bez `SAME`.
 

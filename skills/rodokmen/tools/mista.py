@@ -6,7 +6,8 @@ Použití:
       přidá obec; výraz se hledá v údajích osob (výchozí = prvních 5 písmen názvu, aby sedělo i skloňování),
       dotaz pro OpenStreetMap (výchozí = "Název, Česko", když nic nenajde, zkusí Slovensko a další sousední země);
       historickou část obce, kterou mapa nezná, zadej jako celou obec; u víceznačných názvů (Podolí, Dub) přidej sousední obec:
-      "Podolí, Odlochovice" – a ve výpisu vždy zkontroluj okres
+      "Podolí, Odlochovice" – a ve výpisu vždy zkontroluj okres; malou osadu, kterou mapa pod sousední obcí nezná,
+      nástroj najde jako sídlo toho jména nejblíž sousední obci
   mista.py pridej "Název" --souradnice 49.6512,15.2031
       malá osada, kterou OpenStreetMap nenajde: souřadnice zadáš sám (zjistíš je na mapy.cz nebo openstreetmap.org)
   mista.py
@@ -93,6 +94,30 @@ def geocode(q, zeme=None):
     return (round(float(nalez[0]["lat"]), 4), round(float(nalez[0]["lon"]), 4), nalez[0]["display_name"], nalez[1]) if nalez else None
 
 
+ZEME_DOTAZU = {"česko", "česká republika", "czechia"}
+OSADA_KM = 15   # osada hledaná podle sousední obce smí být nejvýš tak daleko
+
+
+def poblizu(dotaz):
+    """„Osada, Sousední obec“, kterou Nominatim jako celek nezná (osada nepatří pod tu obec): sídlo toho jména nejblíž
+    sousední obci, do OSADA_KM. Vrací totéž co geocode, nebo None."""
+    casti = [c.strip() for c in dotaz.split(",") if c.strip() and c.strip().casefold() not in ZEME_DOTAZU]
+    if len(casti) < 2:
+        return None
+
+    def sidla(q):
+        return [r for r in nominatim({"q": q, "format": "json", "limit": 20, "countrycodes": "cz"}) if je_sidlo(r)]
+
+    sousede = sidla(casti[1])
+    osady = sidla(casti[0]) if sousede else []
+    km = lambda r, s: vzdalenost_km((float(r["lat"]), float(r["lon"])), (float(s["lat"]), float(s["lon"])))
+    dvojice = [(km(r, s), i, r) for i, r in enumerate(osady) for s in sousede]
+    if not dvojice or min(dvojice, key=lambda d: d[:2])[0] > OSADA_KM:
+        return None
+    r = min(dvojice, key=lambda d: d[:2])[2]
+    return round(float(r["lat"]), 4), round(float(r["lon"]), 4), r["display_name"], True
+
+
 def vzdalenost_km(a, b):
     """Vzdušná vzdálenost dvou bodů (lat, lon) v km (haversine)."""
     (f1, l1), (f2, l2) = [(math.radians(x), math.radians(y)) for x, y in (a, b)]
@@ -153,6 +178,9 @@ def main():
         if "lat" not in e:
             try:
                 g = geocode(e.get("dotaz") or f"{name}, Česko")
+                if not g and (blizko := poblizu(e.get("dotaz") or "")):
+                    g = blizko
+                    pozor.append(f"PODLE SOUSEDNÍ OBCE: {name} → {g[2][:80]} – zkontroluj, že je to ono")
                 if not g and e.get("dotaz", f"{name}, Česko") == f"{name}, Česko":   # výchozí dotaz: zkus sousední země
                     g = geocode(name, "sk,pl,at,de,hu")
                     if g:
@@ -169,7 +197,8 @@ def main():
                     pozor.append(f"POZOR: není obec – zkontrolujte: {name} → {g[2][:80]}")
                 nove.append(name)
             else:
-                pozor.append(f"NENALEZENO: {name} – upravte 'dotaz' nebo doplňte lat/lon ručně")
+                pozor.append(f"NENALEZENO: {name} – zkuste dotaz „Osada, Sousední obec“, nebo zadejte souřadnice: "
+                             f'mista.py pridej "{name}" --souradnice <šířka>,<délka>')
     for name in nove:   # až po celé dávce, ať nezáleží na pořadí míst
         n = nejblizsi(name, cache)
         if n and n[0] > VZDALENE_KM:

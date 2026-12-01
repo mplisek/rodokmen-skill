@@ -86,7 +86,9 @@ Dostupnost online ověř vždy v portálu (`reference/portaly.md`); co není, pa
    č.p. 13–17 na st. 31–37, skica má domy jen do st. 28).
 4. **Najdi držitele.** Gruntovní kniha (do 1850), pozemková kniha (po 1850), sčítání 1910 a 1921. U matričního zápisu
    „hostinský v čp. 2“ zapiš do `obyvatele`, do `drzitele` až s dokladem (kniha, sčítání) nebo jako `prob` s důvodem.
-5. **Zapiš to.** Do `data/stavby.py`, každý údaj s `st` a zdrojem; co nevíš, do `otevrene`.
+5. **Zapiš to.** Do `data/stavby.py`, každý údaj s `st` a zdrojem; co nevíš, do `otevrene`. Zápis, ve kterém nikdo
+   z rodokmenu nevystupuje (předchozí držitel, nájemník), zapiš `nalez.py zapis <vstup> --dum <klíč stavby>` a jeho klíč
+   dej do `r` u položky domu.
 6. **Zkontroluj a ukaž.** `python3 -I tools/stavby.py kontrola`, pak `npm run data && npm run build` a podívej se na stránku Domy.
 7. **Deník.** Každé hledání (i neúspěšné) patří do deníku (`denik.py pridej`, `data/denik.jsonl`), jako u matrik.
 

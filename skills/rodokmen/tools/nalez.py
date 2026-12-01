@@ -11,6 +11,8 @@ Použití (z kořene projektu):
                                  Náhled výřezu je v pracovni/nalez/<klic>_vyrez.jpg
   nalez.py zapis  <vstup.json>   totéž a zapíše zápis, přepis, odkazy u osob a řádek deníku – všechno, nebo nic
       --prepsat   zápis se stejným klíčem už existuje a má se nahradit (jinak nástroj skončí)
+      --dum <klíč stavby z data/stavby.py>   zápis patří domu: nemusí v něm být nikdo z rodokmenu (předchozí držitel,
+                  nájemník); po zapsání doplň jeho klíč do `r` u položky stavby (reference/stavby.md)
 
 Povolené hodnoty: zaznam.druh N, O, Z, B, S, J; role účastníka křtěnec, otec, matka, ženich, nevěsta, zemřelý, kmotr,
 svědek, jiné (i u ženy „zemřelý“; manžel, prarodič apod. = jiné); denik.zdroj_typ archiv, stopa, rodina, jiné;
@@ -33,13 +35,14 @@ Vstup (napiš ho nástrojem Write do pracovni/; jména a čísla jsou smyšlená
                "hledano": "křest Josefa Vzorného", "vysledek": "nalezeno", "nalez": "…", "citace": "…", "osoby": ["8"],
                "overeno": false}
 }
-Zápis musí patřit aspoň jedné osobě: přes „ucastnici“ (doporučeno, i RODINA) nebo „osoby“. Fakta osob se tu nezapisují –
+Zápis musí patřit aspoň jedné osobě (nebo domu, --dum): přes „ucastnici“ (doporučeno, i RODINA) nebo „osoby“. Fakta osob se tu nezapisují –
 `tools/oprava.py`. Po „zapis“ spusť `tools/kontrola.py` a VŽDY si prohlédni kontrolní obrázek rámečku.
 """
 import ast
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -133,7 +136,18 @@ def radek_deniku(d, zaznamy):
     return z
 
 
-def over(v, prepsat, zapis):
+def over_dum(dum):
+    cesta = os.path.join(ROOT, "data", "stavby.py")
+    try:
+        stavby = runpy.run_path(cesta).get("D") or {} if os.path.exists(cesta) else {}
+    except Exception as e:   # noqa: BLE001
+        raise Odmitnuto(f"data/stavby.py nejde načíst ({e}) – oprav ho nejdřív.")
+    if dum not in stavby:
+        raise Odmitnuto(f"--dum: stavba „{dum}“ v data/stavby.py není ({', '.join(stavby) or 'zatím žádná'}) – nejdřív ji "
+                        "založ (reference/stavby.md).")
+
+
+def over(v, prepsat, zapis, dum=None):
     """Všechno zkontrolovat dřív, než se cokoli stáhne nebo zapíše. Vrací připravený řádek deníku (nebo None)."""
     klic = v.get("klic", "")
     if not re.fullmatch(r"[a-z0-9_]+", str(klic)):
@@ -177,9 +191,11 @@ def over(v, prepsat, zapis):
         if ch:
             raise Odmitnuto("zaznam.ucastnici: " + "; ".join(ch))
     osoby = v.get("osoby") or []
-    if not osoby and not any(isinstance(u, dict) and u.get("osoba") is not None for u in z.get("ucastnici") or []):
+    if dum is not None:
+        over_dum(dum)
+    elif not osoby and not any(isinstance(u, dict) and u.get("osoba") is not None for u in z.get("ucastnici") or []):
         raise Odmitnuto("Zápis nepatří žádné osobě: doplň „zaznam.ucastnici“ (osoba a role) nebo „osoby“. "
-                        "Zápis, který nikdo necituje, kontrola hlásí.")
+                        "Zápis, který nikdo necituje, kontrola hlásí. Zápis jen k domu: --dum <klíč stavby>.")
     for o in osoby:
         over_osobu_pro_odkaz(o, ns)
     if v.get("denik") is None:
@@ -276,6 +292,10 @@ def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     prepsat = "--prepsat" in a
     a = [x for x in a if x != "--prepsat"]
+    dum = None
+    if "--dum" in a:
+        i = a.index("--dum")
+        dum, a = (a[i + 1] if i + 1 < len(a) else ""), a[:i] + a[i + 2:]
     if len(a) != 2 or a[0] not in ("nahled", "zapis"):
         print(__doc__)
         return 2
@@ -286,7 +306,7 @@ def main(argv=None):
         return 1
     zapis = a[0] == "zapis"
     try:
-        radek = over(v, prepsat, zapis)
+        radek = over(v, prepsat, zapis, dum)
     except Odmitnuto as e:
         print(f"ODMÍTNUTO, nic se nestáhlo ani nezapsalo: {e}")
         return 1
@@ -308,6 +328,8 @@ def main(argv=None):
     if zapis:
         print(f"Hotovo: {v['klic']}" + (f", deník {radek['id']}" if radek else
                                         " (řádek deníku nebyl ve vstupu – přidej ho přes tools/denik.py pridej)") + ".")
+        if dum:
+            print(f"Doplň „{v['klic']}“ do pole r u položky stavby „{dum}“ v data/stavby.py (držitel, obyvatel nebo událost).")
         print("Teď: python -I -X utf8 tools/kontrola.py; fakta osob přes tools/oprava.py")
     print(f"Prohlédni kontrolní obrázek rámečku: {kontrolni}")
     return 0

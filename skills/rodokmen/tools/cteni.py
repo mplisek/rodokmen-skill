@@ -7,9 +7,15 @@ pole, obě čtení), ze které se udělá stránka s odpověďmi (SKILL.md → S
 
 Použití (z kořene projektu):
   python3 -I tools/cteni.py vzor N|O|Z                         prázdný formulář čtení (křest, sňatek, úmrtí)
+  python3 -I tools/cteni.py davka <klíč> [<klíč> …] | --od <commit>
+      připraví kontrolní čtení naslepo v pracovni/cteni_davka/: očíslované kopie výřezů (a záhlaví stránky) a prázdné
+      formuláře; vypíše jen číslo, druh, svazek, snímek a rámeček – klíč, název, shrnutí ani přepis ne.
+      --od <commit> = zápisy od toho commitu nové nebo změněné a zatím neověřené
   python3 -I tools/cteni.py porovnej pracovni/cteni_<klic>_1.json pracovni/cteni_<klic>_2.json
-      kód 0 = všechna pole se shodují (zápis smí být ověřený), 1 = spory zapsané do pracovni/sporna_cteni.json, 2 = chybný vstup
-Vstup: {"klic": "<klíč zápisu>", "druh": "N", "vyrez": "vyrezy/<klíč>.jpg", "pole": {"datum_krtu": "…", …}, "necitelne": ["kmotri"]}
+      kód 0 = všechna pole se shodují (zápis smí být ověřený), 1 = spor nebo neověřené pole, 2 = chybný vstup
+  python3 -I tools/cteni.py spory                              přehled nerozhodnutých sporů po zápisech
+Vstup: {"klic": "<klíč zápisu>", "druh": "N", "vyrez": "vyrezy/<klíč>.jpg", "pole": {"datum_krtu": "…", …}, "necitelne": ["kmotri"],
+        "mimo_vyrez": ["datum_krtu"]}      mimo_vyrez = pole, které na výřezu není (měsíc v záhlaví): neověřené, ne spor
 
 Normalizace: mezery a interpunkce, malá písmena, w = v, „č.“ = „čp.“; v datu měsíc slovem = číslem (i starý pravopis);
 věk s jednotkou let = bez jednotky. Pole prázdné v obou čteních = „nevede se“ (zápis údaj nemá), ne spor; liší-li se
@@ -18,6 +24,8 @@ hodnoty jen „(?)“, je to „shoda, nejisté“ (údaj zůstane s otazníkem,
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 
@@ -27,6 +35,8 @@ for _s in (sys.stdout, sys.stderr):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPORY = os.path.join(ROOT, "pracovni", "sporna_cteni.json")
+DAVKA = os.path.join(ROOT, "pracovni", "cteni_davka")
+ZAHLAVI = 0.15   # horní část stránky, kde bývá rok, měsíc a názvy sloupců
 
 POLE = {
     "N": ("datum_narozeni", "datum_krtu", "dite", "otec_jmeno", "otec_stav", "otec_dum", "otec_obec", "matka_jmeno", "matka_rodne",
@@ -80,17 +90,22 @@ def nacti(cesta):
         raise ValueError(f"{cesta}: {e}")
     if not isinstance(d, dict) or d.get("druh") not in POLE:
         raise ValueError(f"{cesta}: chybí „druh“ (N, O nebo Z)")
+    d["klic"] = klice_davky().get(str(d.get("klic", "")), d.get("klic", ""))   # formulář z dávky nese jen číslo
+    if str(d.get("vyrez", "")).startswith("pracovni/cteni_davka/"):
+        d["vyrez"] = f"vyrezy/{d['klic']}.jpg"
     if not re.fullmatch(r"[a-z0-9_]+", str(d.get("klic", ""))):
         raise ValueError(f"{cesta}: chybí „klic“ zápisu")
     pole = d.get("pole") or {}
     nec = d.get("necitelne") or []
-    cizi = sorted(set(pole) - set(POLE[d["druh"]]) | set(nec) - set(POLE[d["druh"]]))
+    mimo = d.get("mimo_vyrez") or []
+    cizi = sorted((set(pole) | set(nec) | set(mimo)) - set(POLE[d["druh"]]))
     if cizi:
         raise ValueError(f"{cesta}: pole {', '.join(cizi)} nejsou pevná pole druhu {d['druh']} ({', '.join(POLE[d['druh']])})")
     return d
 
 
 SHODA = ("shoda", "shoda, nejisté", "nevede se")
+MIMO = "neověřeno (mimo výřez)"   # není shoda ani spor
 
 
 def bez_jistoty(t):
@@ -103,18 +118,23 @@ def porovnej(a, b):
         raise ValueError("čtení nejsou ke stejnému zápisu a druhu")
     pa, pb = a.get("pole") or {}, b.get("pole") or {}
     na, nb = set(a.get("necitelne") or []), set(b.get("necitelne") or [])
+    mimo = set(a.get("mimo_vyrez") or []) | set(b.get("mimo_vyrez") or [])
     out = []
     for p in POLE[a["druh"]]:
-        if p not in pa and p not in pb and p not in na and p not in nb:
+        if p not in pa and p not in pb and p not in na and p not in nb and p not in mimo:
             continue
         va, vb = pa.get(p), pb.get(p)
         prazdne = lambda v: v is None or not str(v).strip() or str(v).strip() in ("-", "–", "—")
-        if p in na or p in nb:
-            vysl = "nečitelné nebo jen v jednom čtení"
+        if p in mimo:
+            vysl = MIMO
+        elif p in na or p in nb:
+            vysl = "nečitelné"
         elif prazdne(va) and prazdne(vb):
             vysl = "nevede se"                      # zápis údaj nevede (obě čtení prázdná) – shoda, ne spor
-        elif prazdne(va) or prazdne(vb):
-            vysl = "nečitelné nebo jen v jednom čtení"
+        elif prazdne(va):
+            vysl = "první čtení neuvádí"
+        elif prazdne(vb):
+            vysl = "kontrolní čtení neuvádí"
         elif norm_pole(p, va) == norm_pole(p, vb):
             vysl = "shoda"
         elif norm_pole(p, bez_jistoty(va)) == norm_pole(p, bez_jistoty(vb)):
@@ -125,25 +145,140 @@ def porovnej(a, b):
     return out
 
 
-def zapis_spory(a, radky):
+def nacti_spory():
     try:
         with open(SPORY, encoding="utf-8") as f:
-            d = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        d = []
-    znam = {(s.get("klic"), s.get("pole")) for s in d}
-    nove = 0
-    for p, vysl, va, vb in radky:
-        if vysl not in SHODA and (a["klic"], p) not in znam:
-            d.append({"klic": a["klic"], "vyrez": a.get("vyrez") or f"vyrezy/{a['klic']}.jpg", "pole": p, "spor": vysl,
-                      "moznosti": [x for x in (va, vb) if x is not None], "navrh": None})
-            nove += 1
-    os.makedirs(os.path.dirname(SPORY), exist_ok=True)
-    tmp = SPORY + ".tmp"
+        return []
+
+
+def uloz_json(cesta, d):
+    os.makedirs(os.path.dirname(cesta), exist_ok=True)
+    tmp = cesta + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, SPORY)
-    return nove
+    os.replace(tmp, cesta)
+
+
+def zapis_spory(a, radky):
+    """(nově přidané, už vedené) spory zápisu; u vedeného se obnoví čtené možnosti."""
+    d = nacti_spory()
+    znam = {(s.get("klic"), s.get("pole")): s for s in d}
+    nove = vedene = 0
+    for p, vysl, va, vb in radky:
+        if vysl in SHODA or vysl == MIMO:
+            continue
+        moznosti = [x for x in (va, vb) if x is not None]
+        if (a["klic"], p) in znam:
+            znam[(a["klic"], p)].update(spor=vysl, moznosti=moznosti)
+            vedene += 1
+        else:
+            d.append({"klic": a["klic"], "vyrez": a.get("vyrez") or f"vyrezy/{a['klic']}.jpg", "pole": p, "spor": vysl,
+                      "moznosti": moznosti, "navrh": None})
+            nove += 1
+    uloz_json(SPORY, d)
+    return nove, vedene
+
+
+def vypis_spory():
+    d = nacti_spory()
+    if not d:
+        return "žádné spory"
+    out, po_klicich = [], {}
+    for s in d:
+        po_klicich.setdefault(s.get("klic"), []).append(s)
+    for klic, spory in po_klicich.items():
+        out.append(f"{klic}  ({spory[0].get('vyrez')})")
+        out += [f"  {s.get('pole')}: {s.get('spor')} | " + " × ".join(str(x) for x in s.get("moznosti") or []) for s in spory]
+    out.append(f"celkem {len(d)} sporných polí v {len(po_klicich)} zápisech")
+    return "\n".join(out)
+
+
+def klice_davky():
+    """{číslo formuláře z dávky: klíč zápisu}."""
+    try:
+        with open(os.path.join(DAVKA, "klice.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _data(nazev, vychozi):
+    try:
+        with open(os.path.join(ROOT, "data", nazev), encoding="utf-8-sig") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return vychozi
+
+
+def klice_od(commit):
+    """Klíče zápisů od commitu nových nebo změněných, zatím neověřených."""
+    r = subprocess.run(["git", "-C", ROOT, "show", f"{commit}:./data/zaznamy.json"], capture_output=True)
+    if r.returncode:
+        raise ValueError(f"--od {commit}: git soubor z toho commitu nepřečetl ({r.stderr.decode('utf-8', 'replace').strip()[:200]})")
+    stare = {z.get("klic"): z for z in json.loads(r.stdout.decode("utf-8-sig"))}
+    return [z["klic"] for z in _data("zaznamy.json", [])
+            if z.get("klic") and not z.get("overeno") and not z.get("ukazka") and stare.get(z["klic"]) != z]
+
+
+def zahlavi(klic, cil):
+    """Horní pruh snímku stránky (rok, měsíc, názvy sloupců), když výřez nezačíná nahoře a snímek je uložený."""
+    zdroj = os.path.join(ROOT, "zdroje", klic + ".jpg")
+    try:
+        with open(os.path.join(ROOT, "pracovni", "vyrezy_oblasti.json"), encoding="utf-8") as f:
+            oblast = json.load(f).get(klic)
+    except (OSError, ValueError):
+        oblast = None
+    stranky = os.path.join(ROOT, "pracovni", "nalez")
+    kandidati = []
+    z = next((z for z in _data("zaznamy.json", []) if z.get("klic") == klic), {})
+    if isinstance(z.get("snimek"), int) and os.path.isdir(stranky):   # celá stránka stažená nalez.py (ARON)
+        kandidati = [os.path.join(stranky, f"{z.get('svazek')}_{z['snimek']:04d}.jpg")]
+    if oblast == [0, 0, 1, 1]:
+        kandidati.append(zdroj)
+    zdroj_stranky = next((c for c in kandidati if os.path.exists(c)), None)
+    if not zdroj_stranky:
+        return False
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+    import obraz
+    m = obraz.najdi_magick()
+    if not m:
+        return False
+    r = subprocess.run([m, zdroj_stranky, "-crop", f"100%x{round(ZAHLAVI * 100)}%+0+0", "+repage",
+                        "-resize", "2000x2000>", cil], capture_output=True)
+    return r.returncode == 0 and os.path.exists(cil)
+
+
+def davka(klice):
+    zaznamy = {z.get("klic"): z for z in _data("zaznamy.json", [])}
+    chybi = [k for k in klice if k not in zaznamy]
+    if chybi:
+        raise ValueError(f"zápisy {', '.join(chybi)} v data/zaznamy.json nejsou")
+    boxy = _data("zvyrazneni.json", {})
+    shutil.rmtree(DAVKA, ignore_errors=True)
+    os.makedirs(DAVKA, exist_ok=True)
+    mapa, out = {}, []
+    for k in klice:
+        z = zaznamy[k]
+        vyrez = os.path.join(ROOT, "vyrezy", k + ".jpg")
+        if z.get("druh") not in POLE or not os.path.exists(vyrez):
+            out.append(f"přeskočen 1 zápis druhu {z.get('druh')}: " + ("bez pevných polí – rovnou k uživateli"
+                       if z.get("druh") not in POLE else "chybí výřez"))
+            continue
+        c = f"d{len(mapa) + 1:02d}"
+        mapa[c] = k
+        shutil.copyfile(vyrez, os.path.join(DAVKA, c + ".jpg"))
+        hlava = zahlavi(k, os.path.join(DAVKA, c + "_zahlavi.jpg"))
+        uloz_json(os.path.join(DAVKA, f"cteni_{c}_2.json"),
+                  {"klic": c, "druh": z["druh"], "vyrez": f"pracovni/cteni_davka/{c}.jpg",
+                   "pole": {p: "" for p in POLE[z["druh"]]}, "necitelne": [], "mimo_vyrez": []})
+        out.append(f"{c}  druh {z['druh']}  svazek {z.get('svazek') or '–'}  snímek {z.get('snimek') or '–'}  "
+                   f"rámeček {(boxy.get(k) or {}).get('boxes') or '–'}  záhlaví {'ano' if hlava else 'ne'}")
+    uloz_json(os.path.join(DAVKA, "klice.json"), mapa)
+    out.append(f"{len(mapa)} zápisů v pracovni/cteni_davka/ (klice.json čtenáři neukazuj). Čtenář vyplní cteni_dNN_2.json; "
+               "první čtení ulož jako cteni_dNN_1.json se stejným klíčem dNN.")
+    return "\n".join(out)
 
 
 def main(argv=None):
@@ -151,6 +286,25 @@ def main(argv=None):
     if a[:1] == ["vzor"] and len(a) == 2 and a[1] in POLE:
         print(json.dumps({"klic": "<klíč zápisu>", "druh": a[1], "vyrez": "vyrezy/<klíč>.jpg",
                           "pole": {p: "" for p in POLE[a[1]]}, "necitelne": []}, ensure_ascii=False, indent=1))
+        return 0
+    if a == ["spory"]:
+        print(vypis_spory())
+        return 0
+    if a[:1] == ["davka"] and len(a) > 1:
+        try:
+            if a[1] == "--od":
+                if len(a) != 3:
+                    raise ValueError("davka --od <commit>")
+                klice = klice_od(a[2])
+            else:
+                klice = a[1:]
+            if not klice:
+                print("žádný zápis k ověření")
+                return 0
+            print(davka(klice))
+        except ValueError as e:
+            print(f"CHYBA: {e}")
+            return 2
         return 0
     if a[:1] != ["porovnej"] or len(a) != 3:
         print(__doc__)
@@ -172,9 +326,18 @@ def main(argv=None):
     if not radky:
         print("CHYBA: žádné pole k porovnání")
         return 2
-    nove = zapis_spory(x, radky)
-    print(f"{x['klic']}: spor v {sum(v not in SHODA for _, v, _, _ in radky)} polích, do pracovni/sporna_cteni.json přidáno {nove} – "
-          "rozhodne uživatel (SKILL.md → Spornou věc), do té doby prob")
+    nove, vedene = zapis_spory(x, radky)
+    overena = [p for p, v, _, _ in radky if v in SHODA and v != "nevede se"]
+    mimo = [p for p, v, _, _ in radky if v == MIMO]
+    sporna = len(radky) - sum(v in SHODA for _, v, _, _ in radky) - len(mimo)
+    if sporna:
+        print(f"{x['klic']}: spor v {sporna} polích, do pracovni/sporna_cteni.json přidáno {nove}, už vedeno {vedene} – "
+              "rozhodne uživatel (SKILL.md → Spornou věc), do té doby prob (přehled: cteni.py spory)")
+    if mimo:
+        print(f"{x['klic']}: neověřeno, mimo výřez: {', '.join(mimo)} – udělej širší výřez (nebo záhlaví), jinak zůstane prob")
+    if overena:
+        print(f"Ověřená pole (částečně ověřený zápis): {', '.join(overena)} – fakta z nich smí být doc (oprava.py fakta_nahrad); "
+              "u zápisu zatím žádné „overeno“, deník --vysledek částečně")
     return 1
 
 
