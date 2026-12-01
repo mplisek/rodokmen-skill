@@ -23,6 +23,9 @@ Fork sloučený s originálem 0.12.0 (web na hostingu s Apache, tempo v prohlí�
 ### Opravy
 
 - Kontrola dat odhalí víc chyb a strom i vějíř na webu jdou dál do minulosti (PR #256).
+- Povolání „pomocník“ v přepisu (např. ze sčítání lidu) už kontrola dat ani kontrola webu nehlásí jako údaj o procesu;
+  hlásí se jen ve spojení s bádáním („pomocník zapsal“, „čte pomocník“).
+- SOA Litoměřice: v návodech pauza 10 s mezi dotazy i snímky.
 - `tools/prohlizec.py` drží nové tempo: aspoň 10 s mezi stránkami, u MZA 15 s. V prohlížeči nepracují pomocníci.
 - Brána pro Apache nevznikne u webu s přístupy nebo osobními odkazy (neuměla by je) – tam zůstává Netlify.
 

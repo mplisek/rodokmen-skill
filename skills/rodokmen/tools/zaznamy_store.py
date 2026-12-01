@@ -8,9 +8,15 @@ import time
 
 # Texty, které jdou na web, nesmějí obsahovat procesní údaje (reference/zapisy.md): kdo práci udělal, jak se ověřila, čísla
 # úkolů, cesty, opravy uvnitř textu a chyby tvaru. Pole puvodni a proces (jen v datech) se nekontrolují.
-# „pomocník“ jako čtenář zápisu; povolání („pomocník slévačský“, „zednický pomocník“, „pomocník u zedníka“) neplatí
-POMOCNIK = (r"(?<!ský )(?<!cký )(?<!ském )(?<!ckém )(?<!ským )(?<!ckým )(?<!ského )(?<!ckého )(?<!obchodní )(?<!stavební )"
-            r"\bpomocník\w*(?!\s+(?:\w+(?:sk|ck)(?:ý|ého|ému|ém|ým)\b|u\s))")
+# „pomocník“ jako čtenář nebo badatel: jen ve spojení s činností při bádání („čte pomocník“, „pomocník zapsal“, číslo
+# úkolu, model). Samotné slovo je povolání (sčítání lidu: „ano, kovářství, pomocník“) a nehlásí se v žádném tvaru.
+_POM = r"pomocní(?:k|c[ií])\w*"
+_CINNOST = r"(?:čt[eu]\w*|četl\w*|přečet\w*|přečt\w*|ověř\w*|zapsa\w*|zapsá\w*|n[áa]lez\w*|našl\w*|našel|nenašl\w*|nenašel|prošl\w*|prošel|hledal\w*)"
+_PO_NEM = (r"(?:čte|čtou|četl\w*|přečet\w*|přečt\w*|ověř\w*|zapsal\w*|našel|našl\w*|nenašel|nenašl\w*|prošel|prošl\w*|hledal\w*|potvrdil\w*|"
+           r"určil\w*|vrátil\w*|hlásí\w*)")
+POMOCNIK = (r"(?:\b" + _CINNOST + r"\s+" + _POM +
+            r"|\b" + _POM + r"(?=\s*\(\s*(?:sonnet|opus|haiku)|\s+(?:N\d{1,2}[a-z]|U-\d{2,})\b|\s+" + _PO_NEM + r"\b)"
+            r"|^\s*" + _POM + r"(?=\s*[:+]))")
 ZAKAZANE = [
     ("číslo úkolu", re.compile(r"\b(?:U-\d{2,}|N\d{1,2}[a-z])\b")),
     ("jméno agenta nebo modelu", re.compile(POMOCNIK + r"|\b(?:subagent\w*|agent\w*|sonnet\w*|opus\w*|haiku\w*|claude)\b", re.I)),

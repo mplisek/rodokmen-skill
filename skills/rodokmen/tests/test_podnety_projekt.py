@@ -103,11 +103,14 @@ class Pomocnik(unittest.TestCase):
 
     def test_povolani_neni_proces(self):
         for text in ("pomocník slévačský", "slévačský pomocník", "byl zednickým pomocníkem", "obchodní pomocník",
-                     "pomocník u zedníka"):
+                     "pomocník u zedníka", "ano, kovářství, pomocník", "pomocník v kovárně", "Stellung: pomocník",
+                     "pracoval jako pomocník", "zapsán jako pomocník", "Pomocník, bytem čp. 3", "pomocníci v domácnosti"):
             self.assertFalse(self.hlasi(text), text)
 
     def test_proces_se_hlasi(self):
-        for text in ("Čte pomocník.", "ověření čtení pomocníka", "pomocník N3e", "Čteno pomocníkem, druhé čtení."):
+        for text in ("Čte pomocník.", "ověření čtení pomocníka", "pomocník N3e", "Čteno pomocníkem, druhé čtení.",
+                     "Pomocník zapsal zápis.", "Ověřil pomocník, úkol U-0013.", "Pomocník (sonnet): ARON", "pomocník přečetl rok",
+                     "pomocníci prošli svazek", "nález pomocníka", "Pomocník: ARON, úmrtí 1880"):
             self.assertTrue(self.hlasi(text), text)
 
 
