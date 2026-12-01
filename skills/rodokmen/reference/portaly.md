@@ -307,7 +307,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   ve výsledcích a **na detailu ověř signaturu**. Popis knihy uvádí „Územní rozsah“ (obce knihy) – čti ho první.
   Knihy bývají **rozdělené po obcích** s vlastním stránkováním a rejstříkem na konci.
 - **Adresy snímků** (záložka snímků, `actualDetailTab=attachmentsImg`) zjisti úryvkem – jen pro snímky, které čteš
-  (nejvýš pár najednou), postupně s pauzou 3 s (`browser_evaluate`; na stránce téhož svazku, jinak showZoomify vrací prázdnou odpověď):
+  (nejvýš pár najednou), postupně s pauzou 10 s (`browser_evaluate`; na stránce téhož svazku, jinak showZoomify vrací prázdnou odpověď):
 
   ```js
   async () => {
@@ -321,7 +321,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
       if (h.trim().length < 300 && !/images\//.test(h)) { out.push(`${n}: BLOKACE („${h.trim().slice(0, 20)}“) – přestaň na 35 minut`); break; }
       const m = h.match(/https?:\/\/images\.[^"'\s]+?\/images\/[^"'\s]+?\.jpe?g/i);
       out.push(`${n}: ${m ? m[0] : 'adresa v odpovědi nenalezena'}`);
-      await new Promise(ok => setTimeout(ok, 3000));
+      await new Promise(ok => setTimeout(ok, 10000));
     }
     return out.join('\n');
   }
@@ -332,10 +332,10 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
 - Snímky stahuj nástrojem: `python3 -I tools/soal_zoomify.py "<celá adresa>" 0 pracovni/x.jpg` (0 = plné rozlišení,
   1 = poloviční, 2 = čtvrtinové na orientaci). Obrázkový server images.soalitomerice.cz cookies nepotřebuje, ale **omezuje**: po sérii snímků bez pauzy vrací 429,
   jednou i první požadavek hned po vypršení dvouhodinové blokace dostal 503 (blokace pak 8 h) – jak dlouho si server
-  adresu pamatuje, nevíme. Stahovat po jednom snímku s pauzou ≥ 8 s; po vypršení blokace začít jedním snímkem a pak pomalu.
+  adresu pamatuje, nevíme. Stahovat po jednom snímku s pauzou ≥ 10 s; po vypršení blokace začít jedním snímkem a pak pomalu.
 - **POZOR na blokaci aplikace** (obrázky ne): přijde už po 25–100 rychlých krocích (listování výsledky, Zpět, rychlé
   `fetch`). Ohlásí ji stránka „!“ s **HTTP 200** (asi 116 bajtů) – kontroluj obsah, ne stavový kód. Dotazy jen postupně
-  (žádné `Promise.all`), pauza aspoň 3 s, vždy jen jedna smyčka; po blokaci 35 minut nic (další pokusy ji prodlužují).
+  (žádné `Promise.all`), pauza aspoň 10 s, vždy jen jedna smyčka; po blokaci 35 minut nic (další pokusy ji prodlužují).
   Pomocníkům to napiš do zadání.
 - Nástroj `litomerice.py` (`hledat`, `info`, `snimek`, `link`, `svazek`) umí hledání knih i snímky bez prohlížeče, ale jen dokud
   portál nežádá ověření. Hlásí-li „ověření v prohlížeči“, postupuj podle návodu výše (nic neobcházej). Limit zhruba 100 rychlých

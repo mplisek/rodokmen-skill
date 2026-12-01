@@ -128,8 +128,8 @@ Archiv skripty odmítá (brzda je zastaví) – vše v prohlížeči, tempo a pr
 ### SOA Litoměřice – prohlížeč + `tools/soal_zoomify.py`
 
 Stejná Digitální badatelna jako u matrik (`portaly.md` → SOA Litoměřice): vstupní ověření, **blokace aplikace po
-25–100 rychlých krocích** (pauzy aspoň 3 s, žádné smyčky přes celou sadu; snímky z obrázkového serveru po jednom
-s pauzou ≥ 8 s). Ověřeno 11/2026 na Lužici (SOkA Teplice).
+25–100 rychlých krocích** (pauzy aspoň 10 s, žádné smyčky přes celou sadu; snímky z obrázkového serveru po jednom
+s pauzou ≥ 10 s). Ověřeno 11/2026 na Lužici (SOkA Teplice).
 
 - **Hledání:** `https://digi.soalitomerice.cz/digitalnibadatelna/` (stará adresa VadeMeCum sem přesměruje) → ikona
   **Operáty** („Sčítací operáty“) → obec do pole **Místo / Lokalita** → **Enter v tom poli** (lupa nahoře po
