@@ -69,10 +69,29 @@ try:
     check("otevřený web: v mapě právě jeden default, a to 1", m.count("default") == 1 and "default 1;" in m, m)
     check("otevřený web: v mapě žádný otisk", not re.search(r'"[0-9a-f]{64}"', m), m)
 
+    # web s přístupy: společné obrázky (dist/_o/), mapa „přístup:adresa“ a zákaz /_o/ zvenku
+    cesta = os.path.join(projekt, "data", "web.json")
+    cfg = json.load(open(cesta, encoding="utf-8"))
+    cfg["prihlaseni"] = {"otazka": "Řemeslo?", "odpoved": "kovář"}
+    cfg["pristupy"] = [{"nazev": "Marie", "odpoved": "marie-heslo", "koren": ["marie-novakova"]}]
+    json.dump(cfg, open(cesta, "w", encoding="utf-8"), ensure_ascii=False)
+    for pid in ("vse", "marie"):
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(projekt, "tools", "export_web.py"),
+                            "--pristup", pid, "--sdilene-obrazky"], capture_output=True, text=True, cwd=projekt)
+        check(f"s přístupy: export přístupu {pid}", r.returncode == 0, r.stderr)
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(projekt, "tools", "export_web.py")],
+                       capture_output=True, text=True, cwd=projekt)
+    check("s přístupy: export proběhl", r.returncode == 0, r.stderr)
+    s_pristupy = open(os.path.join(projekt, "web", "nginx.conf"), encoding="utf-8").read()
+    check("s přístupy: mapa obrázků s default 0", re.search(r'map "\$pristup:\$uri" \$obrazek_povolen \{\s+default 0;\s+"vse:/img/', s_pristupy), s_pristupy[:600])
+    check("s přístupy: obrázek jen s přihlášením a jen vlastní", 'location ~ ^/(img|zdroje)/' in s_pristupy
+          and "$obrazek_povolen = 0" in s_pristupy and "location ^~ /_o/" in s_pristupy, s_pristupy)
+    check("s přístupy: žádná nevyplněná značka", "{{" not in s_pristupy, s_pristupy)
+
     image = docker_image(projekt)
     check("Dockerfile: nginx:stable-alpine", image == "nginx:stable-alpine", image)
     if shutil.which("docker") and subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
-        for nazev, conf in (("s otázkou", s_otazkou), ("otevřený web", otevreny)):
+        for nazev, conf in (("s otázkou", s_otazkou), ("otevřený web", otevreny), ("s přístupy", s_pristupy)):
             ok, err = nginx_t(conf, image)
             if ok is None:   # fork: nestabilní stažení image na CI není chyba konfigurace
                 print(f"[–] nginx -t ({image}): {nazev} přeskočeno, image se nepodařilo stáhnout: {err[-160:]}")

@@ -28,7 +28,12 @@ ZDROJE = os.path.join(ROOT, "zdroje")      # tytéž výřezy v plném rozlišen
 # Obrázky pro web se při exportu zmenší a překódují (méně přenesených dat – na Netlify se platí za GB). Upravené verze
 # se ukládají do pracovni/.web_obrazky/, aby je další export (i každý přístup zvlášť) nemusel kódovat znovu.
 WEB_OBRAZKY = os.path.join(ROOT, "pracovni", ".web_obrazky")
-UPRAVA_OBRAZKU = "1: img max 1400 px (s plným rozlišením) q80, zdroje q82, progresivní JPEG bez metadat"   # změna = vše znovu
+ZDROJE_MAX = 3000   # nejdelší strana zdroje (proklik) na webu; originál v zdroje/ zůstává v plném rozlišení
+UPRAVA_OBRAZKU = f"2: img max 1400 px (s plným rozlišením) q80, zdroje max {ZDROJE_MAX} px q82, progresivní JPEG bez metadat"   # změna = vše znovu
+# Web s přístupy: obrázky jsou na serveru jednou (dist/_o/), brána pustí přístupu jen jeho klíče. Seznam klíčů každého
+# přístupu zapíše jeho export (--sdilene-obrazky), z nich se skládá brána a dist/_o/ (--obrazky-do).
+SEZNAMY_OBRAZKU = os.path.join(WEB_OBRAZKY, "pristupy")
+KLIC_OBRAZKU = re.compile(r"[\w.\-]+")   # klíč, který se smí objevit v adrese a v nastavení brány
 JPEG_WEB = ["+profile", "!icc,*", "+set", "comment", "-interlace", "JPEG", "-sampling-factor", "4:2:0"]
 
 LINE_COLORS = {8: "#EFB45F", 9: "#F09A78", 10: "#E58AA6", 11: "#B99AE0",
@@ -626,21 +631,66 @@ def draw_boxes(src, dst, boxes, small):
     cmd = [magick_bin(), src, "-fill", "none", "-stroke", "#d7302a", "-strokewidth", str(sw)]
     for x0, y0, x1, y1 in boxes:
         cmd += ["-draw", f"rectangle {x0 * W:.0f},{y0 * H:.0f},{x1 * W:.0f},{y1 * H:.0f}"]
-    subprocess.run(cmd + JPEG_WEB + ["-quality", "82", dst], check=True)
+    subprocess.run(cmd + ["-resize", f"{ZDROJE_MAX}x{ZDROJE_MAX}>"] + JPEG_WEB + ["-quality", "82", dst], check=True)
     return True
 
 
 def obrazek_pro_web(src, dst, sub, zmensit):
     """Obrázek do webu: img (na stránce) nejvýš 1400 px, když je k němu plné rozlišení (`zmensit`), jinak jen překódovat;
-    zdroje (proklik v plném rozlišení) bez zmenšení. Bez ImageMagicku, nebo když by byl výsledek větší, kopie originálu."""
+    zdroje (proklik) nejvýš ZDROJE_MAX px. Bez ImageMagicku, nebo když by byl výsledek větší, kopie originálu."""
     m = magick_bin()
     if not m:
         shutil.copy2(src, dst)
         return
-    cmd = [m, src] + (["-resize", "1400x1400>"] if zmensit else []) + JPEG_WEB + ["-quality", "80" if sub == "img" else "82", dst]
+    zmenseni = ["-resize", f"{ZDROJE_MAX}x{ZDROJE_MAX}>"] if sub == "zdroje" else ["-resize", "1400x1400>"] if zmensit else []
+    cmd = [m, src] + zmenseni + JPEG_WEB + ["-quality", "80" if sub == "img" else "82", dst]
     if subprocess.run(cmd, capture_output=True).returncode or not os.path.exists(dst) \
             or os.path.getsize(dst) >= os.path.getsize(src):
         shutil.copy2(src, dst)
+
+
+def zapis_seznam_obrazku(pid, klice):
+    """Klíče obrázků, které přístup vidí (jen ty, co mají upravenou verzi v cache), do pracovni/.web_obrazky/pristupy/<id>.json."""
+    mam = sorted({k for k in klice if os.path.exists(os.path.join(WEB_OBRAZKY, "img", k + ".jpg"))
+                  or os.path.exists(os.path.join(WEB_OBRAZKY, "zdroje", k + ".jpg"))})
+    for k in mam:
+        if not KLIC_OBRAZKU.fullmatch(k):
+            sys.exit(f"CHYBA: klíč obrázku „{k}“ obsahuje znaky, které se nesmí objevit v adrese (povolena jsou písmena, číslice, _ . -).")
+    os.makedirs(SEZNAMY_OBRAZKU, exist_ok=True)
+    with open(os.path.join(SEZNAMY_OBRAZKU, pid + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(mam, f, ensure_ascii=False)
+
+
+def seznamy_obrazku(pristupy, hlasit=True):
+    """{id přístupu: [klíče]} ze seznamů, které zapsal export přístupu. Chybějící seznam = přístup žádné obrázky nedostane
+    (brána pouští jen vyjmenované), proto na to upozorní."""
+    out = {}
+    for p in pristupy:
+        cesta = os.path.join(SEZNAMY_OBRAZKU, p["id"] + ".json")
+        if os.path.exists(cesta):
+            out[p["id"]] = json.load(open(cesta, encoding="utf-8-sig"))
+        else:
+            out[p["id"]] = []
+            if hlasit:
+                print(f"POZOR: chybí seznam obrázků přístupu „{p['id']}“ – jeho verze webu zatím obrázky nedostane. "
+                      "Sestav web celý: npm run build.")
+    return out
+
+
+def sdilene_obrazky(cil, pristupy):
+    """dist/_o/{img,zdroje}/: obrázky všech přístupů jednou (ze sdílené cache), bez ohledu na počet přístupů."""
+    seznamy = seznamy_obrazku(pristupy)
+    klice = sorted({k for v in seznamy.values() for k in v})
+    shutil.rmtree(cil, ignore_errors=True)
+    n = 0
+    for sub in ("img", "zdroje"):
+        os.makedirs(os.path.join(cil, sub), exist_ok=True)
+        for k in klice:
+            zdroj = os.path.join(WEB_OBRAZKY, sub, k + ".jpg")
+            if os.path.exists(zdroj):
+                shutil.copy2(zdroj, os.path.join(cil, sub, k + ".jpg"))
+                n += 1
+    print(f"společné obrázky: {len(klice)} klíčů, {n} souborů v {cil} (jednou pro {len(pristupy)} přístupů)")
 
 
 def write(path, text):
@@ -731,7 +781,7 @@ def link_hint(contact):
     return f"Řekněte si o nový {who}." if who else "Řekněte si o nový tomu, kdo vám o webu řekl."
 
 
-def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None):
+def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None, hotovy_pristup=False):
     """Přihlašovací brána: rodinná otázka, osobní odkazy (tools/pozvanky.py), nebo obojí. Na serveru je jen otisk
     odpovědi (SHA-256, stejný spočítá přihlašovací stránka a uloží do cookie) a otisky klíčů z odkazů – samotná
     odpověď ani klíče se nikam neukládají. nginx (Docker/CapRover) otisk klíče spočítat neumí, pustí jen otázku.
@@ -786,10 +836,19 @@ def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None):
             klice_p[o] = pid
         poznamky_files({h: dict(id=i, poznamky=ids[i]["poznamky"]) for h, i in odpovedi.items()},
                        {o: dict(id=i, poznamky=ids[i]["poznamky"]) for o, i in klice_p.items()})
+        nginx_p = open(sablony[1], encoding="utf-8-sig").read()
+        if "{{OBRAZKY}}" not in brana_p or "{{OBRAZKY}}" not in nginx_p:
+            sys.exit("CHYBA: brána ve web/ ještě neumí společné obrázky přístupů (dist/_o/). " + AKTUALIZUJTE)
+        seznamy = seznamy_obrazku(pristupy, hlasit=not hotovy_pristup)
+        sdilene_klice = sorted({k for v in seznamy.values() for k in v})
+        poradi = {k: i for i, k in enumerate(sdilene_klice)}
+        obrazky = {"klice": sdilene_klice, "pristupy": {i: [poradi[k] for k in v] for i, v in seznamy.items()}}
         write(edge, brana_p.replace("{{PRISTUPY}}", json.dumps(odpovedi, indent=2))
-                           .replace("{{KLICE}}", json.dumps(klice_p, indent=2, sort_keys=True)))
+                           .replace("{{KLICE}}", json.dumps(klice_p, indent=2, sort_keys=True))
+                           .replace("{{OBRAZKY}}", json.dumps(obrazky, ensure_ascii=False, separators=(",", ":"))))
         mapa = "\n".join(f'  "{h}" "{i}";' for h, i in odpovedi.items())
-        write(os.path.join(WEB, "nginx.conf"), open(sablony[1], encoding="utf-8-sig").read().replace("{{PRISTUPY}}", mapa))
+        mapa_obr = "\n".join(f'  "{i}:/{druh}/{k}.jpg" 1;' for i, v in seznamy.items() for k in v for druh in ("img", "zdroje"))
+        write(os.path.join(WEB, "nginx.conf"), nginx_p.replace("{{PRISTUPY}}", mapa).replace("{{OBRAZKY}}", mapa_obr))
         if odkazy:
             print("POZOR: nginx.conf (Docker/CapRover) osobní odkazy neumí – pustí jen přes odpovědi přístupů. "
                   "Osobní odkazy fungují na Netlify (npm run nasadit).")
@@ -914,6 +973,11 @@ def main():
     pristupy = nacti_pristupy(cfg)
     if "--seznam-pristupu" in sys.argv:
         print(json.dumps([p["id"] for p in pristupy or []]))
+        return
+    if "--obrazky-do" in sys.argv:   # po sestavení všech přístupů (scripts/build.mjs): společné obrázky do dist/_o/
+        if not pristupy:
+            sys.exit("CHYBA: --obrazky-do má smysl jen u webu s přístupy.")
+        sdilene_obrazky(os.path.abspath((sys.argv[sys.argv.index("--obrazky-do") + 1:] or [""])[0]), pristupy)
         return
     pristup, prevod = None, None
     if "--pristup" in sys.argv:
@@ -1746,7 +1810,7 @@ def main():
     story = stories[0]["text"] if stories else "---\ntitle: Příběh\nlead: ''\n---\n"
     write(os.path.join(gen_dir, "pribeh.md"), data_na_zacatku(strip_comments(prepis_odkazy_rodu(story))))
 
-    gated = login_files(cfg_puvodni, otisky, odkazy, pristupy, load_klice(cfg_puvodni))
+    gated = login_files(cfg_puvodni, otisky, odkazy, pristupy, load_klice(cfg_puvodni), hotovy_pristup=bool(pristup))
     question = bool(norm_answer((cfg_puvodni.get("prihlaseni") or {}).get("odpoved", ""))) or \
         any(norm_answer(p.get("odpoved", "") or "") for p in pristupy or [])
     login_state = (f"zapnuté (otázka {'ano' if question else 'ne'}, osobních odkazů {len(otisky)})" if gated
@@ -1758,6 +1822,7 @@ def main():
                   "a soukromé údaje). Příbuzným dej odkaz k přístupu: python3 -I tools/pozvanky.py pristup <id> <přístup>")
 
     copied = 0
+    sdilene = bool(pristup) and "--sdilene-obrazky" in sys.argv   # obrázky jen do cache, na server je vyrobí --obrazky-do (dist/_o/)
     zv = os.path.join(DATA, "zvyrazneni.json")
     hl_mtime = os.path.getmtime(zv) if os.path.exists(zv) else 0
     for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
@@ -1771,12 +1836,13 @@ def main():
             shutil.rmtree(cache_dir, ignore_errors=True)
             shutil.rmtree(dst_dir, ignore_errors=True)
         os.makedirs(cache_dir, exist_ok=True)
-        os.makedirs(dst_dir, exist_ok=True)
+        if not sdilene:
+            os.makedirs(dst_dir, exist_ok=True)
         if nova_uprava:
             with open(znacka, "w", encoding="utf-8") as f:
                 f.write(UPRAVA_OBRAZKU)
         klice_obr = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
-        for f in os.listdir(dst_dir):   # obrázek, který už na web nepatří (doklad s RČ, skrytá osoba), pryč
+        for f in os.listdir(dst_dir) if os.path.isdir(dst_dir) else ():   # obrázek, který už na web nepatří (doklad s RČ, skrytá osoba), pryč
             if f.lower().endswith(".jpg") and f[:-4] not in klice_obr:
                 os.remove(os.path.join(dst_dir, f))
         for key in klice_obr:
@@ -1792,8 +1858,10 @@ def main():
                 if not (sub == "zdroje" and boxes and draw_boxes(src, hotovy, boxes, os.path.join(VYREZY, key + ".jpg"))):
                     obrazek_pro_web(src, hotovy, sub, sub == "img" and os.path.exists(os.path.join(ZDROJE, key + ".jpg")))
                 copied += 1
-            if stale or not os.path.exists(dst) or os.path.getmtime(hotovy) > os.path.getmtime(dst):
+            if not sdilene and (stale or not os.path.exists(dst) or os.path.getmtime(hotovy) > os.path.getmtime(dst)):
                 shutil.copy2(hotovy, dst)
+    if sdilene:
+        zapis_seznam_obrazku(pristup["id"], klice_obr)
     if pristup:
         print(f"přístup {pristup['id']} ({pristup['nazev']}): " + (f"výchozí osoba {people[slugs[1]]['name']}" if prevod is not None else "vše"))
     print(f"{len(people)} osob, {len(families)} rodin, {len(records)} zápisů, {len(lines)} rodů, {len(places)} míst; "

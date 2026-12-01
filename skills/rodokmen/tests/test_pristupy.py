@@ -2,6 +2,7 @@
 brána s otisky odpovědí – a hlavně že se odpovědi ani cizí větve nedostanou do webu."""
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -411,6 +412,87 @@ class AdresyOsob(unittest.TestCase):
             self.assertTrue(set(matka) <= set(spravce), set(matka) - set(spravce))
             self.assertTrue(all(spravce[s] == n for s, n in matka.items()))
             self.assertEqual(sum(1 for n in matka.values() if n == spravce.get("antonin-dvorak")), 2)
+
+
+class SdileneObrazky(unittest.TestCase):
+    """Obrázky webu s přístupy jsou na serveru jednou (dist/_o/), brána pustí přístupu jen jeho klíče."""
+
+    ODPOVEDI = {"vse": "kovář", "matcina-rodina": "Tajná Eva 1955", "marie": "marie-heslo"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.p = Path(cls._tmp.name) / "p"
+        assert novy_projekt(cls.p, "--ukazka").returncode == 0
+        cfg_path = cls.p / "data" / "web.json"
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        cfg["prihlaseni"].update(odpoved=cls.ODPOVEDI["vse"], otazka="Rodinná otázka")
+        cfg["pristupy"] = [{"nazev": "Matčina rodina", "odpoved": cls.ODPOVEDI["matcina-rodina"], "koren": [3]},
+                           {"nazev": "Marie", "odpoved": cls.ODPOVEDI["marie"], "koren": ["marie-novakova"]}]
+        cfg_path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        cls.seznamy = cls.p / "pracovni" / ".web_obrazky" / "pristupy"
+        for pid in ("vse", "matcina-rodina", "marie"):
+            r = spust(cls.p, "export_web.py", "--pristup", pid, "--sdilene-obrazky")
+            assert r.returncode == 0, r.stderr + r.stdout
+        cls.dist = cls.p / "web" / "dist" / "_o"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def seznam(self, pid):
+        return json.loads((self.seznamy / f"{pid}.json").read_text(encoding="utf-8"))
+
+    def test_verze_pristupu_obrazky_nema_seznam_ano(self):
+        public = self.p / "web" / "public"
+        self.assertEqual(list((public / "img").glob("*.jpg")) if (public / "img").exists() else [], [])
+        self.assertEqual(list((public / "zdroje").glob("*.jpg")) if (public / "zdroje").exists() else [], [])
+        vse, matka = self.seznam("vse"), self.seznam("matcina-rodina")
+        self.assertTrue(vse)
+        self.assertLessEqual(set(matka), set(vse))
+
+    def test_obrazky_do_dist_jednou(self):
+        r = spust(self.p, "export_web.py", "--obrazky-do", str(self.dist))
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        union = set(self.seznam("vse")) | set(self.seznam("matcina-rodina")) | set(self.seznam("marie"))
+        self.assertEqual({f.stem for f in (self.dist / "img").glob("*.jpg")}, union)   # každý klíč jednou, ne podle přístupů
+        self.assertTrue({f.stem for f in (self.dist / "zdroje").glob("*.jpg")} <= union)
+
+    def test_brana_a_nginx_znaji_obrazky_pristupu(self):
+        spust(self.p, "export_web.py")
+        brana = (self.p / "web" / "netlify" / "edge-functions" / "brana.js").read_text(encoding="utf-8")
+        nginx = (self.p / "web" / "nginx.conf").read_text(encoding="utf-8")
+        self.assertNotIn("{{", brana)
+        self.assertNotIn("{{", nginx)
+        obr = json.loads(re.search(r"const OBRAZKY = (\{.*?\});", brana).group(1))
+        self.assertEqual(set(obr["pristupy"]), {"vse", "matcina-rodina", "marie"})
+        for pid in obr["pristupy"]:
+            self.assertEqual([obr["klice"][i] for i in obr["pristupy"][pid]], self.seznam(pid))
+        vse, matka = self.seznam("vse"), self.seznam("matcina-rodina")
+        self.assertTrue(vse)
+        self.assertEqual(matka, [])                     # větev matky v ukázce nemá žádný zápis ani doklad
+        for druh in ("img", "zdroje"):
+            for klic in vse:
+                self.assertIn(f'"vse:/{druh}/{klic}.jpg" 1;', nginx)
+                self.assertNotIn(f'"matcina-rodina:/{druh}/{klic}.jpg"', nginx)
+        self.assertIn("location ^~ /_o/", nginx)
+        self.assertIn("default 0;", nginx[nginx.index("$obrazek_povolen"):])
+
+    def test_chybejici_seznam_je_hlasen_a_nic_nepusti(self):
+        soubor = self.seznamy / "marie.json"
+        zaloha = soubor.read_bytes()
+        soubor.unlink()
+        try:
+            r = spust(self.p, "export_web.py")
+            self.assertIn("chybí seznam obrázků přístupu „marie“", r.stdout)
+            self.assertNotIn('"marie:/img/', (self.p / "web" / "nginx.conf").read_text(encoding="utf-8"))
+        finally:
+            soubor.write_bytes(zaloha)
+            spust(self.p, "export_web.py")
+
+    def test_nahled_jednoho_pristupu_dava_obrazky_do_webu(self):
+        spust(self.p, "export_web.py", "--pristup", "matcina-rodina")   # bez --sdilene-obrazky (npm run nahled)
+        self.assertEqual({f.stem for f in (self.p / "web" / "public" / "img").glob("*.jpg")}, set(self.seznam("matcina-rodina")))
 
 
 if __name__ == "__main__":

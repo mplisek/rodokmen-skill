@@ -201,14 +201,15 @@ class ObrazkyProWeb(unittest.TestCase):
             p = Path(tmp) / "ukazka"
             self.assertEqual(novy_projekt(p, "--ukazka").returncode, 0)
             klic = "ukazka_krest_jan_novak_1890"
-            # větší výřez než 1400 px, ať je co zmenšovat (výřezy ukázky jsou malé)
-            for sub in ("vyrezy", "zdroje"):
-                subprocess.run([ew.magick_bin(), str(p / sub / f"{klic}.jpg"), "-resize", "2400x2400", "-quality", "95",
+            # větší výřez než 1400 px (zdroj i než 3000 px), ať je co zmenšovat (výřezy ukázky jsou malé)
+            for sub, velikost in (("vyrezy", 2400), ("zdroje", 4000)):
+                subprocess.run([ew.magick_bin(), str(p / sub / f"{klic}.jpg"), "-resize", f"{velikost}x{velikost}", "-quality", "95",
                                 str(p / sub / f"{klic}.jpg")], check=True)
             spust(p, "export_web.py")
             web_img, zdroj = p / "web" / "public" / "img" / f"{klic}.jpg", p / "web" / "public" / "zdroje" / f"{klic}.jpg"
             self.assertLessEqual(max(ew.size(str(web_img))), 1400)                       # na stránce nejvýš 1400 px
-            self.assertEqual(max(ew.size(str(zdroj))), 2400)                             # plné rozlišení zůstane
+            self.assertEqual(max(ew.size(str(zdroj))), 3000)                             # proklik nejvýš 3000 px
+            self.assertEqual(max(ew.size(str(p / "zdroje" / f"{klic}.jpg"))), 4000)      # originál v projektu zůstane
             self.assertLess(zdroj.stat().st_size, (p / "zdroje" / f"{klic}.jpg").stat().st_size)   # jen překódované
             hotovy = p / "pracovni" / ".web_obrazky" / "img" / f"{klic}.jpg"
             self.assertTrue(hotovy.exists())

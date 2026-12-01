@@ -72,7 +72,7 @@ if (nahled) {
   rmSync(join(web, "netlify", "stranky"), { recursive: true, force: true });
   for (const id of ids) {
     console.log(`\n=== Přístup ${id} ===`);
-    exportuj("--pristup", id);
+    exportuj("--pristup", id, "--sdilene-obrazky");   // obrázky nejdou do verze přístupu, jsou jednou v dist/_o/
     sestav(join("dist", "_p", id));
     zapisStranky(id, join("dist", "_p", id));
   }
@@ -84,6 +84,7 @@ if (nahled) {
       + " je nejspíš soubor zamčený synchronizací (OneDrive) – pozastav ji nebo měj projekt mimo synchronizovanou složku.");
     process.exit(1);
   }
+  exportuj("--obrazky-do", join(web, "dist", "_o"));   // obrázky všech přístupů jednou; brána pustí každému jen jeho
   cpSync(join(web, "dist", "_p", ids[0], "prihlaseni.html"), join(web, "dist", "prihlaseni.html"));
   exportuj();   // web/src zpět na data celého rodokmenu (npm run dev, náhled)
   console.log(`\nSestaveno ${ids.length} verzí webu (dist/_p/): ${ids.join(", ")}`);

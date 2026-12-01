@@ -6,7 +6,12 @@
 // ani přímou adresou. Zrušený odkaz přestane platit po dalším nasazení, i ve starých cookie.
 const PRISTUPY = {{PRISTUPY}};   // otisk odpovědi → přístup
 const KLICE = {{KLICE}};         // otisk klíče z osobního odkazu → přístup
+const OBRAZKY = {{OBRAZKY}};     // společné obrázky (dist/_o/): klíče a pro každý přístup pořadí těch, které smí vidět
 const ROBOTS = 'noindex, nofollow';
+// Obrázky leží na serveru jednou (/_o/img/, /_o/zdroje/), ne v každé verzi webu. Stránky na ně odkazují jako /img/<klíč>.jpg
+// a /zdroje/<klíč>.jpg; brána je pustí jen tomu přístupu, který má klíč v seznamu, jinak by šel otevřít obrázek cizí větve.
+const POVOLENE = new Map(Object.entries(OBRAZKY.pristupy).map(([id, ix]) => [id, new Set(ix.map((i) => OBRAZKY.klice[i]))]));
+const OBRAZEK = /^\/(?:_o\/)?(img|zdroje)\/([^\/]+)\.jpg$/;
 // Neplatnou cookie smazat: zrušený klíč je v cookie HttpOnly a tu by odpověď na otázku z přihlašovací stránky nepřepsala.
 const SMAZAT = 'rodokmen=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax';
 
@@ -64,6 +69,19 @@ export default async (request, context) => {
   if (!pristup) return prihlaseni(url, cookie);
   if (url.pathname.startsWith('/api/')) return context.next();   // funkce (poznámky) si přístup ověří samy
   const vlastni = `/_p/${pristup}/`;
+  if (url.pathname.startsWith('/_o/') || OBRAZEK.test(url.pathname)) {
+    const o = OBRAZEK.exec(url.pathname);
+    let klic = null;
+    try { klic = o && decodeURIComponent(o[2]); } catch { /* neplatné kódování = nenalezeno */ }
+    if (klic === null || !POVOLENE.get(pristup)?.has(klic)) return new Response('Nenalezeno', { status: 404, headers: { 'x-robots-tag': ROBOTS } });
+    if (url.pathname.startsWith('/_o/')) {   // přepsaný požadavek této brány projde
+      const res = await context.next();
+      res.headers.set('X-Robots-Tag', ROBOTS);
+      res.headers.set('Cache-Control', 'private, no-cache');
+      return res;
+    }
+    return new URL(`/_o/${o[1]}/${encodeURIComponent(klic)}.jpg`, url);   // přepis (rewrite) na jedinou kopii
+  }
   if (url.pathname.startsWith('/_p/')) {
     // přepsaný požadavek této brány (nebo přímá adresa vlastní verze) projde; cizí verze ne
     if (!url.pathname.startsWith(vlastni)) return new Response('Nenalezeno', { status: 404 });

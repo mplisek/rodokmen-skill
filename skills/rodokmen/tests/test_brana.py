@@ -122,6 +122,23 @@ class Brana(unittest.TestCase):
         self.assertIn("verze vse má", r.stdout + r.stderr)
         (self.p / "web" / "dist" / "_p" / "a" / "index.html").unlink()
         self.assertIn("chybí index.html", self.brana().stdout)
+    def test_chybejici_spolecny_obrazek_je_cervena(self):
+        """Web s přístupy má obrázky jednou v dist/_o/; chybí-li tam obrázek ze seznamu přístupu, stránka by měla rozbitý obrázek."""
+        self.web(pristup="vse")
+        cache = self.p / "pracovni" / ".web_obrazky"
+        for sub in ("img", "zdroje"):
+            (cache / sub).mkdir(parents=True, exist_ok=True)
+            (cache / sub / "hrob.jpg").write_bytes(b"x")
+        (cache / "pristupy").mkdir(parents=True, exist_ok=True)
+        (cache / "pristupy" / "vse.json").write_text('["hrob"]', encoding="utf-8")
+        r = self.brana()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("chybí 2 obrázků", r.stdout)
+        for sub in ("img", "zdroje"):
+            (self.p / "web" / "dist" / "_o" / sub).mkdir(parents=True, exist_ok=True)
+            (self.p / "web" / "dist" / "_o" / sub / "hrob.jpg").write_bytes(b"x")
+        r = self.brana()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

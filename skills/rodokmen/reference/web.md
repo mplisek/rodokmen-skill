@@ -313,6 +313,15 @@ rodokmenu. Ve `web.json`:
   `python3 -I tools/export_web.py --seznam-pristupu`). Brána (Netlify i nginx) podle přihlášení posílá jen tu verzi;
   ostatní větve na serveru pro daný přístup vůbec nejsou a cizí verze nejde otevřít ani přímou adresou. Build trvá
   déle (× počet přístupů). Náhled jednoho přístupu: `npm run nahled -- --pristup <id>`.
+- **Obrázky (výřezy zápisů, dokumenty, fotky) jsou na serveru jednou**, ne v každé verzi webu: `dist/_o/img/` a
+  `dist/_o/zdroje/` (sjednocení obrázků všech přístupů, vyrábí je `build` krokem `export_web.py --obrazky-do`).
+  Stránky na ně odkazují jako dřív (`/img/<klíč>.jpg`, `/zdroje/<klíč>.jpg`); brána je přepíše na `/_o/…` a pustí
+  jen tomu přístupu, který má klíč na svém seznamu (`pracovni/.web_obrazky/pristupy/<id>.json`, zapíše ho export
+  přístupu). Cizí obrázek vrací 404, i když se zná jeho klíč, a `/_o/` zvenku nejde otevřít. Seznam a bránu vyrábí
+  `npm run build` (nebo `npm run data` ze seznamů posledního sestavení) – po změně dat sestav web znovu, jinak by přístup
+  nový obrázek neviděl. Obrázky na webu jsou zmenšené: na stránce nejvýš 1400 px, proklik (`zdroje`) nejvýš 3000 px;
+  originály v `vyrezy/` a `zdroje/` projektu zůstávají. Platí jen pro Netlify a nginx (Docker/CapRover); web bez
+  přístupů má obrázky jako dřív v `dist/img/` a `dist/zdroje/`.
 - Před zveřejněním projdi s uživatelem náhled **každého** přístupu (`soukromi.md`) – co která rodina uvidí.
 - **Osobní odkazy s přístupy:** `pozvanky.py pridej "Teta Jana" --pristup <id>` – teta po otevření odkazu vidí jen
   verzi webu pro ten přístup (stejně, jako by odpověděla jeho odpovědí); odkaz se zapíše k přístupu do `web.json`.

@@ -10,9 +10,13 @@ const sha = (t) => createHash("sha256").update(t).digest("hex");
 const sablona = readFileSync(new URL("../../skills/rodokmen/template/web/netlify/brana.pristupy.sablona.js", import.meta.url), "utf8");
 const VSE = sha("rodokmen:kovar"), MATKA = sha("rodokmen:lipa");
 
-async function nacti(pristupy, klice) {
+// společné obrázky: klíče a pro každý přístup pořadí těch, které smí vidět
+const OBRAZKY = { klice: ["hrob", "krest_jan", "ruzne_cc"], pristupy: { vse: [0, 1, 2], "matcina-rodina": [0, 2] } };
+
+async function nacti(pristupy, klice, obrazky = OBRAZKY) {
   const zdroj = sablona.replace("{{PRISTUPY}}", JSON.stringify(pristupy))
-    .replace("{{KLICE}}", JSON.stringify(Object.fromEntries(Object.entries(klice).map(([k, v]) => [sha(k), v]))));
+    .replace("{{KLICE}}", JSON.stringify(Object.fromEntries(Object.entries(klice).map(([k, v]) => [sha(k), v]))))
+    .replace("{{OBRAZKY}}", JSON.stringify(obrazky));
   assert.ok(!zdroj.includes("{{"), "šablona má nevyplněnou značku");
   return import("data:text/javascript," + encodeURIComponent(zdroj));
 }
@@ -120,3 +124,44 @@ for (const cesta of ["//cizi.web/?k=def", "/\\cizi.web/?k=def", "///cizi.web/?k=
     assert.ok(loc.startsWith("/") && !/^\/[\/\\]/.test(loc), loc);
   });
 }
+
+test("společné obrázky: přístup dostane jen své, přepis na /_o/ (jedna kopie)", async () => {
+  assert.equal(prepis(await pozadavek(BRANA, "/img/hrob.jpg", MATKA)), "/_o/img/hrob.jpg");
+  assert.equal(prepis(await pozadavek(BRANA, "/zdroje/ruzne_cc.jpg", MATKA)), "/_o/zdroje/ruzne_cc.jpg");
+  assert.equal(prepis(await pozadavek(BRANA, "/img/krest_jan.jpg", VSE)), "/_o/img/krest_jan.jpg");
+  assert.equal(prepis(await pozadavek(BRANA, "/img/hrob.jpg", "def")), "/_o/img/hrob.jpg");   // osobní odkaz
+});
+
+test("cizí obrázek přístupu: 404 a nic se nenačte", async () => {
+  for (const cesta of ["/img/krest_jan.jpg", "/zdroje/krest_jan.jpg", "/img/neexistuje.jpg", "/img/%E0%A4%A.jpg", "/img/..%2Fkrest_jan.jpg"]) {
+    const { res, dal } = await pozadavek(BRANA, cesta, MATKA);
+    assert.equal(res.status, 404, cesta);
+    assert.equal(dal, false, cesta);
+  }
+});
+
+test("/_o/ zvenku: cizí obrázek a cokoli jiného než obrázek je 404, vlastní projde", async () => {
+  for (const cesta of ["/_o/img/krest_jan.jpg", "/_o/", "/_o/img/", "/_o/index.html", "/_o/img/hrob.png"]) {
+    const { res, dal } = await pozadavek(BRANA, cesta, MATKA);
+    assert.equal(res.status, 404, cesta);
+    assert.equal(dal, false, cesta);
+  }
+  const vlastni = await pozadavek(BRANA, "/_o/img/hrob.jpg", MATKA);
+  assert.equal(vlastni.dal, true);
+  assert.equal(vlastni.res.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
+test("přístup bez seznamu obrázků nedostane žádný; bez přihlášení 401", async () => {
+  const bez = await nacti({ [VSE]: "vse", [MATKA]: "matcina-rodina" }, {}, { klice: ["hrob"], pristupy: { vse: [0], "matcina-rodina": [] } });
+  assert.equal((await pozadavek(bez, "/img/hrob.jpg", MATKA)).res.status, 404);
+  assert.equal(prepis(await pozadavek(bez, "/img/hrob.jpg", VSE)), "/_o/img/hrob.jpg");
+  await odmitne("/img/hrob.jpg");
+  await odmitne("/_o/img/hrob.jpg");
+});
+
+test("klíč s diakritikou a prototypový název přístupu", async () => {
+  const b = await nacti({ [VSE]: "vse" }, {}, { klice: ["hrob_Šíma"], pristupy: { vse: [0] } });
+  assert.equal(prepis(await pozadavek(b, "/img/hrob_%C5%A0%C3%ADma.jpg", VSE)), "/_o/img/hrob_%C5%A0%C3%ADma.jpg");
+  const c = await nacti({ [VSE]: "__proto__" }, {}, { klice: ["a"], pristupy: {} });
+  assert.equal((await pozadavek(c, "/img/a.jpg", VSE)).res.status, 404);
+});

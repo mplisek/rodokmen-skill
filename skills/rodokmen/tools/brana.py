@@ -115,6 +115,28 @@ def neuplne_verze(weby):
     return chyby
 
 
+def chybejici_obrazky(weby):
+    """Web s přístupy má obrázky jednou v dist/_o/ (podle seznamů pracovni/.web_obrazky/pristupy/<id>.json). Chybí-li tam
+    obrázek, který má přístup vidět, stránka by ukázala rozbitý obrázek (brána ho přepisuje na /_o/…)."""
+    if not any(os.path.basename(os.path.dirname(c)) == "_p" for c in weby):
+        return []
+    cache = os.path.join(ROOT, "pracovni", ".web_obrazky")
+    seznamy = os.path.join(cache, "pristupy")
+    dist_o = os.path.join(ROOT, "web", "dist", "_o")
+    chyby = []
+    for jmeno in sorted(os.listdir(seznamy)) if os.path.isdir(seznamy) else ():
+        if not jmeno.endswith(".json"):
+            continue
+        with open(os.path.join(seznamy, jmeno), encoding="utf-8-sig") as f:
+            klice = json.load(f)
+        chybi = [f"{sub}/{k}.jpg" for k in klice for sub in ("img", "zdroje")
+                 if os.path.exists(os.path.join(cache, sub, k + ".jpg")) and not os.path.exists(os.path.join(dist_o, sub, k + ".jpg"))]
+        if chybi:
+            chyby.append(f"dist/_o: přístupu „{jmeno[:-5]}“ chybí {len(chybi)} obrázků (např. {chybi[0]}) – "
+                         "sestav web znovu (npm run build)")
+    return chyby
+
+
 def poslednich(text, n=12):
     return "\n".join(text.splitlines()[-n:])
 
@@ -138,7 +160,7 @@ def main(argv=None):
         ok, vystup = spust(["kontrola_webu.py", *arg])
         kroky.append({"krok": "web", "cil": os.path.relpath(cesta, ROOT).replace("\\", "/"), "ok": ok,
                       "vystup": "" if ok else poslednich(vystup, 25)})
-    neuplne = neuplne_verze(weby)
+    neuplne = neuplne_verze(weby) + chybejici_obrazky(weby)
     if weby:
         kroky.append({"krok": "úplnost webu", "ok": not neuplne, "vystup": "\n".join(neuplne)})
     selhalo = [k for k in kroky if not k["ok"]]
