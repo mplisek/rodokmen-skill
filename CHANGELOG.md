@@ -10,6 +10,34 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.12.1-fork.1 – 3. 12. 2026
+
+Fork sloučený s originálem 0.12.1 (export do GEDCOM a jednotný tvar faktů s čárkou – podrobně v sekci 0.12.1 níže)
+a opravy z poznámek z bádání. **Kdo má web s přístupy**, po aktualizaci ho sestaví a nasadí znovu i s novou bránou.
+Starší fakta bez čárky vypíše `kontrola.py` s navrženou opravou; vložená čárka může zrušit shodu s úryvkem
+v `citlive_schvaleno`, kontrola ho pak ohlásí znovu.
+Vydání obsahuje i změny verzí 0.11.1-fork.2 a 0.12.0-fork.1 (níže), které na GitHubu samostatně nevyšly.
+
+### Nové
+
+- Web s přístupy má obrázky na serveru jen jednou a brána pustí každému přístupu jen ty jeho; zdroje na webu mají
+  nejvýš 3000 px.
+- Úvod webu: značky `{pocet_rodu}`, `{rody}` a `{koren}` se doplní podle přístupu; kontrola upozorní na ručně psaný
+  počet rodů.
+- `oprava.py` povýší a smaže osobu, `nalez.py --dum`, `cteni.py` s dávkou kontrolního čtení a přehledem sporů.
+- `prohlizec.py`: práce s kartami a stažení klikem (`klik --stahni`).
+
+### Opravy
+
+- Kontrola nehlásí jako citlivé příčiny úmrtí z 19. století jen proto, že poznámka nese datum zápisu (originál #267).
+- Data, výřezy (barevný profil, díly i na výšku), náhled nálezu bez zásahu do dat, `mista.py` (malé osady, nápověda
+  místo založení místa „--help“), `aron_img.py` se zkráceným id svazku.
+- Povolání „pomocník“ v přepisu už není údaj o procesu; SOA Litoměřice má v návodech pauzu 10 s.
+
+### Návody
+
+- Rejstříky, knihy po vsích, starší prameny a mrtvé body; před aktualizací projektu ukončit běžící náhled.
+
 ## 0.12.0-fork.1 – 1. 12. 2026
 
 Fork sloučený s originálem 0.12.0 (web na hostingu s Apache, tempo v prohlížeči, MZA, SOA Třeboň – podrobně v sekci
@@ -263,6 +291,45 @@ Fork na originálu 0.10.1 (sloučeno) a navíc:
   stejných jmen v obci, místo původu („ex <obec>“), pasti kurentu a čtení podivných příjmení, gruntovní knihy a kroniky,
   evangelíci na Moravě, průměrná délka generace 30–35 let; portály: ARON MZA (pozemkové knihy zdarma), globální hledání
   a rejstříky SOA Třeboň, Geneteka, FamilySearch pro Slovensko (filiální obce, „Image Restricted“), matriky.online.
+
+## 0.12.1 – 2. 12. 2026
+
+Opravná verze **exportu do GEDCOM** (MyHeritage, Gramps) a jednotný zápis faktů. Do místa události se dostávalo
+jméno partnera (např. „Týniště Dorota, Česko“), do příčiny úmrtí věk nebo poznámka („58 let“) a osoba bez
+jakéhokoli roku se vyvážela celým jménem, i když mohla žít. Kdo už rodokmen importoval, ať si v cílovém stromu
+zkontroluje **místa sňatků, příčiny úmrtí a nejbližší příbuzné bez roků** – nový export je tam sám neopraví.
+
+**Nové**
+
+- Jednotný tvar faktů `značka datum místo, doplněk` – doplněk vždy za čárkou: u sňatku partner
+  (`× 1919 Ústí nad Orlicí, Josefa Pokorná`), u úmrtí příčina výslovně s „příčina:“ (`† 1850 Holice, příčina: cholera`).
+  Stejný zápis se ukazuje na webu. Ukázkový projekt je v novém tvaru.
+- `kontrola.py` vypíše starší zápisy bez čárky s navrženou opravou a sňatky s místem, které není v `mista.json`;
+  Claude je opraví v datech, u nejasných se zeptá. Příčinu úmrtí z posledních ~100 let hlásí jako citlivou (na web
+  jen se souhlasem).
+- Export nehádá: sňatek, u kterého nejde poznat, kde končí obec, vyváží bez místa (text v poznámce); příčinu úmrtí
+  vyplní jen u „příčina: …“, ostatní doplňky jsou poznámky. Obojí na konci vypíše, aby je Claude v datech opravil.
+
+**Opravy**
+
+- Export GEDCOM:
+  - Jméno partnera se z místa odebere i tehdy, když je ve faktu jen křestní jméno nebo jiný tvar („Dorota“ ~ „Dorothea“,
+    „Novák“ ~ „Nováková“); sňatek se pak i správně přiřadí rodině – dřív zůstal jen poznámkou u osoby.
+  - Osoba bez jakéhokoli roku: rok narození se odhadne podle potomků; výchozí osoba, rodiče a prarodiče bez roků
+    jsou chránění, stejně jako „† ?“ u člověka narozeného nedávno. U nedávno zemřelých se nevyváží ani poznámka
+    v závorce u úmrtí (mohla v ní být příčina).
+  - Data: měsíce slovy (`14. února 1890`), nejisté čtení (`21. (?) 11. 1837`, `1720?`, `1913(?)`), rozmezí `1890–1895`,
+    `před 1785;`; věk za datem (`† 1972, 84 let`) se k datu nepřilepí; neexistující den (`31. 9.`) zůstane jako text
+    a export ho vypíše.
+  - Číslo domu i ve tvaru `č. 23` a `čp. 5/57` jde do adresy; `Praha-Podskalí` je místo „Podskalí, Praha“; víceslovné
+    obce („Horní Branná“, „Nový Hradec Králové“) už nenechávají zbytky názvu v poznámkách.
+- Import stromu (`ged_import.py`) zapisuje do faktů jen obec (okres a stát doplní `mista.json`) a partnera za čárkou;
+  okres a stát ze starších importů export pozná a nedá je do poznámky ani do příčiny úmrtí (částečně #143).
+
+**Návody**
+
+- `data.md` a šablona `osoby.py`: tvar faktů s čárkou a „příčina:“. Před exportem do GEDCOM spustit kontrolu, opravit
+  tvar faktů a projít výpisy exportu (sňatky bez místa, úmrtí bez „příčina:“).
 
 ## 0.12.0 – 30. 11. 2026
 

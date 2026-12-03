@@ -78,7 +78,8 @@ Cíl: znát co nejvíc o 3–4 generacích nazpět, než sáhneš do matrik.
   v `reference/data.md` → Import rodinného stromu. Pole `ged`/`uid` z importu u osob nech (vazba pro sloučení s MyHeritage). Strom rodiny má stav `fam`; cizí stromy z internetu (MyHeritage, Geni, FamilySearch) jsou
   **jen vodítko**, stav `mh`, nikdy `doc`. Před importem cizího stromu `tools/graf.py strom …` (dvojníci, nemožné věky).
 - **Export do GEDCOM** (do MyHeritage, Gramps…; do vlastního stromu na MyHeritage rozdílově `--rozdil`): `tools/ged_export.py`,
-  postup a soukromí v `reference/data.md` → Export do GEDCOM. **Před spuštěním se zeptej, zda exportovat i žijící osoby**
+  postup a soukromí v `reference/data.md` → Export do GEDCOM.
+  Předtím `kontrola.py` a oprav tvar faktů (čárka, obec v `mista.json`). **Před spuštěním se zeptej, zda exportovat i žijící osoby**
   (výchozí ne; ano = `--zijici`, vysvětli, že údaje dostane cílová služba). Nabídni ho, když uživatel zmíní MyHeritage,
   Ancestry, Geni nebo test DNA, jinak jednou větou na konci kola. Nevnucuj ho; sloučení (`--rozdil`) je pokročilé
   (Family Tree Builder, kotvy spojuje uživatel ručně).
