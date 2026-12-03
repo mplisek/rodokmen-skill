@@ -250,6 +250,17 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   snímky, které čteš, po jednom. Přiblížení tlačítkem „+“ je vždy na střed, na okraj stránky proto použij uložený snímek a `vyrez.py`.
 - Po `prohlizec.py start` otevři nejdřív úvodní stránku (přímá adresa snímku skončí `ERR_ABORTED`). První otevření bývá
   prázdné i 45 s a první snímek obrazovky bílý – počkej, než se obrázek načte.
+- **Procházení knihy po vsích:** v prohlížeči snímků je záložka „Náhledy“ (8 snímků na stránku) – nejrychlejší cesta, jak
+  v knize najít začátky oddílů vsí. Rozvržení folií z „Obecného popisu“ dá posun snímek = folio + konstanta; čti ho jako
+  první a konstantu ověř na 2–3 snímcích.
+- **Jmenné rejstříky farností** bývají po typech zápisu (svatba / křest / úmrtí s čísly listů) a uvnitř po písmenech; od
+  konce abecedy zpět se hledá snadno (kurentní R vypadá jako D). U rejstříků po letech bývají řádky šikmé: rok a list
+  ověř proti sousednímu jménu, které už v matrice máš. Starší farní rejstříky bývají rozdělené (jedna kniha po vsích
+  pro první desetiletí, od určitého roku po písmenech) a doplňuje je pozdější abecední opis – projdi **všechny** rejstříky
+  farnosti včetně prvních snímků. U farností se jmenným rejstříkem ženichů a křtěnců s písmenem knihy a stranou začni
+  vždy jím: od jednoho nálezu vede k sňatku rodičů a prarodičům v řádu minut; převod strana → snímek odvoď ze dvou knih.
+- Stažení tlačítkem se dokončí až po pár sekundách; hned následující `prohlizec.py snimek` poslouží jako čekání.
+  Na první klik se stažení občas neprovede bez hlášky (viz výše, `--stahni` to hlásí).
 - Starší snímky bývají z mikrofilmu nebo silně vybledlé – výřez dělej s `--kontrast` (`vyrez.py`, `overit.py`;
   viz `matriky.md`, Čtení písma) a poznamenej to v přepisu.
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `ebad_<matrikaId>`, archiválie `ebad_a_<id>`).
@@ -878,6 +889,15 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
   `pdftotext` a `pdftoppm` jsou z balíku poppler (macOS `brew install poppler`, Linux `poppler-utils`). Chybí-li
   (častěji na Windows), přečti strany přímo z PDF nástrojem pro čtení souborů (Read umí PDF po stranách, nejvýš 20
   najednou) a obrázek strany pro výřez ať uživatel uloží jako snímek obrazovky do `pracovni/`.
+  Soubory z na.gov.cz bývají **zamčené** (šifrování s prázdným uživatelským heslem) a textová vrstva **vynechává š a ž**
+  („Marù“): příjmení z textu čti jako nejisté (?), jisté je až čtení z obrázku strany. Ves bývá v soupisu **jiného kraje**,
+  než napovídá dnešní okres (horské vsi statku Valy leží v soupisu Chrudimska) – hledej podle panství. Nemáš-li nástroj
+  na zamčené PDF, nech uživatele strany uložit jako snímky obrazovky.
+- **Panství → fond velkostatku v ARONu:** `aron_search.py "<obec>" "Velkostatek"` najde i fondy velkostatků (gruntovní
+  a purkrechtní knihy, knihy listin). Malá ves se v popisu často neobjeví (jen sousední obce nebo název statku), proto hledej
+  i sousední obec, sídlo panství a dřívější statek. Panství a jeho dřívější příslušnost spolehlivě dá Sommer (Das Königreich
+  Böhmen, veřejně v Krameriu; text stránky `…/streams/TEXT_OCR` je UTF-16, obrázek `IMG_FULL`) a Archiv český XXII (výtahy
+  z purkrechtních register). Pak `aron_img.py info <svazek>`: „scans 0“ znamená jen badatelnu.
 - **Berní rula 1654** – jen hospodáři s půdou; edice a rejstříky v knihovnách (Kramerius/DNNT).
 - **Gruntovní (pozemkové) knihy** – převody domů z otce na syna; online jen část: SOA Plzeň téměř vše, SOA Praha část,
   **SOA Třeboň** pozemkové knihy velkostatků (jen v prohlížeči: stránka obce → „Pozemkové knihy“; kniha je vidět jen

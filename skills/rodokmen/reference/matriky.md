@@ -150,6 +150,11 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
 5. **Pasti:** sňatek bývá v oddílu vsi nevěsty, ale některé fary řadily podle ženicha (Držkov); starší knihy mají
    narozené, oddané a zemřelé proložené a bez obsahu; čísla stran v samostatném rejstříku nemusí sedět se stránkováním
    knihy. Než napíšeš „nenalezeno“, zmapuj **všechny** oddíly.
+   **Chronologické knihy** (latinské křty 18. století) se sloupcem „Locus“ nebo „Parentes“, u domů „Nrus“: vyřízni jen ten sloupec
+   z obou stran dvojstrany, slep 8 snímků do jednoho obrázku s číslem snímku (ImageMagick: dva výřezy, `+append`, popisek)
+   – desítky snímků se přečtou na pár obrázcích, pak výřezy jen nalezených řádků. Totéž pro hledání podle čísla domu.
+   **Kde začít:** u knih po vsích s rejstříkem ženichů nebo křtěnců na konci udělej mapu posledních ~30 snímků
+   (`mapa_knihy.py`); rozložení knihy tak najdeš za pár desítek náhledů.
 6. **Samostatné knihy vsí:** velké fary vedly pro některé vesnice vlastní knihy (Nové Strašecí × Pecínov). Hledej knihy
    i podle obce bydliště, ne jen podle fary, a u každé zkontroluj Lokality. **„Nenalezeno“ platí jen pro knihu, která ves
    pokrývá** (skutečná chyba: sňatek „nenalezen“ ve dvou farách, přitom byl ve vesnické knize správné fary).
@@ -291,6 +296,11 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
 
 ## Typické pasti (ze skutečného výzkumu)
 
+- **Rodinu projdi přes farní rejstříky:** rejstřík po vsích a rodinách (SOA Praha) dá tři generace za pár minut; rejstřík
+  zemřelých farnosti vede k úmrtím na pár snímků. Ve farnosti Kameničky křty po asi 1830 uvádějí oba páry prarodičů
+  a přípis o vydání křestního listu k sňatku datuje sňatek – takové přípisy čti.
+- **Zápis „nečitelný“:** než hledáš znovu v archivu, přečti už uložený plný snímek po sloupcích se zvětšením – zápisy
+  označené jako nečitelné po čtení z výřezů obrazovky bývají z plného snímku čitelné.
 - Písař spletl jméno dědečka (Josef místo Václava) – rozhodne více zápisů téže rodiny.
 - Dítě zapsané pod jiným křestním jménem, než jakým ho volala rodina (Františka → v rodině Anna).
 - Předek v dospělosti „Jan“ byl pokřtěn jako Václav: starší Václav zemřel a mladší dítě dostalo jeho jméno, v dospělosti

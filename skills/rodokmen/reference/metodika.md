@@ -104,6 +104,8 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
 - **Kurent, velké W × B:** v některých rukou se skoro neliší (příjmení na W čtené jako na B). Příjmení, které „neexistuje“,
   zkus se záměnou a ověř ve starším nebo úhledněji psaném zápisu téže rodiny.
 - **Tabulkové knihy:** rejstřík vede dítě pod prvním jménem (Joannes Josephus pod J), v dospělosti užívá druhé.
+- **Rodné příjmení matky sporné** ve více zápisech: pomůže rejstřík oddaných farnosti, odkud nevěsta pocházela (ves z křtu
+  dítěte), a rejstřík zemřelých farnosti vede k úmrtím na pár snímků.
 - **Rodinná data:** rodinné rodokmeny mívají správně den a špatně měsíc (III × VIII, IV × IX) – rozhodne matrika.
 
 ## Mrtvé body – co zkusit, v tomto pořadí
@@ -112,6 +114,8 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
   → 2. gruntovní knihy panství → 3. sirotčí knihy, svatební smlouvy → 4. tereziánský katastr (1713–57) → 5. soupis
   poddaných 1651, berní rula 1654 (Morava: lánové rejstříky 1669–79). Spojuje **grunt/dům a posloupnost držitelů**.
   U sedláků se zachovanými gruntovními knihami je reálné dno **kolem roku 1650**.
+- **Sňatek přímého předka online není:** rodné příjmení matky a prarodiče dají rejstřík křtů a oddací zápisy sourozenců;
+  křty po asi 1830 uvádějí oba páry prarodičů (viz `matriky.md`).
 - **Kniha se nedochovala:** druhopisy a samostatné rejstříky, gruntovní knihy, soupisy (konskripce), po 1857
   sčítání lidu (`scitani.md`), u mužů vojenské odvodní listiny (Musterlisten). Spojuje číslo domu.
 - **Křest předka není dostupný** (jiný archiv, chybí): čti křty dětí jmenovce ze stejné vsi, třeba bočního příbuzného –
