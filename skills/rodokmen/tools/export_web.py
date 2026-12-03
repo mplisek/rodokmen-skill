@@ -963,6 +963,24 @@ def cloudflare_files(cfg, digest, otevreny, duvod_ne=""):
           + json.dumps(wrangler, ensure_ascii=False, indent=2) + "\n")
 
 
+def dopln_uvod(uvod, ns):
+    """Značky v nadpisu a odstavcích úvodu: {pocet_rodu}, {rody} (názvy) a {koren} (jméno výchozí osoby) podle toho,
+    co přístup vidí – společný úvod pak nelže u přístupu, který má jiné rody."""
+    nazvy = [str(v[0]) for _, v in sorted(ns.get("LINES", {}).items())]
+    znacky = {"{pocet_rodu}": str(len(nazvy)), "{rody}": ", ".join(nazvy), "{koren}": ns["P"][1].get("n", "")}
+
+    def dopln(t):
+        for z, v in znacky.items():
+            t = t.replace(z, v)
+        return t
+    novy = dict(uvod)
+    if novy.get("nadpis"):
+        novy["nadpis"] = dopln(novy["nadpis"])
+    if novy.get("odstavce"):
+        novy["odstavce"] = [dopln(t) for t in novy["odstavce"]]
+    return novy
+
+
 def main():
     ns = ns_spravce = load_people()
     if 1 not in ns["P"]:
@@ -1004,6 +1022,8 @@ def main():
             cfg["uvod"] = uvod
         else:
             cfg.pop("uvod", None)
+    if cfg.get("uvod"):
+        cfg = dict(cfg, uvod=dopln_uvod(cfg["uvod"], ns))
     # Soukromí osob (zadání kap. 4, 7): o žijících jen jméno a rok narození. Plné údaje jen tomu, kdo má právo soukrome
     # (správce ho má), u osoby z vlastní větve přístupu (správce: všichni) a se zapsaným souhlasem (pole souhlas).
     # Ručně: soukrome=True u osoby (i zemřelé – jen jméno a roky) a údaj „(soukromé) …“ – obojí jen pro toho, kdo smí

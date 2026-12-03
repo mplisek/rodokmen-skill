@@ -294,7 +294,10 @@ rodokmenu. Ve `web.json`:
   - **vlastní větev** – výchozí osoby, jejich potomci a partneři (rozsah práva `soukrome`).
   Osoby mimo rozšířenou linii ve verzi webu přístupu vůbec nejsou. Menu ukáže jen stránky, které v přístupu mají data.
 - **Úvod:** společný úvod (`web.json` → `uvod`, jen s právem `texty`) a za ním vlastní text přístupu
-  (`pristupy[].uvod`, odstavce se připojí). Název webu přístupu: `"nazev_webu": "…"`.
+  (`pristupy[].uvod`, odstavce se připojí). Název webu přístupu: `"nazev_webu": "…"`. Do společného úvodu nepiš nic, co
+  se mezi přístupy liší: počet a názvy rodů zapiš značkami `{pocet_rodu}` a `{rody}`, jméno výchozí osoby `{koren}`
+  (1. pád) – export je v nadpisu i odstavcích doplní podle přístupu. Věta, kterou je potřeba skloňovat („předků …“),
+  patří do `pristupy[].uvod`.
 - **Názvy rodů přístupu:** `"rody": {"8": ["Plíškové", "popis z pohledu větve"], …}` – čísla 8–15 od prvního kořene
   přístupu. Chybí-li, web použije příjmení pradědečka / prababičky a export to vypíše jako POZOR.
 - **Obsah podle rodů** (zakladatel rodu = číslo osoby z rodokmenu správce, např. 8): přístup ho vidí, když je

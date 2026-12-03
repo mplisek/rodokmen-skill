@@ -49,6 +49,7 @@ jobs:
           T=skills/rodokmen/tools
           python -X utf8 tests/chronologie/test_chronologie.py
           python -X utf8 -I tests/datumy/test_datumy.py
+          python -X utf8 -I tests/web/test_uvod.py
           python -X utf8 -I tests/rodiny/test_rodiny.py $T/rodiny.py
           python -X utf8 -I tests/rejstrik/test_rejstrik.py
           python -X utf8 -I tests/kontrola/test_cisla.py $T/kontrola.py

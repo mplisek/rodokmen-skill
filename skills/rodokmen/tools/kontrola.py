@@ -209,6 +209,22 @@ def zajimavosti_bez_rodu():
             "pod nadpis „Rod: [Název](/rod/<slug>/)“, nebo u záměrně obecného oddílu komentář <!-- obecná -->"]
 
 
+_CISLOVKY = {"dva": 2, "dvě": 2, "tři": 3, "čtyři": 4, "pět": 5, "šest": 6, "sedm": 7, "osm": 8}
+
+
+def pocet_rodu_v_uvodu(cfg, LINES):
+    """Úvod webu s napsaným počtem rodů („šest rodů“), který nesedí s LINES. S přístupy nesedí skoro vždy někomu."""
+    warn = []
+    for t in (cfg.get("uvod") or {}).get("odstavce") or []:
+        for m in re.finditer(rf"\b(\d{{1,2}}|{'|'.join(_CISLOVKY)})\s+rod(?:y|ů)\b", str(t), re.I):
+            n = _CISLOVKY.get(m.group(1).lower()) or int(m.group(1))
+            if LINES and (n != len(LINES) or cfg.get("pristupy")):
+                warn.append(f"web.json uvod: „{m.group(0)}“, v datech je rodů {len(LINES)}"
+                            + (" a každý přístup jich vidí jinak" if cfg.get("pristupy") else "")
+                            + " – piš {pocet_rodu} nebo {rody}, export je doplní podle přístupu (reference/web.md)")
+    return warn
+
+
 # Křestní jména, u kterých koncovka -a/-e neurčí pohlaví (mužská na -a, ženská bez -a/-e).
 JMENA_MUZ = {"Ilja", "Nikola", "Saša", "Luca", "Kuba", "Honza", "Jura", "Míla", "Jirka", "Sáva", "Toma"}
 JMENA_ZENA = {"Elisabeth", "Agnes", "Ruth", "Gertrud", "Edith", "Judith", "Miriam", "Ingrid", "Dagmar", "Carmen", "Margareth"}
@@ -619,6 +635,7 @@ def main():
             err.append(f"místo {name}: špatný výraz '{e.get('re')}': {ex}")
 
     cfg = jload("web.json", {})
+    warn += pocet_rodu_v_uvodu(cfg, LINES)
     # Chybějící přihlašovací otázku nehlásit pořád – ohlídá ji až nasazení (export_web.py --nasazeni).
     ukazka = ("Rodokmen Novákových", "(ukázka", "vymyšlená rodina", "kovárnu v Holicích čp. 112")
     if any(u in json.dumps(cfg, ensure_ascii=False) for u in ukazka) and "Novák" not in P.get(1, {}).get("n", ""):
