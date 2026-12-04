@@ -97,6 +97,14 @@ def docroot(projekt, htaccess, d):
     os.chmod(d, 0o755)
 
 
+def linuxovy_docker():
+    """Image jsou linuxové: Docker v režimu windowsových kontejnerů (runner GitHubu na Windows) je nespustí."""
+    if not shutil.which("docker"):
+        return False
+    r = subprocess.run(["docker", "info", "--format", "{{.OSType}}"], capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip() == "linux"
+
+
 tmp = tempfile.mkdtemp()
 kontejnery = []
 try:
@@ -139,7 +147,7 @@ try:
               r.stdout + r.stderr + htaccess[-200:])
         open(cesta, "w", encoding="utf-8").write(puvodni)
 
-    if shutil.which("docker") and subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+    if linuxovy_docker():
         d = os.path.join(tmp, "apache")
         os.makedirs(d)
         hosting, bez_rewrite = konfigurace(d)
@@ -187,7 +195,7 @@ try:
         k, t, _ = dotaz(port, "/")
         check("Apache, otevřený web: úvod bez cookie 200", k == 200 and "UVOD-WEBU" in t, (k, t[:200]))
     else:
-        print("[–] Docker není k dispozici, zkouška na Apache přeskočena")
+        print("[–] Linuxový Docker není k dispozici, zkouška na Apache přeskočena")
 finally:
     for cid in kontejnery:
         subprocess.run(["docker", "rm", "-f", cid], capture_output=True)

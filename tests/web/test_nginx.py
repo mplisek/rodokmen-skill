@@ -50,6 +50,14 @@ def nginx_t(conf, image):
         return r.returncode == 0, r.stderr[-400:]
 
 
+def linuxovy_docker():
+    """Image jsou linuxové: Docker v režimu windowsových kontejnerů (runner GitHubu na Windows) je nespustí."""
+    if not shutil.which("docker"):
+        return False
+    r = subprocess.run(["docker", "info", "--format", "{{.OSType}}"], capture_output=True, text=True)
+    return r.returncode == 0 and r.stdout.strip() == "linux"
+
+
 tmp = tempfile.mkdtemp()
 try:
     projekt = os.path.join(tmp, "projekt")
@@ -90,7 +98,7 @@ try:
 
     image = docker_image(projekt)
     check("Dockerfile: nginx:stable-alpine", image == "nginx:stable-alpine", image)
-    if shutil.which("docker") and subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+    if linuxovy_docker():
         for nazev, conf in (("s otázkou", s_otazkou), ("otevřený web", otevreny), ("s přístupy", s_pristupy)):
             ok, err = nginx_t(conf, image)
             if ok is None:   # fork: nestabilní stažení image na CI není chyba konfigurace
@@ -98,7 +106,7 @@ try:
                 continue
             check(f"nginx -t ({image}): {nazev}", ok, err)
     else:
-        print("[–] Docker není k dispozici, nginx -t přeskočeno")
+        print("[–] Linuxový Docker není k dispozici, nginx -t přeskočeno")
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
