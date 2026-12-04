@@ -10,7 +10,7 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
-## 0.12.1-fork.1 – 3. 12. 2026
+## 0.12.1-fork.1 – 4. 12. 2026
 
 Fork sloučený s originálem 0.12.1 (export do GEDCOM a jednotný tvar faktů s čárkou – podrobně v sekci 0.12.1 níže)
 a opravy z poznámek z bádání. **Kdo má web s přístupy**, po aktualizaci ho sestaví a nasadí znovu i s novou bránou.
