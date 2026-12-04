@@ -186,17 +186,19 @@ pro každý web pro všechny procesy na počítači.
 
 Na velké kolo (např. „projdi 5 svazků a najdi všechny Nováky“) můžeš pustit 2–4 pomocníky paralelně, každého na
 jinou větev nebo archiv. Stojí hodně kreditů – před velkým kolem řekni uživateli, co plánuješ a proč, a nech si to
-schválit. Hledání a první čtení knihy **s rejstříkem** dej levnějšímu modelu (Agent s `model: "sonnet"`), čtení knihy
-**bez rejstříku** (hledání naslepo) silnějšímu; ověření a zápis do dat děláš ty.
+schválit; ověření a zápis do dat děláš ty.
 
+- Pomocník jen na velký oddělený úkol, pár snímků přečti sám.
+- **Model vždy napiš** (Agent s `model`), jinak zdědí tvůj: kniha **s rejstříkem** `"sonnet"`, silnější jen na knihu
+  **bez rejstříku** (hledání naslepo).
+- **Úkoly krátké** (načtený snímek se platí v každém dalším kroku): jeden svazek a otázka, do 40 snímků, pak zapsat,
+  kam došel, a skončit.
 - Přesné zadání: svazek, snímky, koho hledat, struktura pramene, výsledek po **pevných polích** (klíč, snímek,
   souřadnice), pasti z `matriky.md` a brzda (při hlášce „zastavený“ skončit). Rejstřík po sloupcích
   (`mapa_knihy.py … --sloupce`). Nové osoby dočasně (`nova1`), čísla určíš ty.
 - Pomocník píše jen do `pracovni/pom_<větev>/`, **do `data/` nikdy**. Zapisuješ ty; výstupy nemaž, dokud nejsou vytěžené.
 - **Záporný výsledek pomocníka („prošel jsem snímky 20–60, není tam“) není hotový výsledek** – chybné „není“ schová
-  předka natrvalo. Přijmi ho jen s dokladem: u každého snímku první a poslední jméno a rozsah dat, čtené ve zvětšení;
-  navazující úseky ať se o snímek překrývají. V deníku rozliš úsek prošlý **s dokladem** a jen **orientačně** –
-  „už prošlé, znovu nehledat“ platí jen pro první.
+  předka natrvalo. Přijmi ho jen s dokladem (`matriky.md` → Doklad záporného výsledku).
 - **Čtení pomocníka je první čtení**, ne doklad: kontrolní čtení stejných pevných polí uděláš ty
   (`tools/overit.py <snímek> x0,y0,x1,y1 pracovni/over` rozdělí zápis na dvě čitelné poloviny); neshoda jde k uživateli.
 - Na špatně čitelné knihy (kurent 1. poloviny 19. století, vybledlé snímky) pomocníky nepouštěj, nebo jim dej přesný

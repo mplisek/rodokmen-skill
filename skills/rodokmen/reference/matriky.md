@@ -335,6 +335,9 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
   nálezu (pomocník může skončit předčasně), u nálezu uvést soubor výřezu, ze kterého četl. Kurent 1. poloviny 19. století
   ve středním rozlišení ARON (úroveň 1) spolehlivě nepřečte – chtěj plné rozlišení a výřez sloupce. Víc než ~5 pomocníků
   současně na ARON ho přetíží (snímek pak trvá minuty) – rozlož je mezi archivy (ARON, Porta fontium, eBadatelna).
+- **Doklad záporného výsledku** od pomocníka: u každého snímku první a poslední jméno a rozsah dat, čtené ve zvětšení;
+  navazující úseky ať se o snímek překrývají. V deníku rozliš úsek prošlý **s dokladem** a jen **orientačně** –
+  „už prošlé, znovu nehledat“ platí jen pro první.
 - Nemanželské dítě matky se stejným jménem: rodinný strom může „dosadit“ za rodiče prarodiče (nemanželská dcera
   svobodné matky vedená jako dcera matčina bratra). Rozhodne zápis o sňatku nebo úmrtí dítěte (uvádí matku) a to, zda je v matrice
   jiné dítě daného jména.
