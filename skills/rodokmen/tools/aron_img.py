@@ -48,6 +48,17 @@ def get(url, binary=False, tries=4):
             time.sleep(2 * (attempt + 1))
 
 
+def presun(tmp, cil):
+    """os.replace; na Windows cíl krátce drží souběžný proces (PermissionError) – zkusit znovu."""
+    for pokus in range(10):
+        try:
+            return os.replace(tmp, cil)
+        except PermissionError:
+            if pokus == 9:
+                raise
+            time.sleep(0.2 * (pokus + 1))
+
+
 def volume(apu_id):
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, apu_id + ".json")
@@ -56,7 +67,7 @@ def volume(apu_id):
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(data)
-        os.replace(tmp, path)  # atomic, safe when several processes fetch the same volume
+        presun(tmp, path)  # atomic, safe when several processes fetch the same volume
     with open(path, encoding="utf-8-sig") as f:
         return json.load(f)
 
@@ -173,7 +184,7 @@ def fetch_sken(url, level_offset=1, out="page.jpg", crop=None):
         r = subprocess.run([M, tmp + "[0]", "-format", "%w %h", "info:"], capture_output=True, text=True)
         W, H = map(int, r.stdout.split())
         if level_offset == 0 and not crop:
-            os.replace(tmp, out)   # plné rozlišení: původní sken beze změny (bez dalšího ukládání JPEG)
+            presun(tmp, out)   # plné rozlišení: původní sken beze změny (bez dalšího ukládání JPEG)
         elif not cache.odvod(tmp, out, crop, 2 ** level_offset):
             return None
     except ValueError:

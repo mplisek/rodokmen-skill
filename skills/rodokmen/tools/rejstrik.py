@@ -727,6 +727,8 @@ def denik(c, rest):
         chtene = set()
         for cast in " ".join(rest).replace(",", " ").split():
             a, _, b = cast.replace("–", "-").partition("-")
+            if not (a.isdigit() and (b or a).isdigit()):
+                sys.exit(f"denik: „{cast}“ není číslo řádku ani rozsah – rejstrik.py denik 443-445 | --posledni 3 [--cele]")
             chtene |= set(range(int(a), int(b or a) + 1))
         rows = [r for r in c.execute("SELECT * FROM denik ORDER BY CAST(radek AS INTEGER), radek")
                 if int(re.match(r"\d+", str(r["radek"])).group()) in chtene]
@@ -924,6 +926,9 @@ def chybi(c):
 
 
 def main(a):
+    if {"-h", "--help"} & set(a):
+        print(__doc__)
+        return
     if not a:
         postav()
         c = otevri()

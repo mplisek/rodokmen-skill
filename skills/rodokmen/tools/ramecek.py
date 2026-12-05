@@ -12,6 +12,7 @@ Použití:
   Zapíše rámeček a vytvoří kontrolní obrázek pracovni/ramecek_<klic>.jpg – VŽDY si ho prohlédněte,
   jestli rámeček opravdu obepíná celý čtený zápis (jméno, data, rodiče, poznámky na okraji).
   ramecek.py <klic> --nahled      jen znovu vytvoří kontrolní obrázek
+  ramecek.py <klic> x0,y0,x1,y1 [...] --obraz SOUBOR     jen kontrolní obrázek nad SOUBOREM, nic nezapíše (nalez.py nahled)
 """
 import json, os, subprocess, sys
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -27,9 +28,9 @@ from obraz import magick   # společný hledač ImageMagicku (tools/obraz.py)
 from soubory import zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
 
 
-def preview(key, boxes):
+def preview(key, boxes, src=None):
     MAGICK = magick()
-    src = os.path.join(ROOT, "vyrezy", key + ".jpg")
+    src = src or os.path.join(ROOT, "vyrezy", key + ".jpg")
     out = os.path.join(ROOT, "pracovni", f"ramecek_{key}.jpg")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     w, h = (int(v) for v in subprocess.run([MAGICK, src + "[0]", "-format", "%w %h", "info:"],
@@ -89,6 +90,11 @@ def main():
         sys.exit(__doc__)
     key = sys.argv[1]
     magick()   # bez ImageMagicku skončit dřív, než se rámeček zapíše
+    if "--obraz" in sys.argv:
+        args = sys.argv[2:]
+        obraz = volba(args, "--obraz")
+        print("zkontrolujte:", preview(key, [ctyri(a, "rámeček") for a in args], obraz))
+        return
     if not os.path.exists(os.path.join(ROOT, "vyrezy", key + ".jpg")):   # rámeček se kreslí do výřezu – nejdřív výřez
         sys.exit(f"Chybí výřez vyrezy/{key}.jpg – nejdřív ho udělej (tools/vyrez.py), pak rámeček. Nic jsem nezapsal.")
     data = json.load(open(PATH, encoding="utf-8-sig")) if os.path.exists(PATH) else {}

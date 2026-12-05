@@ -18,7 +18,8 @@ class Cteni(unittest.TestCase):
         self.p = Path(self._tmp.name)
         (self.p / "tools").mkdir()
         (self.p / "pracovni").mkdir()
-        shutil.copy(TOOLS / "cteni.py", self.p / "tools" / "cteni.py")
+        for n in ("cteni.py", "jmena.py"):
+            shutil.copy(TOOLS / n, self.p / "tools" / n)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -110,6 +111,57 @@ class Cteni(unittest.TestCase):
         self.assertEqual(self.spory(), [])
         r = self.dvojice({"datum_pohrbu": None}, {"datum_pohrbu": "2. 6. 1856"})            # jen v jednom čtení = spor
         self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_latinske_tvary_a_poradi_jmen_nejsou_spor_prijmeni_ano(self):
+        r = self.dvojice({"dite": "Mateg", "otec_jmeno": "Waclaw Vzorny", "matka_jmeno": "Cäcilia",
+                          "kmotri": "Joes Vzorny, Catharina Mala"},
+                         {"dite": "Matěj", "otec_jmeno": "Vzorny Václav", "matka_jmeno": "Cecilie",
+                          "kmotri": "Kateřina Mala; Jan Vzorny"}, druh="N")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        r = self.dvojice({"otec_jmeno": "Jan Gvzorny"}, {"otec_jmeno": "Jan Cvzorny"}, druh="N")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        r = self.dvojice({"zenich_rodice": "Jan a Anna"}, {"zenich_rodice": "Anna a Jan"}, druh="O")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def formulare(self, **navic):
+        for n, vek in ((1, navic.pop("vek1", "80")), (2, "80")):
+            d = {"klic": "lhota_umrti_test_1856", "druh": "Z", "pole": {"vek": vek, **navic.get(f"pole{n}", {})},
+                 **navic.get("spolecne", {})}
+            (self.p / "pracovni" / f"c{n}.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        return self.cteni("porovnej", "pracovni/c1.json", "pracovni/c2.json")
+
+    def test_slovni_popis_v_necitelne_nezastavi_porovnani(self):
+        r = self.formulare(spolecne={"necitelne": ["pricina – rozmazaná"]})
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("beru pricina", r.stdout)
+        r = self.formulare(spolecne={"necitelne": ["spodní řádek"]})
+        self.assertEqual(r.returncode, 1, r.stdout)                       # nevíme, co se nepřečetlo → neověřit celé
+        self.assertIn("nebude ověřený", r.stdout)
+        self.assertNotIn("ověřený. Zapiš", r.stdout)
+
+    def test_mimo_vyrez_s_rozporem_v_prectene_casti_je_spor(self):
+        mimo = {"mimo_vyrez": ["datum_umrti"]}
+        r = self.formulare(spolecne=mimo, pole1={"datum_umrti": "12. 5."}, pole2={"datum_umrti": "13. 5."})
+        self.assertEqual([x["pole"] for x in self.spory()], ["datum_umrti"], r.stdout)
+        (self.p / "pracovni" / "sporna_cteni.json").unlink()
+        r = self.formulare(spolecne=mimo, pole1={"datum_umrti": "12. 5."}, pole2={"datum_umrti": "12. května 1856"})
+        self.assertIn("neověřeno, mimo výřez", r.stdout)
+        self.assertEqual(self.spory(), [])
+
+    def test_cisla_formularu_se_mezi_davkami_neopakuji(self):
+        (self.p / "data").mkdir()
+        (self.p / "vyrezy").mkdir()
+        klice = ["lhota_umrti_a_1856", "lhota_umrti_b_1857"]
+        (self.p / "data" / "zaznamy.json").write_text(json.dumps([{"klic": k, "druh": "Z"} for k in klice]), encoding="utf-8")
+        for k in klice:
+            (self.p / "vyrezy" / f"{k}.jpg").write_bytes(b"jpg")
+        self.assertIn("d01  druh Z", self.cteni("davka", klice[0]).stdout)
+        self.assertIn("d02  druh Z", self.cteni("davka", klice[1]).stdout)
+        for n in (1, 2):                                                   # starý formulář d01 míří pořád na první zápis
+            (self.p / "pracovni" / f"s{n}.json").write_text(json.dumps(
+                {"klic": "d01", "druh": "Z", "pole": {"vek": str(n)}}), encoding="utf-8")
+        self.cteni("porovnej", "pracovni/s1.json", "pracovni/s2.json")
+        self.assertEqual([x["klic"] for x in self.spory()], [klice[0]])
 
     def test_cizi_pole_a_jiny_zapis_se_odmitnou(self):
         self.assertEqual(self.dvojice({"krestni_jmeno": "Jan"}, {"krestni_jmeno": "Jan"}).returncode, 2)

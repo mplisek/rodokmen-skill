@@ -7,13 +7,13 @@ import re, unicodedata
 
 # Křestní jména: latinské a německé tvary z matrik → český tvar (bez diakritiky, malá písmena).
 KRESTNI = {
-    "vaclav": "wenceslaus wenzel wenzl wentzel venceslaus wenceslai", "jan": "joannes johannes johann hans joanne joannis",
-    "katerina": "catharina katharina katharine catherina", "ondrej": "andreas andre andreae", "jiri": "georgius georg georgii",
+    "vaclav": "wenceslaus wenzel wenzl wentzel venceslaus wenceslai", "jan": "joannes johannes johann hans joanne joannis joes joan",
+    "katerina": "catharina katharina katharine catherina katarina", "ondrej": "andreas andre andreae", "jiri": "georgius georg georgii",
     "antonin": "antonius anton antoni", "antonie": "antonia", "frantisek": "franciscus franz francisci",
     "frantiska": "francisca franziska", "josef": "josephus joseph josephi", "josefa": "josepha",
     "rozalie": "rosalia rozalia", "anna": "anne", "marie": "maria", "terezie": "theresia teresia theresa terezia therese",
     "vavrinec": "laurentius lorenz laurenz", "mikulas": "nicolaus nikolaus nicolai", "martin": "martinus",
-    "matej": "matthias mathias matthaeus", "petr": "petrus peter", "pavel": "paulus paul", "tomas": "thomas",
+    "matej": "matthias mathias matthaeus mateg", "petr": "petrus peter", "pavel": "paulus paul", "tomas": "thomas",
     "jakub": "jacobus jakob jacob", "vojtech": "adalbertus adalbert", "augustin": "augustinus", "dorota": "dorothea",
     "magdalena": "magdalene", "veronika": "veronica", "barbora": "barbara", "alzbeta": "elisabetha elisabeth",
     "ludmila": "ludmilla", "justina": "justine", "judita": "judith", "tobias": "tobiae", "karel": "carolus karl carl",
@@ -21,7 +21,7 @@ KRESTNI = {
     "vit": "vitus veit", "zuzana": "susanna susana zuzanna", "kristina": "christina", "jindrich": "henricus heinrich",
     "bartolomej": "bartholomaeus", "filip": "philippus philipp", "rehor": "gregorius gregor", "michal": "michael",
     "lukas": "lucas", "marek": "marcus", "daniel": "danielus", "adam": "adamus", "johana": "johanna",
-    "anezka": "agnes", "marketa": "margaretha margarethe margareta",
+    "anezka": "agnes", "cecilie": "cecilia caecilia cacilia", "marketa": "margaretha margarethe margareta",
 }
 _KR = {}
 for _cz, _vs in KRESTNI.items():

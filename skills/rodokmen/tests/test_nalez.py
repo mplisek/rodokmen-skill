@@ -54,7 +54,7 @@ class Nalez(unittest.TestCase):
         self.assertTrue((self.p / "pracovni" / f"ramecek_{KLIC}.jpg").exists())
         self.assertTrue((self.p / "pracovni" / "nalez" / f"{KLIC}_vyrez.jpg").exists())
         self.assertEqual(self.data(), pred)
-        for cesta in (f"vyrezy/{KLIC}.jpg", f"zdroje/{KLIC}.jpg"):   # po změně klíče nesmí nic osiřet
+        for cesta in (f"vyrezy/{KLIC}.jpg", f"zdroje/{KLIC}.jpg", "pracovni/vyrezy_oblasti.json"):   # po změně klíče nesmí nic osiřet
             self.assertFalse((self.p / cesta).exists(), cesta)
         zvyr = self.p / "data" / "zvyrazneni.json"
         self.assertNotIn(KLIC, zvyr.read_text(encoding="utf-8") if zvyr.exists() else "")
@@ -62,6 +62,7 @@ class Nalez(unittest.TestCase):
     def test_zapis_zapise_zapis_ucastniky_prepis_odkaz_a_denik(self):
         r = self.nalez("zapis")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.p / "pracovni" / "zahlavi" / f"{KLIC}.jpg").exists())   # pro kontrolní čtení (rok)
         z = next(x for x in json.loads((self.p / "data" / "zaznamy.json").read_text(encoding="utf-8")) if x["klic"] == KLIC)
         self.assertEqual((z["svazek"], z["snimek"], z["druh"]), ("ukazka01", 12, "N"))
         self.assertEqual([u["role"] for u in z["ucastnici"]], ["otec", "kmotr"])          # i osoba z RODINA

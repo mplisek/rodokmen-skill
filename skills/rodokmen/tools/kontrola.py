@@ -592,12 +592,16 @@ def main():
         for f in p.get("f", []):   # „× 1919 Ústí nad Orlicí Josefa Pokorná“ → čárka mezi místem a partnerem
             if not (isinstance(f, str) and f.startswith("×")):
                 continue
-            usek = re.sub(r"\(.*?\)", "", f[re.match(r"×[\s\d.,?/–-]*", f).end():]).split(",")[0].split(";")[0]
+            od = re.match(r"×[\s\d.,?/–-]*(?:[IVX]+\.\s*)?", f).end()   # „× II. Jméno“: pořadí sňatku není místo
+            usek = re.sub(r"\(.*?\)", "", f[od:]).split(",")[0].split(";")[0]
             usek = re.sub(r"(?<!\w)(?:čp\.|č\.\s?p\.|č\.)\s*\d+[\w/]*", " ", usek)
             slova = usek.split()
             i = next((j for j, w in enumerate(slova) if kmeny(w) & jmena), None)
             if i:
-                bez_carky.append(f"{k}: „{f}“ → „… {' '.join(slova[:i])}, {' '.join(slova[i:])}“")
+                # návrh = původní text jen s vloženou čárkou (čp. a závorky zůstanou)
+                bez_zavorek = re.sub(r"\(.*?\)", lambda m: " " * len(m.group()), f[od:])
+                pred = od + re.search(rf"(?<!\w){re.escape(slova[i])}(?!\w)", bez_zavorek).start()
+                bez_carky.append(f"{k}: „{f}“ → „{f[:pred].rstrip()}, {f[pred:]}“")
             misto = " ".join(slova[:i] if i is not None else slova)
             # místo sňatku, které export nenajde v mista.json: obec doplnit, nebo je v „místě“ jméno („Řetová Dorota, …“)
             if misto and misto[:1].isupper() and not any(rx.search(misto) for rx in obce):

@@ -55,7 +55,9 @@ z ověřených polí jako `doc`, řádek deníku s `--overeno` (`cteni.py` po sh
   až po rozhodnutí všech sporů. Nerozhodnuté spory vypíše `cteni.py spory`.
 - Porovná je `python3 -I tools/cteni.py porovnej pracovni/cteni_<klíč>_1.json pracovni/cteni_<klíč>_2.json` (formulář:
   `cteni.py vzor N|O|Z`). Shoda pole po běžné normalizaci (mezery, „č.“ = „čp.“, měsíc slovem = číslem, w = v,
-  „80 let“ = „80“) = ověřeno; spory nástroj připíše do `pracovni/sporna_cteni.json`.
+  „80 let“ = „80“, latinské a německé tvary křestních jmen, pořadí slov a kmotrů) = ověřeno; spory nástroj připíše do
+  `pracovni/sporna_cteni.json`. Příjmení a obec se musí shodovat: obec piš v tvaru ze zápisu.
+- V `necitelne` a `mimo_vyrez` jsou jen názvy polí. Pole mimo výřez, jehož přečtené části si odporují (jiný den), je spor.
 - **Neshoda = spor pro uživatele**: výřez, pole a obě čtení vedle sebe (dávka sporů, SKILL.md → Spornou věc). Žádné třetí
   ani čtvrté čtení; nový výřez jen tehdy, když je výřez špatný (useknutý, rozmazaný).
 - Rozhodnutí uživatele je čtení originálu: pole je `doc`, u zápisu `overeno: "uzivatel"`.

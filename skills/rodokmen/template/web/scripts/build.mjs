@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { npx as spustNpx, python } from "./python.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
+// Windows drží čerstvě sestavenou složku (antivirus, náhled): mazání párkrát zopakovat místo pádu na EPERM
+const SMAZAT = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 };
 const args = process.argv.slice(2);
 const nahled = args.includes("--nahled");
 const pristupArg = args.includes("--pristup") ? args[args.indexOf("--pristup") + 1] : null;
@@ -54,7 +56,7 @@ const vicePristupu = Array.isArray(cfg.pristupy) && cfg.pristupy.length > 0;
 if (nahled) {
   if (pristupArg) exportuj("--pristup", pristupArg);
   else exportuj();
-  rmSync(join(web, "dist"), { recursive: true, force: true });
+  rmSync(join(web, "dist"), SMAZAT);
   sestav("dist");
   const kontrola = spawnSync(process.execPath, [join(web, "scripts", "over_css.mjs")], { cwd: web, stdio: "inherit" });
   if (kontrola.status !== 0) process.exit(kontrola.status ?? 1);
@@ -68,8 +70,8 @@ if (nahled) {
   const r = python("export_web.py", ["--seznam-pristupu"], { vystup: true });
   if (r.status !== 0) process.exit(r.status ?? 1);
   const ids = JSON.parse(r.stdout.trim().split("\n").pop());
-  rmSync(join(web, "dist"), { recursive: true, force: true });
-  rmSync(join(web, "netlify", "stranky"), { recursive: true, force: true });
+  rmSync(join(web, "dist"), SMAZAT);
+  rmSync(join(web, "netlify", "stranky"), SMAZAT);
   for (const id of ids) {
     console.log(`\n=== Přístup ${id} ===`);
     exportuj("--pristup", id, "--sdilene-obrazky");   // obrázky nejdou do verze přístupu, jsou jednou v dist/_o/

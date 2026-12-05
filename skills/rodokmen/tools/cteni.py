@@ -18,7 +18,9 @@ Vstup: {"klic": "<klíč zápisu>", "druh": "N", "vyrez": "vyrezy/<klíč>.jpg",
         "mimo_vyrez": ["datum_krtu"]}      mimo_vyrez = pole, které na výřezu není (měsíc v záhlaví): neověřené, ne spor
 
 Normalizace: mezery a interpunkce, malá písmena, w = v, „č.“ = „čp.“; v datu měsíc slovem = číslem (i starý pravopis);
-věk s jednotkou let = bez jednotky. Pole prázdné v obou čteních = „nevede se“ (zápis údaj nemá), ne spor; liší-li se
+věk s jednotkou let = bez jednotky. Ve jménech platí latinské a německé tvary křestních jmen za české (jmena.py),
+na pořadí slov a pořadí kmotrů či svědků nezáleží; příjmení se musí shodovat. Pole mimo výřez, jehož přečtené části si
+odporují (jiný den, chybí jen rok), je spor. Pole prázdné v obou čteních = „nevede se“ (zápis údaj nemá), ne spor; liší-li se
 hodnoty jen „(?)“, je to „shoda, nejisté“ (údaj zůstane s otazníkem, prob). Kratší přepis téhož pole (podmnožina slov) je spor, ne shoda.
 """
 import json
@@ -37,6 +39,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPORY = os.path.join(ROOT, "pracovni", "sporna_cteni.json")
 DAVKA = os.path.join(ROOT, "pracovni", "cteni_davka")
 ZAHLAVI = 0.15   # horní část stránky, kde bývá rok, měsíc a názvy sloupců
+CISLA = os.path.join(ROOT, "pracovni", "cteni_klice.json")   # čísla formulářů všech dávek (čtenáři neukazovat)
+JMENNA = ("dite", "otec_jmeno", "matka_jmeno", "matka_rodne", "matka_otec", "kmotri", "zenich_jmeno", "nevesta_jmeno",
+          "zenich_rodice", "nevesta_rodice", "svedci", "jmeno")
+SEZNAMY = ("kmotri", "svedci")
 
 POLE = {
     "N": ("datum_narozeni", "datum_krtu", "dite", "otec_jmeno", "otec_stav", "otec_dum", "otec_obec", "matka_jmeno", "matka_rodne",
@@ -72,7 +78,31 @@ def _mesic(slovo):
     return slovo
 
 
+def _krestni():
+    """{tvar křestního jména (bez diakritiky, w = v): český tvar} z tools/jmena.py."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+    import jmena
+    return {k.replace("w", "v"): v for k, v in jmena._KR.items()}
+
+
+def norm_jmena(pole, t):
+    """Křestní jména na český tvar a slova osoby seřazená; u kmotrů a svědků i osoby. Rodiče („syn A a B“) se neřadí –
+    prohození by zaměnilo otce a matku."""
+    tvary = _krestni()
+    casti = re.split(r"[,;]|(?<!\w)(?:a|und|et)(?!\w)", str(t)) if pole in SEZNAMY else [str(t)]
+    out = []
+    for cast in casti:
+        slova = [tvary.get(bez_diakritiky(s), s) for s in norm(cast.replace(",", " ")).split()]
+        if not pole.endswith("rodice"):
+            slova.sort()
+        if slova:
+            out.append(" ".join(slova))
+    return " | ".join(sorted(out))
+
+
 def norm_pole(pole, t):
+    if pole in JMENNA:
+        return norm_jmena(pole, t)
     n = re.sub(r"(?<!\w)(?:čp|č p|č|cp|c p)(?=\s+\d)", "č", norm(t))
     if pole.endswith("vek"):
         n = re.sub(r"(?<!\w)(\d+) (?:let|léta|roků|roku|rok|r|jahre?|jahr|ann(?:orum|os|i)?)(?!\w)", r"\1", n)
@@ -90,15 +120,28 @@ def nacti(cesta):
         raise ValueError(f"{cesta}: {e}")
     if not isinstance(d, dict) or d.get("druh") not in POLE:
         raise ValueError(f"{cesta}: chybí „druh“ (N, O nebo Z)")
-    d["klic"] = klice_davky().get(str(d.get("klic", "")), d.get("klic", ""))   # formulář z dávky nese jen číslo
+    cislo = str(d.get("klic", ""))
+    d["klic"] = klice_davky().get(cislo, d.get("klic", ""))   # formulář z dávky nese jen číslo
+    if re.fullmatch(r"d\d+", cislo) and d["klic"] == cislo:
+        raise ValueError(f"{cesta}: číslo {cislo} žádná dávka nezná")
     if str(d.get("vyrez", "")).startswith("pracovni/cteni_davka/"):
         d["vyrez"] = f"vyrezy/{d['klic']}.jpg"
     if not re.fullmatch(r"[a-z0-9_]+", str(d.get("klic", ""))):
         raise ValueError(f"{cesta}: chybí „klic“ zápisu")
     pole = d.get("pole") or {}
-    nec = d.get("necitelne") or []
-    mimo = d.get("mimo_vyrez") or []
-    cizi = sorted((set(pole) | set(nec) | set(mimo)) - set(POLE[d["druh"]]))
+    d["varovani"] = []
+    for seznam in ("necitelne", "mimo_vyrez"):   # slovní popis místo názvu pole: vzít názvy, které v něm jsou
+        jen = []
+        for polozka in d.get(seznam) or []:
+            nalezene = [p for p in POLE[d["druh"]] if re.search(rf"(?<![a-z_]){p}(?![a-z_])", str(polozka))]
+            if str(polozka) not in nalezene:
+                d["varovani"].append(f"{os.path.basename(cesta)}: {seznam} „{polozka}“ není název pole – "
+                                     + (f"beru {', '.join(nalezene)}" if nalezene else "vynechávám, zápis nebude ověřený"))
+            if not nalezene:
+                d["neurcite"] = True
+            jen += nalezene
+        d[seznam] = jen
+    cizi = sorted(set(pole) - set(POLE[d["druh"]]))
     if cizi:
         raise ValueError(f"{cesta}: pole {', '.join(cizi)} nejsou pevná pole druhu {d['druh']} ({', '.join(POLE[d['druh']])})")
     return d
@@ -127,6 +170,10 @@ def porovnej(a, b):
         prazdne = lambda v: v is None or not str(v).strip() or str(v).strip() in ("-", "–", "—")
         if p in mimo:
             vysl = MIMO
+            if not prazdne(va) and not prazdne(vb):   # přečtené části si nesmějí odporovat
+                ta, tb = (set(norm_pole(p, bez_jistoty(v)).split()) for v in (va, vb))
+                if not (ta <= tb or tb <= ta):
+                    vysl = "neshoda"
         elif p in na or p in nb:
             vysl = "nečitelné"
         elif prazdne(va) and prazdne(vb):
@@ -196,12 +243,15 @@ def vypis_spory():
 
 
 def klice_davky():
-    """{číslo formuláře z dávky: klíč zápisu}."""
-    try:
-        with open(os.path.join(DAVKA, "klice.json"), encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
+    """{číslo formuláře: klíč zápisu} všech dávek; čísla se neopakují (starší formulář nesmí ukázat na jiný zápis)."""
+    out = {}
+    for cesta in (os.path.join(DAVKA, "klice.json"), CISLA):   # klice.json: dávka ze starší verze nástroje
+        try:
+            with open(cesta, encoding="utf-8") as f:
+                out.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+    return out
 
 
 def _data(nazev, vychozi):
@@ -223,7 +273,11 @@ def klice_od(commit):
 
 
 def zahlavi(klic, cil):
-    """Horní pruh snímku stránky (rok, měsíc, názvy sloupců), když výřez nezačíná nahoře a snímek je uložený."""
+    """Horní pruh snímku stránky (rok, měsíc, názvy sloupců): uložený od nalez.py, jinak z uloženého celého snímku."""
+    hotove = os.path.join(ROOT, "pracovni", "zahlavi", klic + ".jpg")
+    if os.path.exists(hotove):
+        shutil.copyfile(hotove, cil)
+        return True
     zdroj = os.path.join(ROOT, "zdroje", klic + ".jpg")
     try:
         with open(os.path.join(ROOT, "pracovni", "vyrezy_oblasti.json"), encoding="utf-8") as f:
@@ -256,6 +310,8 @@ def davka(klice):
     if chybi:
         raise ValueError(f"zápisy {', '.join(chybi)} v data/zaznamy.json nejsou")
     boxy = _data("zvyrazneni.json", {})
+    vsechna = klice_davky()
+    posledni = max((int(c[1:]) for c in vsechna if re.fullmatch(r"d\d+", c)), default=0)
     shutil.rmtree(DAVKA, ignore_errors=True)
     os.makedirs(DAVKA, exist_ok=True)
     mapa, out = {}, []
@@ -266,17 +322,18 @@ def davka(klice):
             out.append(f"přeskočen 1 zápis druhu {z.get('druh')}: " + ("bez pevných polí – rovnou k uživateli"
                        if z.get("druh") not in POLE else "chybí výřez"))
             continue
-        c = f"d{len(mapa) + 1:02d}"
+        c = f"d{posledni + len(mapa) + 1:02d}"
         mapa[c] = k
         shutil.copyfile(vyrez, os.path.join(DAVKA, c + ".jpg"))
         hlava = zahlavi(k, os.path.join(DAVKA, c + "_zahlavi.jpg"))
         uloz_json(os.path.join(DAVKA, f"cteni_{c}_2.json"),
                   {"klic": c, "druh": z["druh"], "vyrez": f"pracovni/cteni_davka/{c}.jpg",
-                   "pole": {p: "" for p in POLE[z["druh"]]}, "necitelne": [], "mimo_vyrez": []})
+                   "pole": {p: "" for p in POLE[z["druh"]]}, "necitelne": [], "mimo_vyrez": [],
+                   "napoveda": "necitelne a mimo_vyrez: jen názvy polí z „pole“, bez popisu; obec v tvaru ze zápisu"})
         out.append(f"{c}  druh {z['druh']}  svazek {z.get('svazek') or '–'}  snímek {z.get('snimek') or '–'}  "
                    f"rámeček {(boxy.get(k) or {}).get('boxes') or '–'}  záhlaví {'ano' if hlava else 'ne'}")
-    uloz_json(os.path.join(DAVKA, "klice.json"), mapa)
-    out.append(f"{len(mapa)} zápisů v pracovni/cteni_davka/ (klice.json čtenáři neukazuj). Čtenář vyplní cteni_dNN_2.json; "
+    uloz_json(CISLA, {**vsechna, **mapa})
+    out.append(f"{len(mapa)} zápisů v pracovni/cteni_davka/ (pracovni/cteni_klice.json čtenáři neukazuj). Čtenář vyplní cteni_dNN_2.json; "
                "první čtení ulož jako cteni_dNN_1.json se stejným klíčem dNN.")
     return "\n".join(out)
 
@@ -315,9 +372,12 @@ def main(argv=None):
     except ValueError as e:
         print(f"CHYBA: {e}")
         return 2
+    for v in x["varovani"] + y["varovani"]:
+        print(f"VAROVÁNÍ: {v}")
+    neurcite = x.get("neurcite") or y.get("neurcite")
     for p, vysl, va, vb in radky:
         print(f"  {p}: {vysl}" + ("" if vysl in SHODA else f" | první: {va} | kontrolní: {vb}"))
-    if all(v in SHODA for _, v, _, _ in radky) and radky:
+    if all(v in SHODA for _, v, _, _ in radky) and radky and not neurcite:
         print(f"{x['klic']}: všechna pole se shodují – zápis je ověřený. Zapiš výsledek:\n"
               f"  1. oprava.py: {{\"soubor\": \"zaznamy\", \"klic\": \"{x['klic']}\", \"pole\": {{\"overeno\": \"kontrolni-cteni\"}}}}"
               " a fakta osob z ověřených polí jako doc (fakta_nahrad)\n"

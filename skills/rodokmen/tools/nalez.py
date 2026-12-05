@@ -54,7 +54,9 @@ for _s in (sys.stdout, sys.stderr):
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)   # -I nepřidává složku skriptu
+import cteni  # noqa: E402
 import denik  # noqa: E402
+from obraz import magick  # noqa: E402
 import ucastnici  # noqa: E402
 import zaznamy_store as store  # noqa: E402
 
@@ -68,10 +70,11 @@ class Odmitnuto(Exception):
     pass
 
 
-def nastroj(*args, vystup=False):
+def nastroj(*args, vystup=False, prostredi=None):
     """Spustí jiný nástroj z tools/ stejným Pythonem; při chybě vyhodí Odmitnuto s jeho hláškou."""
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, args[0]), *map(str, args[1:])],
-                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                       env={**os.environ, **(prostredi or {})})
     if r.returncode != 0:
         raise Odmitnuto(f"{args[0]} skončil chybou:\n{(r.stderr or r.stdout).strip()}")
     if not vystup and r.stdout.strip():
@@ -206,7 +209,7 @@ def over(v, prepsat, zapis, dum=None):
     return radek_deniku(v["denik"], zaznamy)
 
 
-def obrazky(v):
+def obrazky(v, zapis):
     klic = v["klic"]
     os.makedirs(PRAC, exist_ok=True)
     if "apu" in v:
@@ -221,11 +224,20 @@ def obrazky(v):
         args.append(",".join(str(x) for x in v["vyrez"]))
     if v.get("kontrast"):
         args.append("--kontrast")
-    nastroj(*args)
+    ramecky = [",".join(str(x) for x in r) for r in v["ramecek"]]
+    if zapis:
+        nastroj(*args)
+        uloz_zahlavi(obraz, klic)
+        args = ["ramecek.py", klic, *ramecky]
+        if v.get("ramecek_pozn"):
+            args += ["--pozn", v["ramecek_pozn"]]
+    else:   # náhled jen do pracovni/nalez/ – souběžný zápis druhého pomocníka nesmí nic přepsat ani „vrátit“
+        nastroj(*args, "--out", PRAC, prostredi={"RODOKMEN_VYREZ_LIMIT": "1000000"})
+        nahled = os.path.join(PRAC, klic + "_vyrez.jpg")
+        os.replace(os.path.join(PRAC, klic + ".jpg"), nahled)
+        subprocess.run([magick(), nahled, "-resize", "1800x1800>", "-quality", "85", nahled], check=True)
+        args = ["ramecek.py", klic, *ramecky, "--obraz", nahled]
     print("3/3 rámeček …")
-    args = ["ramecek.py", klic, *(",".join(str(x) for x in r) for r in v["ramecek"])]
-    if v.get("ramecek_pozn"):
-        args += ["--pozn", v["ramecek_pozn"]]
     nastroj(*args, vystup=True)
     return os.path.join(ROOT, "pracovni", f"ramecek_{klic}.jpg")
 
@@ -272,10 +284,12 @@ def zaloha():
     return out
 
 
-def soubory_nahledu(klic):
-    """Co vyrez.py a ramecek.py při náhledu přepíšou a po něm se vrátí."""
-    return [os.path.join(ROOT, *c) for c in (("data", "zvyrazneni.json"), ("zdroje", klic + ".jpg"), ("vyrezy", klic + ".jpg"),
-                                             ("pracovni", "vyrezy_oblasti.json"))]
+def uloz_zahlavi(obraz, klic):
+    """Horní pruh stránky (rok, měsíc, názvy sloupců) pro kontrolní čtení – cteni.py davka ho přiloží k výřezu."""
+    cil = os.path.join(ROOT, "pracovni", "zahlavi", klic + ".jpg")
+    os.makedirs(os.path.dirname(cil), exist_ok=True)
+    subprocess.run([magick(), obraz, "-crop", f"100%x{round(cteni.ZAHLAVI * 100)}%+0+0", "+repage",
+                    "-resize", "2000x2000>", cil], capture_output=True)   # bez záhlaví se dá číst taky
 
 
 def obnov(stav):
@@ -310,17 +324,11 @@ def main(argv=None):
     except Odmitnuto as e:
         print(f"ODMÍTNUTO, nic se nestáhlo ani nezapsalo: {e}")
         return 1
-    stav = zaloha()
-    if not zapis:
-        for p in soubory_nahledu(v["klic"]):
-            stav[p] = open(p, "rb").read() if os.path.exists(p) else None
+    stav = zaloha() if zapis else {}   # náhled data nemění, není co vracet
     try:
-        kontrolni = obrazky(v)
+        kontrolni = obrazky(v, zapis)
         if zapis:
             data(v, radek, prepsat)
-        else:
-            shutil.copyfile(os.path.join(ROOT, "vyrezy", v["klic"] + ".jpg"), os.path.join(PRAC, v["klic"] + "_vyrez.jpg"))
-            obnov(stav)
     except Odmitnuto as e:
         obnov(stav)
         print(f"ZAPSÁNO NIC (data vrácena): {e}")
