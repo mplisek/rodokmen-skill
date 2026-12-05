@@ -76,6 +76,8 @@ def cele_apu(apu):
     """Celé apu_id i ze zkratky (prvních 8 znaků – klíč v data/svazky.json): z odkazu svazku, nebo z mezipaměti popisů.
     Bez sítě; neznámá zkratka skončí s radou (ARON by na ni odpověděl jen HTTP 404)."""
     if not re.fullmatch(r"[0-9a-f]{8}", apu):
+        if re.fullmatch(r"[0-9a-f-]{1,35}", apu):   # useknuté id: ARON by řekl jen „svazek není“
+            sys.exit(f"Id „{apu}“ není celé apu_id (36 znaků) ani zkratka z prvních 8 znaků – zkopíruj celé id z aron_search.py.")
         return apu
     nalez = set()
     try:

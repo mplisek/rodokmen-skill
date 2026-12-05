@@ -30,6 +30,8 @@ Vstup (napiš ho nástrojem Write do pracovni/; jména a čísla jsou smyšlená
   "zaznam":   {"druh": "N|O|Z|S", "datum": "17. 3. 1812", "nazev": "Křest Josefa (1812)", "shrnuti": "…",
                "ucastnici": [{"osoba": "8", "role": "křtěnec"}, {"osoba": "marie-vzorna", "role": "kmotr"}]},
   "prepis":   {"orig": "…", "cs": "…"},
+  "cteni":    {"pole": {"datum_krtu": "…", "dite": "…"}},   nepovinné (druh N, O, Z): tvoje první čtení po pevných polích
+                                                           (cteni.py vzor) – kontrolní čtení se pak porovná jedním příkazem
   "osoby":    [8],                                         nepovinné: odkaz `r` u osob v P (číslo) nebo SIDE (část jména)
   "denik":    {"datum": "2026-11-18", "zdroj_typ": "archiv", "zdroj": "ARON, N Lhota 1800–1825", "rozsah": "sn. 38–45",
                "hledano": "křest Josefa Vzorného", "vysledek": "nalezeno", "nalez": "…", "citace": "…", "osoby": ["8"],
@@ -199,6 +201,13 @@ def over(v, prepsat, zapis, dum=None):
     elif not osoby and not any(isinstance(u, dict) and u.get("osoba") is not None for u in z.get("ucastnici") or []):
         raise Odmitnuto("Zápis nepatří žádné osobě: doplň „zaznam.ucastnici“ (osoba a role) nebo „osoby“. "
                         "Zápis, který nikdo necituje, kontrola hlásí. Zápis jen k domu: --dum <klíč stavby>.")
+    if v.get("cteni") is not None:
+        c, druh = v["cteni"], z.get("druh")
+        if druh not in cteni.POLE or not isinstance(c, dict) or not isinstance(c.get("pole"), dict):
+            raise Odmitnuto("cteni: objekt {\"pole\": {…}} a jen u druhu N, O, Z (cteni.py vzor N)")
+        cizi = sorted(set(c["pole"]) - set(cteni.POLE[druh]))
+        if cizi:
+            raise Odmitnuto(f"cteni.pole: {', '.join(cizi)} nejsou pevná pole druhu {druh} ({', '.join(cteni.POLE[druh])})")
     for o in osoby:
         over_osobu_pro_odkaz(o, ns)
     if v.get("denik") is None:
@@ -227,7 +236,6 @@ def obrazky(v, zapis):
     ramecky = [",".join(str(x) for x in r) for r in v["ramecek"]]
     if zapis:
         nastroj(*args)
-        uloz_zahlavi(obraz, klic)
         args = ["ramecek.py", klic, *ramecky]
         if v.get("ramecek_pozn"):
             args += ["--pozn", v["ramecek_pozn"]]
@@ -270,6 +278,10 @@ def data(v, radek, prepsat):
     for o in v.get("osoby") or []:
         print("odkaz u osoby …")
         nastroj("zapis.py", "odkaz", o, klic)
+    if v.get("cteni"):
+        cesta = os.path.join(cteni.PRVNI, klic + ".json")
+        os.makedirs(cteni.PRVNI, exist_ok=True)
+        cteni.uloz_json(cesta, {"klic": klic, "druh": z["druh"], **v["cteni"]})
     if radek:
         with store.Zamek(denik.LOG):
             store.pridej_radek(denik.LOG, radek)
@@ -282,14 +294,6 @@ def zaloha():
         p = os.path.join(ROOT, "data", n)
         out[p] = open(p, "rb").read() if os.path.exists(p) else None
     return out
-
-
-def uloz_zahlavi(obraz, klic):
-    """Horní pruh stránky (rok, měsíc, názvy sloupců) pro kontrolní čtení – cteni.py davka ho přiloží k výřezu."""
-    cil = os.path.join(ROOT, "pracovni", "zahlavi", klic + ".jpg")
-    os.makedirs(os.path.dirname(cil), exist_ok=True)
-    subprocess.run([magick(), obraz, "-crop", f"100%x{round(cteni.ZAHLAVI * 100)}%+0+0", "+repage",
-                    "-resize", "2000x2000>", cil], capture_output=True)   # bez záhlaví se dá číst taky
 
 
 def obnov(stav):

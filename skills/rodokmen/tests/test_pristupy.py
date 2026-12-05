@@ -286,6 +286,38 @@ class SoukromiMimoOsoby(unittest.TestCase):
 
 
 
+class ZastaraleAdresy(unittest.TestCase):
+    """Odkaz s adresou bez roku (adresa se změnila doplněním roku): u viditelné osoby jen nefunkční odkaz s návrhem,
+    u osoby mimo přístup dál chyba – text by prozradil jméno."""
+
+    def test_viditelna_osoba_varovani_skryta_chyba(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "ukazka"
+            self.assertEqual(novy_projekt(p, "--ukazka").returncode, 0)
+            cfg_path = p / "data" / "web.json"
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            cfg["prihlaseni"]["odpoved"] = "spravce"
+            cfg["pristupy"] = [{"nazev": "Otec", "odpoved": "a", "koren": [2], "prava": {"texty": True}},
+                               {"nazev": "Matka", "odpoved": "b", "koren": [3]}]
+            cfg_path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+            spust(p, "export_web.py")
+            site = p / "web" / "src" / "data" / "site.json"
+            lide = json.loads(site.read_text(encoding="utf-8"))["people"]
+            adresa = {x["k"]: s for s, x in lide.items() if isinstance(x.get("k"), int)}
+            oz = p / "data" / "otazky_pro_rodinu.md"
+            puvodni = oz.read_text(encoding="utf-8")
+            for k, kod, hlaska in ((4, 0, "POZOR: nefunkční odkaz"), (6, 1, "CHYBA: přístup otec")):
+                stara = re.sub(r"-\d{4}$", "", adresa[k])
+                self.assertNotEqual(stara, adresa[k])
+                oz.write_text(puvodni.replace("## Dokumenty doma\n",
+                                              f"## Dokumenty doma\n- Viz [x](/osoba/{stara}/).\n", 1), encoding="utf-8")
+                r = spust(p, "export_web.py", "--pristup", "otec", check=False)
+                self.assertEqual(r.returncode, kod, r.stdout + r.stderr)
+                self.assertIn(f"{hlaska}", r.stdout)
+                self.assertIn("adresa neexistuje, správně asi", r.stdout)
+                self.assertIn(f"/osoba/{adresa[k]}/", r.stdout)
+
+
 class RodyRecenze(unittest.TestCase):
     """Fáze 3 (recenze): pokračování odrážky cizího rodu, odkaz v úvodu jiného přístupu, překlep v odkazu."""
 

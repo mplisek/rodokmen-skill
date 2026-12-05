@@ -576,6 +576,16 @@ def main():
         if bez:
             info.append(f"{len(bez)} osob bez vazby na původní strom (ged) – nově zjištěné, při sloučení s MyHeritage "
                         f"budou nové osoby: {', '.join(map(str, bez[:20]))}{' …' if len(bez) > 20 else ''}")
+    try:
+        from jmena import KRESTNI, bez_diakritiky   # noqa: PLC0415
+    except ImportError:   # test nebo ruční kopie jen s kontrola.py: bez seznamu jmen
+        KRESTNI, bez_diakritiky = {}, str
+
+    znama = {bez_diakritiky(t) for cz, tvary in KRESTNI.items() for t in (cz, *tvary.split())}
+
+    def krestni(slovo):
+        return bez_diakritiky(slovo.strip(".(?)")) in znama
+
     bez_carky, mimo_mista = [], []
     for k, p in P.items():   # sňatek „× Jméno“ má jmenovat partnera na sousedním čísle (k ^ 1, SAME vzít v úvahu)
         satky = [kmeny(bez_obce(f)) for f in p.get("f", []) if isinstance(f, str) and f.startswith("×")]
@@ -596,6 +606,8 @@ def main():
             usek = re.sub(r"\(.*?\)", "", f[od:]).split(",")[0].split(";")[0]
             usek = re.sub(r"(?<!\w)(?:čp\.|č\.\s?p\.|č\.)\s*\d+[\w/]*", " ", usek)
             slova = usek.split()
+            if slova and krestni(slova[0]):   # „× datum Jméno Příjmení“, „× datum, Jméno …“: místo fakt neuvádí
+                continue
             i = next((j for j, w in enumerate(slova) if kmeny(w) & jmena), None)
             if i:
                 # návrh = původní text jen s vloženou čárkou (čp. a závorky zůstanou)
@@ -608,8 +620,9 @@ def main():
                 mimo_mista.append(f"{k}: „{f}“ (místo „{misto}“)")
     if bez_carky:
         warn.append(f"{len(bez_carky)} sňatků bez čárky mezi místem a partnerem (do exportu GEDCOM by se jméno mohlo "
-                    "dostat do místa) – oprav v data/osoby.py na „× datum místo, partner“: " + "; ".join(bez_carky[:5])
-                    + (" …" if len(bez_carky) > 5 else ""))
+                    "dostat do místa) – oprav v data/osoby.py na „× datum místo, partner“: "
+                    + "; ".join(bez_carky if "--carky" in sys.argv else bez_carky[:5])
+                    + (" … (všechny: kontrola.py --carky)" if len(bez_carky) > 5 and "--carky" not in sys.argv else ""))
     if mimo_mista:
         warn.append(f"{len(mimo_mista)} sňatků s místem, které není v mista.json – export GEDCOM ho nepozná "
                     "(bez čárky místo vynechá, s čárkou vezme text, jak je). Je-li to obec, přidej ji "

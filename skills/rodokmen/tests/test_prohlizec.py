@@ -70,6 +70,12 @@ class CistaPravidla(unittest.TestCase):
         self.assertTrue(prohlizec.zakazany_portal("www.mza.cz"))
         self.assertIsNone(prohlizec.zakazany_portal("aron.vychodoceskearchivy.cz"))
 
+    def test_familysearch_jen_v_prohlizeci_a_stopka_plati_pro_subdomeny(self):
+        self.assertEqual(prohlizec.zakazany_portal("www.familysearch.org"), "familysearch.org")
+        self.assertIsNone(prohlizec.zakazany_portal("familysearch.org.example.com"))
+        self.assertEqual(prohlizec.slusne._skupina("www.familysearch.org")[0], "familysearch.org")
+        self.assertEqual(prohlizec.pauza(100, 102, "www.familysearch.org"), 8.0)
+
     def test_pauza(self):
         self.assertEqual(prohlizec.pauza(0, 100), 0.0)
         self.assertEqual(prohlizec.pauza(100, 102), 8.0)

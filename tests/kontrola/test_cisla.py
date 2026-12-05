@@ -241,9 +241,9 @@ for cislo in ("zápis č. 23", "str. č. 23", "snímek č. 23", "fol. No 23"):
 # Čárka mezi místem a partnerem („× datum místo, partner“), jinak se jméno v exportu GEDCOM dostane do místa
 CARKA = "bez čárky mezi místem a partnerem"
 out = kontrola(ZAKLAD)
-ma("sňatek bez čárky – upozornění s návrhem", out, "„× 1950 Holice Marie Králová“ → „… Holice, Marie Králová“", True)
+ma("sňatek bez čárky – upozornění s návrhem", out, "„× 1950 Holice Marie Králová“ → „× 1950 Holice, Marie Králová“", True)
 P = {1: osoba("Petr Novák"), 2: osoba("Jan Novák", "× 1734 Týniště Dorota"), 3: osoba("Dorota Nováková")}
-ma("jen křestní jméno partnerky – upozornění", kontrola(P), "„… Týniště, Dorota“", True)
+ma("jen křestní jméno partnerky – upozornění", kontrola(P), "→ „× 1734 Týniště, Dorota“", True)
 P = {1: osoba("Petr Novák"), 2: osoba("Jan Novák", "× 1950 Ústí nad Orlicí, Marie Králová (2. sňatek)"),
      3: osoba("Marie Králová", "× 1950 Jan Novák", "× 1950, Jan Novák")}
 ma("s čárkou nebo bez místa – bez upozornění", kontrola(P), CARKA, False)

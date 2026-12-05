@@ -178,5 +178,12 @@ ok("kontrola: hlásí osobu 1 bez obce", "1 Jan Novák" in radek and "2 Josef" n
 ok("kontrola: ukáže slova Přesece, Nové Vsi, Klikova, Ostrovce",
    all(s in radek for s in ("Přesece", "Nové Vsi", "Klikova", "Ostrovce")), radek)
 
+# nenalezené nové místo se neukládá; smaz odebere
+HOLICE = {"Holice": {"re": "Holic", "lat": 50.06, "lon": 15.98}}
+vystup, cache, _ = spust_mista(dict(HOLICE), ["pridej", "Neexistov"], {})
+ok("nenalezené nové místo se neuloží", "Neexistov" not in cache and "neuložil" in vystup, (cache, vystup))
+vystup, cache, _ = spust_mista(dict(HOLICE), ["smaz", "Holice"], {})
+ok("smaz odebere místo", cache == {} and "smazáno" in vystup, (cache, vystup))
+
 print(f"\n{sum(vysledky)} z {len(vysledky)} v pořádku")
 sys.exit(0 if all(vysledky) else 1)

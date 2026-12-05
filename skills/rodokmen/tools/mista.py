@@ -10,6 +10,7 @@ Použití:
       nástroj najde jako sídlo toho jména nejblíž sousední obci
   mista.py pridej "Název" --souradnice 49.6512,15.2031
       malá osada, kterou OpenStreetMap nenajde: souřadnice zadáš sám (zjistíš je na mapy.cz nebo openstreetmap.org)
+  mista.py smaz "Název"      odebere místo (nenalezené nové místo se samo neukládá)
   mista.py
       dohledá souřadnice u míst, která je ještě nemají (OpenStreetMap Nominatim, 1 dotaz za sekundu),
       a vypíše seznam. Když bod nesedí, opravte lat/lon v data/mista.json ručně.
@@ -157,11 +158,13 @@ def main():
         sys.exit(f"Neznámá volba {nezname[0]} – nic jsem nezměnil (mista.py --help).")
     if souradnice and argv[1:2] != ["pridej"]:
         sys.exit('--souradnice jen s „pridej“: mista.py pridej "Název" --souradnice 49.6512,15.2031')
+    pridavane = None   # nové místo z tohoto spuštění
     if len(sys.argv) > 2 and sys.argv[1] == "pridej":
         name = sys.argv[2]
         stem = re.escape(name.split()[0][:5]) if len(name.split()) == 1 else re.escape(name)
         stare = cache.get(name, {})
         dotaz = sys.argv[4] if len(sys.argv) > 4 else stare.get("dotaz", f"{name}, Česko")
+        pridavane = None if stare or souradnice else name
         cache[name] = dict(stare, re=sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else stare.get("re", stem),
                            dotaz=dotaz)
         if "lat" in stare and dotaz != stare.get("dotaz", f"{name}, Česko"):   # jiný dotaz = oprava místa → hledat znovu
@@ -170,6 +173,14 @@ def main():
             print(f"přepočítávám: {name} (nový dotaz „{dotaz}“)")
         if souradnice:
             cache[name].update(lat=souradnice[0], lon=souradnice[1], osm="souřadnice zadané ručně")
+    if sys.argv[1:2] == ["smaz"]:
+        if len(sys.argv) != 3 or sys.argv[2] not in cache:
+            sys.exit('mista.py smaz "Název" – název přesně jako ve výpisu; nic jsem nezměnil.')
+        del cache[sys.argv[2]]
+        zapis_json(OUT, cache)
+        print(f"smazáno: {sys.argv[2]}")
+        return
+
     pozor, nove = [], []   # varování se vypíšou až pod seznamem, aby se v něm neztratila
     def uloz():
         zapis_json(OUT, cache)
@@ -203,6 +214,9 @@ def main():
         n = nejblizsi(name, cache)
         if n and n[0] > VZDALENE_KM:
             pozor.append(f"POZOR: {name} je {n[0]:.0f} km od nejbližšího místa ({n[1]}) – je to ono? {cache[name]['osm'][:80]}")
+    if pridavane and "lat" not in cache.get(pridavane, {"lat": 0}):   # nenalezené nové místo v souboru nenechávat
+        del cache[pridavane]
+        pozor.append(f"Místo „{pridavane}“ jsem neuložil.")
     uloz()
     for n, e in cache.items():
         print(f"{n:28} {str(e.get('lat', '?')):>8} {str(e.get('lon', '?')):>8}  hledá „{e.get('re')}“  {e.get('osm', '')[:60]}")

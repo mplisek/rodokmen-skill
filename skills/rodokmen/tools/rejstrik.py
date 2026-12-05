@@ -676,6 +676,9 @@ def svazek(c, q):
     """Svazek: co z něj už máme a které snímky jsme prošli – odpověď na „nehledali jsme to už?“."""
     sv = c.execute("SELECT * FROM svazky WHERE id=?", (q,)).fetchall() or \
         c.execute("SELECT * FROM svazky WHERE svazek LIKE ? OR id LIKE ?", (f"%{q}%", f"%{q}%")).fetchall()
+    if q.isdigit():   # „738“ není část roku 1738 ani čísla 7381
+        cele = re.compile(rf"(?<!\d){q}(?!\d)")
+        sv = [r for r in sv if r["id"] == q or cele.search(f"{r['svazek']} {r['id']}")]
     if len(sv) > 8:
         for r in sv:
             print(f"- {r['id']}: {kratce(r['svazek'], 120)}")

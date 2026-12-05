@@ -705,6 +705,12 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
 ## FamilySearch (přes uživatelův přihlášený prohlížeč)
 
 - Přihlášení je potřeba i na hledání v indexech. České matriky tam skoro zindexované nejsou (Slovensko ano, hlavně křty).
+- **Podmínky** (verze 1. 9. 2023): prohlížet a stahovat pro osobní nekomerční potřebu se smí, hromadné stahování
+  a vytěžování obsahu bez písemného svolení ne. Čti jen to, co potřebuješ, po jedné stránce.
+- **Bez Playwright MCP vlastní prohlížeč:** `python3 tools/prohlizec.py start`, `otevri https://www.familysearch.org/`,
+  uživatel se v tom okně přihlásí sám (přihlášení zůstane v profilu projektu). Pak `otevri <adresa katalogu, hledání
+  nebo snímku>`, `text`, `pis`, `klik`, `snimek pracovni/x.png`; jeden snímek uloží `klik "<tlačítko stažení>"
+  --stahni pracovni/x.jpg`. Pauzy 10 s a stop při 403/429 hlídá nástroj. Níže popsané volání z kontextu stránky tudy nejde.
 - Jen když ho má uživatel otevřený a sám nabídne. Z kontextu stránky lze volat JSON API
   `https://www.familysearch.org/service/search/hr/v2/personas?q.surname=…&q.givenName=…&q.fatherGivenName=…&count=20`
   (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`.
@@ -714,7 +720,7 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
 - Snímky filmu (DGS): seznam přes `POST /search/filmdatainfo/image-data` s `{"type":"film-data","args":{"dgsNum":"00…","state":{"i":"0"},"locale":"cs"}}`
   (`images[]` = ARK). Snímek: `https://www.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/<ARK 3:1:…>/$dist`
   (plné rozlišení), malé náhledy `…/image_files/8/0_0.jpg`. **Po ~1000 rychlých požadavcích přijde HTTP 429** a blokace
-  na desítky minut – stahuj jen konkrétní snímky, nanejvýš pár za sekundu, hromadné procházení knih nedělej.
+  na desítky minut – stahuj jen konkrétní snímky po jednom, aspoň 10 s po sobě; hromadné procházení knih nedělej.
 - **Slovensko** (sbírka „Slovakia Church and Synagogue Books 1592–1935“; bez účtu FamilySearch to nejde):
   1. **Fara:** katalog `https://www.familysearch.org/search/catalog/results?q.keywords=Farský úrad <obec>` (také
      „Grécko-katolícka …“, „Evanjelická …“). Najde i fary celého okolí – v závorce za farou je obec, pod kterou je

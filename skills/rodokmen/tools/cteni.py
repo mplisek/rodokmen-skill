@@ -13,13 +13,17 @@ Použití (z kořene projektu):
       --od <commit> = zápisy od toho commitu nové nebo změněné a zatím neověřené
   python3 -I tools/cteni.py porovnej pracovni/cteni_<klic>_1.json pracovni/cteni_<klic>_2.json
       kód 0 = všechna pole se shodují (zápis smí být ověřený), 1 = spor nebo neověřené pole, 2 = chybný vstup
+  python3 -I tools/cteni.py porovnej-davku [--denik RRRR-MM-DD]
+      porovná všechny vyplněné cteni_dNN_2.json poslední dávky; první čtení vezme z cteni_dNN_1.json, jinak
+      z pracovni/cteni_prvni/<klíč>.json (nalez.py, pole „cteni“). --denik zapíše řádek deníku za každý zápis.
   python3 -I tools/cteni.py spory                              přehled nerozhodnutých sporů po zápisech
 Vstup: {"klic": "<klíč zápisu>", "druh": "N", "vyrez": "vyrezy/<klíč>.jpg", "pole": {"datum_krtu": "…", …}, "necitelne": ["kmotri"],
         "mimo_vyrez": ["datum_krtu"]}      mimo_vyrez = pole, které na výřezu není (měsíc v záhlaví): neověřené, ne spor
 
 Normalizace: mezery a interpunkce, malá písmena, w = v, „č.“ = „čp.“; v datu měsíc slovem = číslem (i starý pravopis);
 věk s jednotkou let = bez jednotky. Ve jménech platí latinské a německé tvary křestních jmen za české (jmena.py),
-na pořadí slov a pořadí kmotrů či svědků nezáleží; příjmení se musí shodovat. Pole mimo výřez, jehož přečtené části si
+na pořadí slov a pořadí kmotrů či svědků nezáleží. Liší-li se jména jen háčky a čárkami, je to „shoda, nejisté“
+(údaj s „(?)“, prob); jiné písmeno v příjmení je spor. Pole mimo výřez, jehož přečtené části si
 odporují (jiný den, chybí jen rok), je spor. Pole prázdné v obou čteních = „nevede se“ (zápis údaj nemá), ne spor; liší-li se
 hodnoty jen „(?)“, je to „shoda, nejisté“ (údaj zůstane s otazníkem, prob). Kratší přepis téhož pole (podmnožina slov) je spor, ne shoda.
 """
@@ -38,7 +42,8 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPORY = os.path.join(ROOT, "pracovni", "sporna_cteni.json")
 DAVKA = os.path.join(ROOT, "pracovni", "cteni_davka")
-ZAHLAVI = 0.15   # horní část stránky, kde bývá rok, měsíc a názvy sloupců
+ZAHLAVI = 0.15   # horní část stránky, kde bývá rok, měsíc a názvy sloupců (stejně jako vyrez.py)
+PRVNI = os.path.join(ROOT, "pracovni", "cteni_prvni")   # první čtení po polích (nalez.py)
 CISLA = os.path.join(ROOT, "pracovni", "cteni_klice.json")   # čísla formulářů všech dávek (čtenáři neukazovat)
 JMENNA = ("dite", "otec_jmeno", "matka_jmeno", "matka_rodne", "matka_otec", "kmotri", "zenich_jmeno", "nevesta_jmeno",
           "zenich_rodice", "nevesta_rodice", "svedci", "jmeno")
@@ -186,6 +191,8 @@ def porovnej(a, b):
             vysl = "shoda"
         elif norm_pole(p, bez_jistoty(va)) == norm_pole(p, bez_jistoty(vb)):
             vysl = "shoda, nejisté"                 # liší se jen „(?)“ – hodnota sedí, v datech zůstane s otazníkem (prob)
+        elif p in JMENNA and bez_diakritiky(norm_pole(p, va)) == bez_diakritiky(norm_pole(p, vb)):
+            vysl = "shoda, nejisté"                 # jen háčky a čárky
         else:
             vysl = "neshoda"
         out.append((p, vysl, va, vb))
@@ -304,6 +311,96 @@ def zahlavi(klic, cil):
     return r.returncode == 0 and os.path.exists(cil)
 
 
+def plne_rozliseni(klic, cislo):
+    """Výřez v plném rozlišení po částech nejvýš LIMIT_CTENI px (dNN.jpg je zmenšený – u dvoustran nečitelný).
+    Vrací počet částí; 0 = není potřeba nebo to nejde."""
+    zdroj = os.path.join(ROOT, "zdroje", klic + ".jpg")
+    if not os.path.exists(zdroj):
+        return 0
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+    import obraz
+    import vyrez
+    m = obraz.najdi_magick()
+    if not m:
+        return 0
+    r = subprocess.run([m, zdroj, "-format", "%w %h", "info:"], capture_output=True, text=True)
+    if r.returncode:
+        return 0
+    w, h = (int(x) for x in r.stdout.split())
+    if max(w, h) <= 1800:
+        return 0
+    n = 0
+    for y, vyska in vyrez.rozdel(h, vyrez.LIMIT_CTENI):
+        for x, sirka in vyrez.rozdel(w, vyrez.LIMIT_CTENI):
+            cil = os.path.join(DAVKA, f"{cislo}_plne_{chr(97 + n)}.jpg")
+            subprocess.run([m, zdroj, "-crop", f"{sirka}x{vyska}+{x}+{y}", "+repage", "-quality", "92", cil], check=True)
+            n += 1
+    return n
+
+
+def porovnej_davku(datum=None):
+    """Porovná vyplněná kontrolní čtení poslední dávky; s datem zapíše řádky deníku (jednou). Kód 0 = všechno shodné."""
+    mapa, zaznamy = klice_davky(), {z.get("klic"): z for z in _data("zaznamy.json", [])}
+    formulare = sorted(f for f in (os.listdir(DAVKA) if os.path.isdir(DAVKA) else []) if re.fullmatch(r"cteni_d\d+_2\.json", f))
+    if not formulare:
+        print("CHYBA: žádná dávka (cteni.py davka)")
+        return 2
+    zapsane = os.path.join(DAVKA, "denik_zapsan.json")
+    try:
+        with open(zapsane, encoding="utf-8") as f:
+            hotove = set(json.load(f))
+    except (OSError, ValueError):
+        hotove = set()
+    kod = 0
+    for jmeno in formulare:
+        cislo = jmeno.split("_")[1]
+        klic = mapa.get(cislo)
+        prvni = os.path.join(DAVKA, f"cteni_{cislo}_1.json")
+        if not os.path.exists(prvni):
+            prvni = os.path.join(PRVNI, f"{klic}.json")
+        try:
+            if not os.path.exists(prvni):
+                raise ValueError("chybí první čtení")
+            x, y = nacti(prvni), nacti(os.path.join(DAVKA, jmeno))
+            if not any(str(v or "").strip() for v in (y.get("pole") or {}).values()):
+                raise ValueError("kontrolní čtení není vyplněné")
+            radky = porovnej(x, y)
+        except ValueError as e:
+            print(f"{cislo} {klic}: přeskočeno – {e}")
+            kod = 1
+            continue
+        zapis_spory(x, radky)
+        shodna = [p for p, v, _, _ in radky if v in SHODA]
+        nejista = [p for p, v, _, _ in radky if v == "shoda, nejisté"]
+        sporna = [p for p, v, _, _ in radky if v not in SHODA and v != MIMO]
+        mimo = [p for p, v, _, _ in radky if v == MIMO]
+        cele = len(shodna) == len(radky) and not (x.get("neurcite") or y.get("neurcite"))
+        kod = kod if cele else 1
+        print(f"{cislo} {klic}: " + ("ověřený" if cele else "neověřený") + f" | shoda: {', '.join(shodna) or '–'}"
+              + (f" | nejisté (?): {', '.join(nejista)}" if nejista else "")
+              + (f" | spor: {', '.join(sporna)}" if sporna else "") + (f" | mimo výřez: {', '.join(mimo)}" if mimo else ""))
+        for v in x["varovani"] + y["varovani"]:
+            print(f"  VAROVÁNÍ: {v}")
+        if datum and klic not in hotove:
+            z = zaznamy.get(klic) or {}
+            kde = f"svazek {z.get('svazek') or '–'}, snímek {z.get('snimek') or '–'}"
+            a = ["pridej", "--datum", datum, "--zdroj-typ", "archiv", "--zdroj", kde, "--hledano",
+                 "Kontrolní čtení zápisu po polích.", "--odkaz", klic, "--rozsah", kde]
+            a += (["--vysledek", "nalezeno", "--overeno", "--nalez", "Kontrolní čtení se shoduje ve všech polích."] if cele else
+                  ["--vysledek", "částečně", "--nalez",
+                   f"Kontrolní čtení: shoda v {len(shodna)} polích, spor v {len(sporna)}, mimo výřez {len(mimo)}."])
+            r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "denik.py"), *a], cwd=ROOT,
+                               capture_output=True, text=True, encoding="utf-8")
+            if r.returncode:
+                print(f"  deník NEZAPSÁN: {(r.stderr or r.stdout).strip()}")
+                kod = 1
+            else:
+                hotove.add(klic)
+                uloz_json(zapsane, sorted(hotove))
+    print("Plně shodné zapiš přes oprava.py (zaznamy → overeno: kontrolni-cteni); spory: cteni.py spory")
+    return kod
+
+
 def davka(klice):
     zaznamy = {z.get("klic"): z for z in _data("zaznamy.json", [])}
     chybi = [k for k in klice if k not in zaznamy]
@@ -325,16 +422,19 @@ def davka(klice):
         c = f"d{posledni + len(mapa) + 1:02d}"
         mapa[c] = k
         shutil.copyfile(vyrez, os.path.join(DAVKA, c + ".jpg"))
+        plne = plne_rozliseni(k, c)
         hlava = zahlavi(k, os.path.join(DAVKA, c + "_zahlavi.jpg"))
         uloz_json(os.path.join(DAVKA, f"cteni_{c}_2.json"),
                   {"klic": c, "druh": z["druh"], "vyrez": f"pracovni/cteni_davka/{c}.jpg",
                    "pole": {p: "" for p in POLE[z["druh"]]}, "necitelne": [], "mimo_vyrez": [],
                    "napoveda": "necitelne a mimo_vyrez: jen názvy polí z „pole“, bez popisu; obec v tvaru ze zápisu"})
         out.append(f"{c}  druh {z['druh']}  svazek {z.get('svazek') or '–'}  snímek {z.get('snimek') or '–'}  "
-                   f"rámeček {(boxy.get(k) or {}).get('boxes') or '–'}  záhlaví {'ano' if hlava else 'ne'}")
+                   f"rámeček {(boxy.get(k) or {}).get('boxes') or '–'}  záhlaví {'ano' if hlava else 'ne'}"
+                   + (f"  plné rozlišení {c}_plne_*.jpg ({plne})" if plne else ""))
     uloz_json(CISLA, {**vsechna, **mapa})
     out.append(f"{len(mapa)} zápisů v pracovni/cteni_davka/ (pracovni/cteni_klice.json čtenáři neukazuj). Čtenář vyplní cteni_dNN_2.json; "
-               "první čtení ulož jako cteni_dNN_1.json se stejným klíčem dNN.")
+               "první čtení ulož jako cteni_dNN_1.json se stejným klíčem dNN (není-li už z nalez.py).")
+    out.append("Plné rozlišení čti jen, když v dNN.jpg něco přečíst nejde. Pak: cteni.py porovnej-davku")
     return "\n".join(out)
 
 
@@ -363,6 +463,8 @@ def main(argv=None):
             print(f"CHYBA: {e}")
             return 2
         return 0
+    if a[:1] == ["porovnej-davku"] and (len(a) == 1 or len(a) == 3 and a[1] == "--denik"):
+        return porovnej_davku(a[2] if len(a) == 3 else None)
     if a[:1] != ["porovnej"] or len(a) != 3:
         print(__doc__)
         return 2
@@ -377,6 +479,9 @@ def main(argv=None):
     neurcite = x.get("neurcite") or y.get("neurcite")
     for p, vysl, va, vb in radky:
         print(f"  {p}: {vysl}" + ("" if vysl in SHODA else f" | první: {va} | kontrolní: {vb}"))
+    nejista = [p for p, v, _, _ in radky if v == "shoda, nejisté"]
+    if nejista:
+        print(f"Nejisté (v datech nech „(?)“ a prob): {', '.join(nejista)}")
     if all(v in SHODA for _, v, _, _ in radky) and radky and not neurcite:
         print(f"{x['klic']}: všechna pole se shodují – zápis je ověřený. Zapiš výsledek:\n"
               f"  1. oprava.py: {{\"soubor\": \"zaznamy\", \"klic\": \"{x['klic']}\", \"pole\": {{\"overeno\": \"kontrolni-cteni\"}}}}"

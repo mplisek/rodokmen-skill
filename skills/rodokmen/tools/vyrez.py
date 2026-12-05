@@ -35,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # takže funguje i vedle tmavých předtištěných linek (pevné -level by tam písmo skoro nezměnilo).
 KONTRAST = ["-colorspace", "Gray", "-contrast-stretch", "2%x35%"]
 LIMIT_CTENI = 2000   # delší strana výřezu pro čtení (--out): větší obrázek se při čtení zmenší; jiná hodnota: RODOKMEN_VYREZ_LIMIT
+ZAHLAVI = 0.15       # horní část stránky se záhlavím
 PREKRYV = 200        # překryv sousedních dílů širokého řádku, aby slovo na švu bylo celé aspoň v jednom dílu
 
 
@@ -185,6 +186,7 @@ def main():
         print("uloženo:", full, f"({w2}×{h2} px, náhled; zdroje/ a vyrezy/ se nemění)" + (" (zvýšený kontrast)" if kontrast or vylepsit else ""))
         return
     subprocess.run([MAGICK, full, "-resize", "1800x1800>", "-quality", "85", small], check=True)
+    uloz_zahlavi(MAGICK, src, key, oblast)
     zapamatuj_oblast(key, oblast)
     _, docs = _dokumenty()   # začernění rodných čísel (vyrez.py --zacernit) nakreslit znovu
     d = next((x for x in docs if isinstance(x, dict) and x.get("img") == key and x.get("zacerneni")), None)
@@ -192,6 +194,19 @@ def main():
         kresli_zacerneni(MAGICK, key, [tuple(o) for o in d["zacerneni"]])
         print("znovu začerněno:", len(d["zacerneni"]), "oblastí (data/dokumenty.json → zacerneni) – zkontroluj, že sedí")
     print("uloženo:", full, "a", small, "(zvýšený kontrast – poznamenej to v přepisu)" if kontrast or vylepsit else "")
+
+
+def uloz_zahlavi(m, src, key, oblast):
+    """Horní pruh stránky (rok, měsíc, názvy sloupců) do pracovni/zahlavi/ – cteni.py davka ho přiloží k výřezu.
+    Výřez, který záhlaví sám obsahuje, ho nepotřebuje."""
+    cil = os.path.join(ROOT, "pracovni", "zahlavi", key + ".jpg")
+    if oblast[1] < 0.03:
+        if os.path.exists(cil):
+            os.remove(cil)
+        return
+    os.makedirs(os.path.dirname(cil), exist_ok=True)
+    subprocess.run([m, src, *na_srgb(m, src), "-auto-orient", "-crop", f"100%x{round(ZAHLAVI * 100)}%+0+0", "+repage",
+                    "-resize", "2000x2000>", "+profile", "!icc,*", cil], capture_output=True)   # bez záhlaví se čte taky
 
 
 def zapamatuj_oblast(key, oblast):

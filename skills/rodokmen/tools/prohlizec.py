@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Vlastní prohlížeč pro čtení portálů, kam skript nesmí (SOA Třeboň, eBadatelna, ZA Opava, MZA – viz ZAKAZ v tools/slusne.py).
+"""Vlastní prohlížeč pro čtení portálů, kam skript nesmí (SOA Třeboň, eBadatelna, ZA Opava, MZA – viz ZAKAZ v tools/slusne.py)
+a pro FamilySearch, kam bez přihlášení uživatele nic jiného nevidí (JEN_PROHLIZEC).
 
 Čtení v prohlížeči tempem člověka je u těchto portálů povolené (reference/portaly.md, SKILL.md → Šetrně k archivům). Prohlížeč se nespouští ručně
 (Start-Process, vlastní skript s Playwrightem), ale tímto nástrojem. Pravidla jsou zabudovaná v něm, ne v dobré vůli čtenáře:
 
   - Edge se spustí jako VLASTNÍ instance (vlastní --user-data-dir v pracovni/, --remote-debugging-port, bez adresy portálu), takže se
     nepřipojí k běžícímu prohlížeči uživatele (ten by volbu port ignoroval);
-  - jen portály ze ZAKAZ (ostatní čti nástroji přes brzdu, mezipaměť a mapu knihy), jeden archiv na jednu relaci;
+  - jen portály ze ZAKAZ a FamilySearch (ostatní čti nástroji přes brzdu, mezipaměť a mapu knihy), jeden archiv na relaci;
+  - FamilySearch: uživatel se v tomto okně jednou přihlásí sám (přihlášení zůstane v profilu projektu); jen stránky, které
+    čteš, po jedné – podmínky zakazují hromadné stahování a vytěžování;
   - mezi akcemi pauza aspoň 10 s (u MZA 15 s), nejvýš 120 otevření stránky za hodinu (žádné smyčky přes celé svazky);
   - HTTP 403/429/503, CAPTCHA nebo „příliš mnoho požadavků“ = stop: zapíše se do stavu brzdy (slusne.py) a nástroj další akce na ten archiv odmítne;
   - snímek obrazovky jen do pracovni/.
@@ -47,6 +50,7 @@ PRACOVNI = os.path.join(ROOT, "pracovni")
 STAV = os.path.join(PRACOVNI, ".prohlizec.json")
 PROFIL = os.path.join(PRACOVNI, "prohlizec_profil")
 PAUZA, MAX_OTEVRENI_ZA_HODINU = 10.0, 120
+JEN_PROHLIZEC = ("familysearch.org",)   # skriptům vrací 403 a vyžaduje přihlášení uživatele; v ZAKAZ není (hlášky pro archivy)
 PAUZA_ARCHIVU = {"mza.cz": 15.0}   # delší tempo archivu (reference/portaly.md); --listovani zůstává kvůli starším postupům
 STOP_TEXT = re.compile(r"captcha|nejste robot|are you a robot|unusual traffic|too many requests|příliš mnoho požadavků|přístup byl zablokován|"
                        r"access denied|byl[ai]? jste zablokován", re.I)
@@ -69,8 +73,8 @@ def host_z_url(url):
 
 
 def zakazany_portal(host):
-    """Portál ze ZAKAZ (skript nesmí) – jen tam je prohlížeč určený. Vrací suffix, jinak None."""
-    return next((s for s in slusne.ZAKAZ if host == s or host.endswith("." + s)), None)
+    """Portál ze ZAKAZ (skript nesmí) nebo z JEN_PROHLIZEC – jen tam je prohlížeč určený. Vrací suffix, jinak None."""
+    return next((s for s in (*slusne.ZAKAZ, *JEN_PROHLIZEC) if host == s or host.endswith("." + s)), None)
 
 
 def pauza(minule, ted, host=""):
@@ -153,7 +157,7 @@ def web_zastaven(host):
 def pred_akci(st, host, ted, listovani=False, otevreni=False):
     """Zkontroluje pravidla před akcí; vrací počet sekund, které je třeba počkat. Stop -> Stop."""
     if not zakazany_portal(host):
-        raise Stop(f"{host} smí skript: čti ho nástroji přes brzdu, mezipaměť a mapu knihy (tools/), prohlížeč je jen pro portály ze ZAKAZ", 2)
+        raise Stop(f"{host} smí skript: čti ho nástroji přes brzdu, mezipaměť a mapu knihy (tools/), prohlížeč je jen pro portály ze ZAKAZ a FamilySearch", 2)
     if st.get("host") and st["host"] != host:
         raise Stop(f"relace je vázaná na archiv {st['host']} (jeden prohlížeč na jeden archiv): nejdřív `prohlizec.py stop`", 2)
     zast = web_zastaven(host)

@@ -130,6 +130,36 @@ class Cteni(unittest.TestCase):
             (self.p / "pracovni" / f"c{n}.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         return self.cteni("porovnej", "pracovni/c1.json", "pracovni/c2.json")
 
+    def test_jen_hacky_jsou_nejista_shoda(self):
+        r = self.dvojice({"otec_jmeno": "Jan Vzorný"}, {"otec_jmeno": "Jan Vzorny"}, druh="N")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("Nejisté (v datech nech „(?)“ a prob): otec_jmeno", r.stdout)
+
+    def test_porovnej_davku_vezme_prvni_cteni_z_nalezu_a_zapise_denik_jednou(self):
+        for n in ("denik.py", "zaznamy_store.py"):
+            shutil.copy(TOOLS / n, self.p / "tools" / n)
+        (self.p / "data").mkdir()
+        (self.p / "vyrezy").mkdir()
+        (self.p / "pracovni" / "cteni_prvni").mkdir()
+        klice = ["lhota_umrti_a_1856", "lhota_umrti_b_1857"]
+        (self.p / "data" / "zaznamy.json").write_text(json.dumps(
+            [{"klic": k, "druh": "Z", "svazek": "sv1", "snimek": 3} for k in klice]), encoding="utf-8")
+        for k in klice:
+            (self.p / "vyrezy" / f"{k}.jpg").write_bytes(b"jpg")
+            (self.p / "pracovni" / "cteni_prvni" / f"{k}.json").write_text(
+                json.dumps({"klic": k, "druh": "Z", "pole": {"vek": "80"}}), encoding="utf-8")
+        self.assertEqual(self.cteni("davka", *klice).returncode, 0)
+        davka = self.p / "pracovni" / "cteni_davka"
+        for c, vek in (("d01", "80"), ("d02", "30")):
+            (davka / f"cteni_{c}_2.json").write_text(json.dumps({"klic": c, "druh": "Z", "pole": {"vek": vek}}), encoding="utf-8")
+        for _ in range(2):
+            r = self.cteni("porovnej-davku", "--denik", "2026-12-05")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(f"d01 {klice[0]}: ověřený", r.stdout)
+        self.assertIn(f"d02 {klice[1]}: neověřený", r.stdout)
+        denik = [json.loads(x) for x in (self.p / "data" / "denik.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(z["odkaz"], z["vysledek"]) for z in denik], [(klice[0], "nalezeno"), (klice[1], "částečně")], r.stdout)
+
     def test_slovni_popis_v_necitelne_nezastavi_porovnani(self):
         r = self.formulare(spolecne={"necitelne": ["pricina – rozmazaná"]})
         self.assertEqual(r.returncode, 1, r.stdout)

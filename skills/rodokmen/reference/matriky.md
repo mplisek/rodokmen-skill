@@ -270,6 +270,21 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
 | *opilio*, *pastor*, *venator* | ovčák, **pastýř** (ne farář!), myslivec |
 | *mendicus*, *testamentum*, *mane / vespere* | žebrák, závěť, ráno / večer |
 
+### Nejasné datum: nejdřív srovnat s písařem, teprve pak spor
+
+Než nejasnou číslici nebo tvar data (okrajová poznámka, zlomek den/měsíc, 1 × 4 × 7, I × IV) pošleš uživateli jako spor
+nebo do archivního dotazu:
+
+1. Zvětši sporné místo v plném rozlišení (`magick <snímek> -crop … -resize 600% -level 20%,80% pracovni/x.jpg`) a čti
+   každou číslici zvlášť.
+2. Najdi v **téže knize** další zápisy nebo poznámky **téže ruky** (sousední řádky a strany, pak uložené snímky svazku;
+   okraje slep vedle sebe, `magick … +append`) a porovnej tvar sporných číslic i **způsob zápisu data** (pořadí dne
+   a měsíce, zlomek, římský měsíc, letopočet rozdělený kolem zlomku).
+3. Teprve když srovnání nerozhodne, zapiš spor s oběma čteními.
+
+Příklad (smyšlený): „† 19 3/5. 41“ nemusí být 19. 3.; jiná poznámka téže ruky ukáže, že zlomek den/měsíc písař vpisuje
+doprostřed letopočtu – správně 3. 5. 1941.
+
 ## Odhad roků
 
 - Věk při úmrtí/sňatku je často zaokrouhlený o ±2–5 let. Uváděj „asi 1756“ a hledej křest v širším okně.

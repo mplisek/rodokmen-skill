@@ -42,6 +42,13 @@ class Poznamky(unittest.TestCase):
         self.assertEqual(spust(self.p, "mista.py", "pridej", "--pomoc", check=False).returncode, 1)
         self.assertEqual(self.cti("data/mista.json"), pred)
 
+    def test_kontrola_snatek_se_jmenem_bez_mista_neni_chybejici_obec(self):
+        with open(self.p / "data" / "osoby.py", "a", encoding="utf-8") as f:
+            f.write('\nP[2].setdefault("f", []).extend(["× 1901 Josef Neznámý", "× 1902, Anna Neznámá", "× II. Marie Cizí"])\n')
+        r = spust(self.p, "kontrola.py", check=False)
+        for jmeno in ("Neznám", "Marie Cizí"):
+            self.assertNotIn(jmeno, r.stdout)
+
     def test_mapa_bez_argumentu_vypise_tvar(self):
         for prikaz in ("stav", "hledej", "zapis", "snimek"):
             r = spust(self.p, "mapa.py", prikaz, check=False)

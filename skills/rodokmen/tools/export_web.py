@@ -1903,23 +1903,38 @@ def main():
               for m in re.finditer(r"/(osoba|zdroj|rod|rodina|pribehy)/([^/\s)\"'#?<>\]]+)", t)
               if m.group(2) not in targets[m.group(1)]]
     v_pristupu = bool(pristup) and bool(pristup["koren"])
-    # cíl ve webu správce existuje (osoba podle jména, zápis) → jde o jinou větev / skrytou osobu, ne o překlep
-    jmena_spravce = {slugify(o.get("n", "")) for o in list(ns_spravce["P"].values()) + list(ns_spravce["RODINA"].values())}
+    # cíl ve webu správce existuje (osoba, zápis) → jde o jinou větev / skrytou osobu, ne o překlep
+    adr_p, adr_r = adresy_osob(ns_spravce["P"], ns_spravce["SAME"], ns_spravce["RODINA"])
+    jmena_adres = {}   # jméno bez roku → adresy osob toho jména ve webu správce
+    for osoby_, adr in ((ns_spravce["P"], adr_p), (ns_spravce["RODINA"], adr_r)):
+        for k_, s_ in adr.items():
+            jmena_adres.setdefault(slugify(osoby_[k_].get("n", "")), []).append(s_)
+    adresy_spravce = set(adr_p.values()) | set(adr_r.values())
     zapisy_spravce = {r["key"] for r in record_rows()}
+
+    def stejneho_jmena(link):
+        """Adresy osob, jejichž jméno odkaz na neexistující adresu nese (adresa se mění třeba doplněním roku)."""
+        druh, cil = link.strip("/").split("/", 1)
+        if druh != "osoba" or cil in adresy_spravce:
+            return []
+        j = max((j for j in jmena_adres if j and (cil == j or cil.startswith(j + "-"))), key=len, default=None)
+        return sorted(jmena_adres.get(j, []))
 
     def cizi(link):
         druh, cil = link.strip("/").split("/", 1)
-        if druh == "osoba":
-            return any(j and (cil == j or cil.startswith(j + "-")) for j in jmena_spravce)
+        if druh == "osoba":   # zastaralá adresa: prozradí jméno jen tehdy, když někdo toho jména v přístupu vidět není
+            return cil in adresy_spravce or any(s_ not in people for s_ in stejneho_jmena(link))
         return druh in ("zdroj", "rodina") and (druh == "rodina" or cil in zapisy_spravce)
     broken_cizi = [(f, link) for f, link in broken if v_pristupu and cizi(link)]
     for f, link in dict.fromkeys(broken):
+        navrh = stejneho_jmena(link)
+        navrh = f" – adresa neexistuje, správně asi {' nebo '.join(f'/osoba/{s_}/' for s_ in navrh[:3])}" if navrh else ""
         if (f, link) in broken_cizi:
             print(f"CHYBA: přístup {pristup['id']}: odkaz {link}/ v {f} vede na stránku, kterou tento přístup nevidí "
                   "(jiná větev nebo skrytá osoba) – text by prozradil jméno; vyřaď ho pro tento přístup "
-                  "(rod u zajímavosti / příběhu, <!-- rody: N --> u odrážky) nebo odkaz oprav")
+                  "(rod u zajímavosti / příběhu, <!-- rody: N --> u odrážky) nebo odkaz oprav" + navrh)
         else:
-            print(f"POZOR: nefunkční odkaz {link}/ v {f} – oprav ho (adresy stránek jsou ve web/src/data/site.json)")
+            print(f"POZOR: nefunkční odkaz {link}/ v {f} – oprav ho (adresy stránek jsou ve web/src/data/site.json)" + navrh)
     if broken_cizi:
         sys.exit(1)
 
