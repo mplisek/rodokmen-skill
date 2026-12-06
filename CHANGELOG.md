@@ -10,6 +10,27 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.12.1-fork.2 – 6. 12. 2026
+
+Opravy z poznámek z bádání; formát dat se nemění, projekt stačí aktualizovat.
+
+### Opravy
+
+- Kontrolní čtení (`cteni.py`): tvary křestních jmen a pořadí slov nejsou spor, popis v `necitelne` porovnání
+  nesloží, rozpor v poli mimo výřez je spor, čísla formulářů se neopakují; `porovnej-davku` zapíše výsledek do deníku,
+  dávka se čte v plném rozlišení a shoda jen v háčcích je nejistá.
+- Náhled nálezu (`nalez.py nahled`) zapisuje jen do `pracovni/`, první čtení jde z `nalez.py`.
+- `kontrola.py`: jméno bez místa není chybějící obec, návrh čárky u sňatku, nový přepínač `--carky`;
+  `mista.py smaz` a nenalezené místo se neukládá.
+- Web s přístupy: zastaralá adresa viditelné osoby je jen varování s návrhem opravy (`export_web.py`).
+- `prohlizec.py`: FamilySearch po jedné stránce a přihlášení dělá uživatel; `vyrez.py` ukládá záhlaví stránky.
+- Windows: `aron_img.py` (neúplné `apu`) a `build.mjs`; `rejstrik.py` (`denik --help`, číslo svazku).
+
+### Návody
+
+- Pomocníci: model se uvádí vždy, úkoly jsou krátké; záporný výsledek hledání se dokládá v `matriky.md`.
+- Nejasné datum nejdřív srovnat s písařem.
+
 ## 0.12.1-fork.1 – 4. 12. 2026
 
 Fork sloučený s originálem 0.12.1 (export do GEDCOM a jednotný tvar faktů s čárkou – podrobně v sekci 0.12.1 níže)
