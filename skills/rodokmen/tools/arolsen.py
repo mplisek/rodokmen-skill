@@ -23,7 +23,7 @@ POZOR: shoda jména není ztotožnění. Jména se píší i s chybami (Novák/N
 a v rodině. Údaje o obětech jsou citlivé – na web jen se souhlasem rodiny (soukromi.md). Podmínky užití sbírky jsou na
 https://arolsen-archives.org (údaje jen pro osobní, vědecké a genealogické účely). Neprocházej databázi hromadně.
 """
-import http.cookiejar, json, os, random, re, string, sys, time, urllib.parse, urllib.request
+import http.client, http.cookiejar, json, os, random, re, string, sys, time, urllib.parse, urllib.request
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 import souhlas  # noqa: E402 – souhlas s podmínkami vstupu do online archivu (tools/souhlas.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -128,6 +128,24 @@ def hledat(dotaz, maxn, jazyk, filtry=None, od=0, podrobne=False):
                   file=sys.stderr)
 
 
+def obrazek(url):
+    """Obrázek jako bajty; None, když web ani napodruhé neodpoví do 20 s."""
+    for pokus in range(2):
+        try:
+            req = urllib.request.Request(url, headers={"Referer": WEB, "User-Agent": "Mozilla/5.0 (rodokmen)"})
+            with _op.open(req, timeout=20) as r:
+                if urllib.parse.urlsplit(r.geturl()).hostname != "collections-server.arolsen-archives.org":
+                    sys.exit(f"Přesměrování na neočekávaný server: {r.geturl()[:80]}")
+                if not (r.headers.get("Content-Type") or "").startswith("image/"):
+                    sys.exit(f"Server nevrátil obrázek ({r.headers.get('Content-Type')}).")
+                return r.read()
+        except (OSError, http.client.HTTPException) as e:
+            if getattr(e, "code", 0) in (403, 404, 429):
+                sys.exit(f"Arolsen obrázek odmítl (HTTP {e.code}). Nezkoušej to znovu, otevři odkaz v prohlížeči.")
+            time.sleep(3 * (1 - pokus))
+    return None
+
+
 def karta(objid, out):
     if not objid.isdigit():
         sys.exit("id je číslo z prvního sloupce výpisu `hledat`.")
@@ -135,23 +153,26 @@ def karta(objid, out):
     if not obrazky:
         sys.exit("K záznamu není obrázek (jen údaj v kartotéce).")
     base, ext = os.path.splitext(out)
+    chybi = []
     for i, o in enumerate(obrazky, 1):
         url = (o.get("image") or "").replace("\\\\", "//").replace("\\", "/")
         if urllib.parse.urlsplit(url).hostname != "collections-server.arolsen-archives.org":
             sys.exit(f"Neočekávaný server obrázku: {url[:80]}")
         cil = out if i == 1 else f"{base}_{i}{ext}"
         os.makedirs(os.path.dirname(os.path.abspath(cil)), exist_ok=True)
-        req = urllib.request.Request(url, headers={"Referer": WEB, "User-Agent": "Mozilla/5.0 (rodokmen)"})
-        with _op.open(req, timeout=90) as r:
-            if urllib.parse.urlsplit(r.geturl()).hostname != "collections-server.arolsen-archives.org":
-                sys.exit(f"Přesměrování na neočekávaný server: {r.geturl()[:80]}")
-            if not (r.headers.get("Content-Type") or "").startswith("image/"):
-                sys.exit(f"Server nevrátil obrázek ({r.headers.get('Content-Type')}).")
-            data = r.read()
+        data = obrazek(url)
+        if data is None:
+            chybi.append(i)
+            print(f"… strana {i} z {len(obrazky)} nejde stáhnout, web neodpovídá", flush=True)
+            if len(chybi) == 2:
+                break
+            continue
         with open(cil, "wb") as fh:
             fh.write(data)
-        print(cil, "|", o.get("title", ""), "|", WEB + o.get("relatedLink", ""))
+        print(cil, "|", o.get("title", ""), "|", WEB + o.get("relatedLink", ""), flush=True)
         time.sleep(0.5)
+    if chybi:
+        sys.exit("Karta není celá. Archiv mívá výpadky – zkus to později, nebo otevři odkaz v prohlížeči.")
 
 
 if __name__ == "__main__":

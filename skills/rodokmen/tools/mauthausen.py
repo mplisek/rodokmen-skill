@@ -3,9 +3,9 @@
 
 Použití (z kořene projektu):
   mauthausen.py hledat "text" [--stran N]
-        -> příjmení nebo jméno (i „Novak 1905“); N stran po 20 osobách (výchozí 2).
+        -> příjmení nebo jméno (i „Ivan Novak“; rok v dotazu nic nenajde); N stran po 25 osobách (výchozí 2).
            Výpis: jméno | roky | narozen (místo) | zemřel (místo) | odkaz na stránku osoby (s fotkami a životopisem, je-li)
-Jen osoby, které v táboře zemřely; přeživší tu nejsou (hledej v `arolsen.py`). Jména bývají v místním tvaru (Novak, Nowak).
+Jen osoby, které v táboře zemřely; přeživší tu nejsou (hledej v Arolsenu, `portaly.md`). Jména bývají v místním tvaru (Novak, Nowak).
 Údaje o obětech jsou citlivé – na web jen se souhlasem rodiny (soukromi.md).
 """
 import html, re, sys, time, urllib.parse, urllib.request
@@ -59,7 +59,7 @@ def hledat(dotaz, stran):
     if n == 0:
         print("Nic nenalezeno (zkus jiný pravopis nebo jen příjmení).", file=sys.stderr)
     elif celkem and n < int(re.sub(r"\D", "", celkem.group(1)) or 0):
-        print(f"… celkem {celkem.group(1).strip()} osob, zobrazeno {n}; zúžit jde křestním jménem nebo rokem, víc dá --stran", file=sys.stderr)
+        print(f"… celkem {celkem.group(1).strip()} osob, zobrazeno {n}; zúžit jde křestním jménem, víc dá --stran", file=sys.stderr)
 
 
 if __name__ == "__main__":

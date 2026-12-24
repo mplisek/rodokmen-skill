@@ -110,6 +110,21 @@ except SystemExit as e:
     kod = e.code
 arolsen.post = puvodni
 ok("karta: obrázek z cizího serveru se nestáhne", kod and "Neočekávaný server" in str(kod), kod)
+
+# --- karta: výpadek archivu nesmí nástroj zaseknout ani zahodit stažené strany
+slozka = tempfile.mkdtemp()
+puvodni = arolsen.post, arolsen.obrazek
+arolsen.post = lambda m, d: [{"image": f"https://collections-server.arolsen-archives.org/{n}.jpg", "title": "t", "relatedLink": "x"} for n in range(4)]
+zadosti = []
+arolsen.obrazek = lambda url: (zadosti.append(url), b"jpg" if len(zadosti) == 1 else None)[1]
+try:
+    arolsen.karta("1", os.path.join(slozka, "x.jpg"))
+    kod = None
+except SystemExit as e:
+    kod = e.code
+arolsen.post, arolsen.obrazek = puvodni
+ok("karta: při výpadku zůstane stažená strana a hláška řekne, že karta není celá", os.listdir(slozka) == ["x.jpg"] and "není celá" in str(kod), kod)
+ok("karta: po dvou nedostupných stranách skončí", len(zadosti) == 3, zadosti)
 try:
     arolsen.karta("abc", "x.jpg")
 except SystemExit as e:

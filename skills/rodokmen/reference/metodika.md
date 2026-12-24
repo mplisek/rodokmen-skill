@@ -85,7 +85,7 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
 - **Maďarský název obce nenapárovaný** – ves „na Slovensku neexistuje“; najdi ji v Helységnévtáru.
 - **Kmotr považovaný za příbuzného, výměnkář za otce** – viz výše.
 - **Místo narození vojáka zaměněné za domovskou obec.**
-- **Židovská příjmení:** povinná od 1787, dřív jen otcovská jména (patronymika). Familiantské knihy.
+- **Židovská příjmení:** povinná od 1787, dřív jen otcovská jména (patronymika). Familiantské knihy (`zayt.py`, `portaly.md`).
 - **Konvertita:** dřívější totožnost zmizí; křest dospělého mívá poznámku o konverzi → hledej v židovské matrice.
 - **Evangelík hledaný jen v evangelické matrice:** i po toleranci zapisoval narození, sňatky a úmrtí nekatolíků
   zhruba do roku 1849 i katolický farář – zkus obě.
@@ -161,6 +161,7 @@ Ostatní archivy jsou většinou jen na písemnou žádost – zapiš do `archiv
 - **Sčítání 1869** na FamilySearch („Slovakia, Census, 1869“): celé domácnosti s roky a místy narození, náboženstvím
   a povoláním; jen snímky bez jmenného rejstříku a jen z archivů Bytča, Banská Bystrica a Nitra. Dobrá náhrada za
   neindexované matriky.
+- **Sčítání 1930** na Slovakianě: celé Slovensko, domácnosti s daty narození a sňatku (`portaly.md` → Slovakiana).
 - **Matriční úřad:** dokud je kniha na úřadě (100 let od posledního zápisu), výpis dostane jen osoba, které se zápis
   týká, nebo člen rodiny (manžel, rodiče, děti, vnuci, pravnuci, prapravnuci, sourozenci a jejich děti) – bez ohledu
   na stáří zápisu (zákon 154/1994 Z. z., § 18). Doslovný výpis jen pro úřady; soukromá osoba může v přítomnosti

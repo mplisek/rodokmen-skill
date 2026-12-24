@@ -43,17 +43,32 @@ PRIPADY = [   # (název, údaje, muž?, obce na mapě)
     ("muž: obec nevěsty ne", ["* 1730 Hořice", "× 1758 Hořice Kateřina z Bašnic"], True, ["Hořice"]),
     ("muž: sňatek uprostřed údaje", ["chalupník v Hořicích; × 1758 Hořice Kateřina z Bašnic"], True, ["Hořice"]),
     ("žena: obec muže zůstává", ["× 1758 Hořice Jan Novák z Bašnic"], False, ["Bašnice", "Hořice"]),
+    ("žena: vlastní „roz. … z“ zůstává", ["Anna roz. Nováková z Bašnic"], False, ["Bašnice"]),
+    ("vlastní „rodem z“ zůstává", ["Jan, rodem z Hořic"], True, ["Hořice"]),
+    ("vlastní „rozený v“ zůstává", ["rozený v Hořicích"], True, ["Hořice"]),
+    ("muž ženich ze … zůstává", ["× 1758 Bašnice, ženich ze Střelné"], True, ["Bašnice", "Střelná"]),
+    ("muž: za středníkem vlastní „ze …“ zůstává", ["× 1758 Hořice Kateřina z Bašnic; pak se odstěhoval ze Střelné do Hovězí"], True,
+     ["Hovězí", "Hořice", "Střelná"]),
+    ("muž: závorka před jménem nevěsty je jeho původ", ["× 1653 Hořice (ze Střelné) Justýna"], True, ["Hořice", "Střelná"]),
+    ("muž: závorka za jménem nevěsty je její původ", ["× 1653 Hořice, Justýna Nová (ze Střelné)"], True, ["Hořice"]),
+    ("muž: původ ženicha i nevěsty", ["× 1653 Hořice (ze Střelné) Justýna z Bašnic"], True, ["Hořice", "Střelná"]),
+    ("matka se třemi jmény", ["syn Jana a Marie Anny Novákové z Bašnic"], True, []),
+    ("matka s háčkem ve jméně (Ť)", ["syn Jana a Ťopkové z Bašnic"], True, []),
+    ("matka: „matka Marie z …“", ["matka Marie z Bašnic"], True, []),
 ]
 for nazev, fakty, muz, cekam in PRIPADY:
     vyslo = obce(fakty, muz)
     ok(nazev, vyslo == cekam, f"čekal jsem {cekam}, vyšlo {vyslo}")
+
+t = ew.vlastni_text(["* 1790 Bašnice (fara Prčice, okres Benešov)"], True)
+ok("mapa_fary: fara se počítá, okres ne", [n for n, rx in MISTA.items() if ew.zil_v(t, re.compile(rx), True)] == ["Prčice", "Bašnice"])
 
 # kontrola.py vypíše všechny předky bez vlastní obce (dřív jen 3) a obec matky se nepočítá
 d = tempfile.mkdtemp(prefix="mapa_kontrola_")
 try:
     os.makedirs(os.path.join(d, "data"))
     os.makedirs(os.path.join(d, "tools"))
-    for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py"):   # fork: export_web.py je na nich závislý
+    for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py"):   # fork: závislosti kontrola.py a export_web.py
         shutil.copy(os.path.join(TOOLS, n), os.path.join(d, "tools"))
     P = {1: dict(n="Petr Novák", st="doc", f=["* 1990 Střelná"])}
     P.update({k: dict(n=f"Jan Novák {k}", st="doc", f=[f"* 18{k:02d} (fara Prčice)"]) for k in (2, 4, 8, 16)})
@@ -68,6 +83,13 @@ try:
     ok("kontrola: počet předků bez obce", "5 doložených předků" in radek, radek or r.stdout + r.stderr)
     ok("kontrola: vypíše všechny, ne jen tři", all(f"Jan Novák {k}" in radek for k in (2, 4, 8, 16)), radek)
     ok("kontrola: obec matky se nepočítá", "Anna Šivková" in radek, radek)
+    with open(os.path.join(d, "tools", "export_web.py"), "w", encoding="utf-8") as f:
+        f.write("def to_je(:\n")   # místně rozbitý export_web.py (SyntaxError při načtení)
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(d, "tools", "kontrola.py")],
+                       capture_output=True, text=True, encoding="utf-8")
+    ok("kontrola: rozbitý export_web.py ji neshodí (obce se berou ze všech údajů, fara Prčice se tedy počítá)",
+       "Traceback" not in r.stderr and "upozornění" in r.stdout and not any("mapa:" in l for l in r.stdout.splitlines()),
+       r.stdout[-600:] + r.stderr[-600:])
 finally:
     shutil.rmtree(d, ignore_errors=True)
 

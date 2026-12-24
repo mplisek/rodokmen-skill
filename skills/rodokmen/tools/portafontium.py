@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Matriky SOA Plzeň na portálu Porta fontium (portafontium.eu) bez prohlížeče.
+"""Matriky a úřední knihy (gruntovní/pozemkové knihy, urbáře) SOA Plzeň na portálu Porta fontium bez prohlížeče.
 
 Použití (z kořene projektu `python3 -I tools/portafontium.py …`, na Windows `python -I -X utf8 tools/portafontium.py …`):
   portafontium.py fara <fara>                -> knihy fary: kniha | obce | roky a druhy (* N, oo O, + Z, i index) | popis
@@ -8,7 +8,9 @@ Použití (z kořene projektu `python3 -I tools/portafontium.py …`, na Windows
   portafontium.py obec <obec>                -> knihy s obcí v popisu, seskupené podle fary (i historické názvy obce;
                                                 stejnojmenné obce jiných far vyřaď podle sloupce obcí)
   portafontium.py info <kniha>               -> popis knihy (signatura, druh, text desky…) a počet snímků
-                                                <kniha> = část adresy knihy, např. „dolni-bela-17“
+                                                <kniha> = část adresy knihy, např. „dolni-bela-17“; úřední
+                                                (gruntovní) kniha = archiv/fond/kniha z adresy …/amtsbuch/…,
+                                                např. „soap-kt/am-kolinec/k05“ (nebo celá adresa) – i u dalších příkazů
   portafontium.py snimek <kniha> <snímek> <vystup.jpg> [nahled] [x0,y0,x1,y1]
                                              -> snímek v plném rozlišení (IIIF, jeden požadavek); „nahled“ = 1/4;
                                                 x0,y0,x1,y1 = jen výřez (zlomky 0..1)
@@ -22,6 +24,8 @@ Sčítání lidu 1857–1921 (sčítací operáty SOA Plzeň a okresních archiv
                                                 (jen poslední rok, asi 6 minut – stránky se ukládají, podruhé hned)
   portafontium.py domy <id>                  -> čísla popisná sady: čp. | id stránky domu; tentýž dům v jiných letech
   info / snimek / link / svazek <id> …       -> totéž co u knih, místo <kniha> číslo stránky domu (id z „domy“)
+Úřední knihy (gruntovní knihy, urbáře) najdeš v prohlížeči: portafontium.eu → Vyhledávání → Úřední knihy
+(Místo = obec, Typ knihy = pozemková kniha); adresu knihy pak předej příkazům výše.
 Snímek = pořadové číslo náhledu v prohlížeči portálu (1, 2, 3…). Stránky knih se ukládají do pracovni/.cache_pf/.
 Ber ohled na server: stahuj jen snímky, které čteš.
 """
@@ -119,14 +123,30 @@ def text(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s)).replace("\xa0", " ")).strip()
 
 
+def adresa(kniha):
+    """(kniha, cesta na portálu): matrika „dolni-bela-17“ → /register/soap-pn/…, úřední kniha
+    „soap-kt/am-kolinec/k05“ (i celá adresa …/amtsbuch/…) → /amtsbuch/soap-kt/am-kolinec/k05."""
+    k = kniha.split("?")[0].split("#")[0].strip("/")
+    if k.isdigit():   # číslo = stránka domu ze sčítání lidu (/iipimage/<id>)
+        return k, f"/iipimage/{k}"
+    if "amtsbuch/" in k:
+        k = k.split("amtsbuch/", 1)[1].strip("/")
+        if k.count("/") != 2:
+            sys.exit(f"Adresa úřední knihy „{kniha}“ musí končit …/amtsbuch/<archiv>/<fond>/<kniha>.")
+    elif k.count("/") == 2 and not k.startswith(("http", "www.", "register")):
+        pass   # archiv/fond/kniha
+    else:
+        return k.split("/")[-1], f"/register/{ARCHIV}/{k.split('/')[-1]}"
+    return k, f"/amtsbuch/{k}"
+
+
 def kniha_page(kniha):
-    kniha = kniha.strip("/").split("/")[-1]
+    kniha, url = adresa(kniha)
     os.makedirs(CACHE, exist_ok=True)
-    path = os.path.join(CACHE, ("census_" if kniha.isdigit() else "") + kniha + ".html")
+    path = os.path.join(CACHE, ("census_" if kniha.isdigit() else "") + kniha.replace("/", "_") + ".html")
     if os.path.exists(path):
         return kniha, open(path, encoding="utf-8").read()
-    # číslo = stránka domu ze sčítání lidu (/iipimage/<id>), jinak kniha matriky
-    page = get(f"/iipimage/{kniha}" if kniha.isdigit() else f"/register/{ARCHIV}/{kniha}")
+    page = get(url)
     if "data-iip-path" in page:   # kešuj jen opravdovou stránku knihy se snímky
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(page)
@@ -381,13 +401,19 @@ def svazek(kniha, jen_vypsat=False):
         polozka = {"archiv": f"{ARCHIVY_SCITANI.get(kod, 'SOA Plzeň')} – sčítací operáty",
                    "svazek": re.sub(r"^Census", "Sčítání lidu", fields.get("Název", kniha)).replace("Nr.", "čp."),
                    "popis": fields.get("Okres", ""), "url": f"{BASE}/iipimage/{kniha}"}
+    elif "/" in kniha:   # úřední kniha: archiv a fond z popisu knihy
+        polozka = {"archiv": " – ".join(x for x in (fields.get("Archiv", ""), fields.get("Název fondu", "")) if x),
+                   "svazek": f"{fields.get('Signatura – ev./ukl. j. č.', kniha)}, {fields.get('Typ knihy', '')}".strip(", "),
+                   "popis": "; ".join(x for x in (fields.get("Datace", ""), fields.get("Místo", ""),
+                                                  fields.get("Původní nadpis", "")) if x)[:300],
+                   "url": f"{BASE}/amtsbuch/{kniha}"}
     else:
         sig = fields.get("Signatura", kniha)
         popis = "; ".join(x for x in (fields.get("Místo", ""), fields.get("Text desky", "")) if x)
         polozka = {"archiv": "SOA Plzeň – Sbírka matrik západních Čech",
                    "svazek": f"{sig}, {fields.get('Typ', '')}".strip(", "), "popis": popis[:300],
                    "url": f"{BASE}/register/{ARCHIV}/{kniha}"}
-    klic = f"pf_{kniha}"
+    klic = "pf_" + kniha.replace("/", "_")
     polozka.update(portal="Porta fontium", snimku=len(scans))
     if jen_vypsat:
         print(klic, json.dumps(polozka, ensure_ascii=False, indent=1))

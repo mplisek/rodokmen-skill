@@ -9,3 +9,10 @@ skills-lock.json
 
 # lokální seznam zakázaných řetězců pro scripts/anonymita.py (nepatří do gitu)
 .anonymita-seznam
+
+.cache/
+.idea/
+.temp/
+
+# výstup tests/drobne (fan_chart.py) při spuštění s kořenem skillu
+/skills/rodokmen/rodokmen_vejir.*

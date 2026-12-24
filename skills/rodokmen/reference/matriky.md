@@ -48,6 +48,7 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
 3. **Index, pak kniha.** Index řazený po písmenech a letech dá stránku/folio; snímek odhadni (snímek ≈ folio × 1 až 2) a dolaď.
    Když posun mezi foliem a snímkem v knize kolísá (knihy po vsích, vlepené listy), zapiš si ze 2–3 otevřených snímků
    dvojice snímek=folio a `python3 -I tools/folio.py 14=5r 31=13v 52=24r 20r` dopočítá snímek (`--pagina` pro strany).
+   Dvojice ulož i ke knize (`knihy.py zapis <klíč>` s `"folia"`) – příště stačí `knihy.py folio <klíč> 20r`.
    Starší rejstříky (18. stol.) občas ukazují o 1–4 strany vedle – když zápis na udané straně není, listuj kolem.
    Číslo folia nepřeváděj pevným offsetem – najdi folio podle číslování přímo v knize a zkontroluj okolní strany
    (vložené, chybějící nebo nečíslované listy vztah folia a snímku mění).
@@ -159,6 +160,54 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
    i podle obce bydliště, ne jen podle fary, a u každé zkontroluj Lokality. **„Nenalezeno“ platí jen pro knihu, která ves
    pokrývá** (skutečná chyba: sňatek „nenalezen“ ve dvou farách, přitom byl ve vesnické knize správné fary).
 
+## Když se zápis nedaří přečíst
+
+Zůstává-li v přepisu hodně „[…]“ (zhruba každé páté slovo) nebo nečteš jména a obce, **nekonči polovičatým
+přepisem** – nejdřív zjisti příčinu a zkus ji odstranit:
+
+1. **Rozlišení.** Zjisti rozměr obrázku (`magick identify x.jpg`). Celou stranu knihy nikdy nečti z jednoho obrázku –
+   před čtením se ti zmenšuje a písmo splyne. Čti po výřezech (`overit.py`, pruhy po 3–5 řádcích, nejisté místo
+   `magick … -filter Lanczos -resize 300%`). Snímek okna prohlížeče (SOA Třeboň, eBadatelna, MZA) dělej až po přiblížení
+   na zápis, po částech. Má-li obrázek sám málo pixelů (řádek písma pod ~25 px: náhled z portálu, fotka monitoru či
+   knihy mobilem), lepší čtení z něj nevyrobíš – stáhni nebo vyfoť znovu v plném rozlišení.
+2. **Kontrast** – vybledlé písmo, šedý mikrofilm, ale i hnědý inkoust na šedém papíře (gruntovní knihy 18. století):
+   `--kontrast` (níže). Hustou ruku čti z pruhů po 3–4 řádcích v šedé s kontrastem a mírně zvětšených:
+   `magick x.jpg -crop <š>x<v>+<x>+<y> +repage -colorspace Gray -contrast-stretch 2%x30% -resize 125% pruh.jpg`
+   (ověřeno: gruntovní kniha Kolinec 1779 – z poloviny čitelného textu na dvě třetiny, slova se přestala slévat).
+   Sporné slovo pak ještě jednou zvlášť na 200–300 %.
+3. **Písmo a jazyk** – kurent nebo latinka, česky, německy, latinsky; nejisté písmeno porovnej se stejným písmenem
+   téže ruky na stránce.
+4. **Kontext** – jména a obce se čtou mnohem líp, když víš, co čekat: vsi panství, rejstřík knihy, sousední zápisy,
+   u gruntovní knihy předchozí a další zápis téhož gruntu.
+5. **Silnější model** – husté nebo staré písmo nedávej číst pomocníkovi na levnějším modelu. Když ani po krocích 1–4
+   nepřečteš jména nebo smysl zápisu, pusť na čtení pomocníka na nejsilnějším modelu (Claude Code: Agent s `model: "fable"`;
+   na zkušebním zápisu přečetl jména a smysl, která slabší model nepřečetl). Dej mu hotové pruhy a kontext: panství
+   a jeho vsi, obec, jazyk. Jména mu neříkej, ať je čte nezávisle. Jedno přečtení nestačí: slova, kde se lišíte,
+   a všechna jména a čísla zvětši zvlášť (300 %, zkus i menší kontrast) a ověř je věcně (vsi panství, přepočet měny,
+   jiný výskyt téhož jména na stránce). Není-li silnější model k dispozici, řekni to uživateli a poraď mu `/model`.
+Když to ani pak nejde, napiš uživateli krátce: co jsi přečetl, **proč zbytek ne** (třeba „snímek okna má řádek
+písma 20 px – na kurent málo“) a **co pomůže** (plné rozlišení, obec, hledané jméno). Samotné „napište mi jméno
+a obec“ bez vysvětlení nestačí.
+
+## Sporná čtení – projdi je sám, než se zeptáš uživatele
+
+Po větším kole zůstanou desítky otazníků. Uživatel bez zkušeností s písmem je nerozhodne líp než ty; většinu rozhodne
+nové pečlivé čtení snímků, které už jsou na disku. Platí pro otazníky z prvního čtení; neshodu prvního a kontrolního čtení
+(`cteni.py`) ukaž rovnou uživateli (SKILL.md → Pravidla práce).
+
+1. **Nejdřív silnější model, až potom uživatel.** Běží-li hlavní konverzace na levnějším modelu, sesbírej sporná čtení
+   do `pracovni/sporna_cteni.json` a navrhni uživateli, ať je nechá projít silnějším.
+2. **Čti z plného rozlišení při 200–400 %**, sporné slovo zvlášť, vybledlé s kontrastem (`--kontrast`).
+3. **Čti celý zápis znovu, ne jen sporné slovo** – chyba bývá i jinde, než kam míří otázka.
+4. **Sporné písmeno nebo číslici porovnej s jiným výskytem u téhož písaře**, nejlépe v témže zápisu (2 × 3 podle data
+   na stejném řádku, velké M podle „Manželé“). V latině rozliš *Mathaei* (Matouš) × *Mathiae* (Matěj).
+5. **Čtení, které „sedí“, ověř stejně přísně jako to, které nesedí.** Nejčastější chyba je slovo doplněné podle jiných
+   zápisů rodiny („podruh z č. 10“ místo „sedlák z č. 40“). Platí hlavně pro číslo domu, stav, jméno otce a ves.
+6. **Když si dva zápisy protiřečí, nejdřív znovu přečti oba**, teprve potom stav hypotézy.
+7. **Otazník sundej jen s druhým dokladem** (rejstřík, okraj, jiný zápis osoby, tvar písmen podle bodu 4). Jinak nech
+   „(?)“ a `prob`. Do shrnutí napiš, čím je čtení ověřené a co se dřív četlo jinak.
+Co ze snímků na disku rozhodnout nejde, zapiš jako úkol (kniha, snímek, potřebné zvětšení), ne jako otázku pro uživatele.
+
 ## Čtení písma
 
 - **Rejstřík čti po sloupcích, ne celou dvoustranu naráz.** Při rychlém čtení sloupce příjmení se jméno snadno přehlédne
@@ -177,6 +226,14 @@ vsi a sňatek byl v oddílu městyse; ves měla oddíl až na snímcích 380–4
   najednou přes `xargs -P 4`) a slož je po osmi vedle sebe (`magick montage o1.jpg … o8.jpg -tile 8x1 -geometry +4+0 m.jpg`).
   Úroveň 2 na čtení příjmení stačí, menší ne. Nalezený zápis pak stáhni celý v úrovni 1 nebo 0 (0 = plné rozlišení).
   Nezapomeň na nemanželské děti – otec je prázdný a příjmení je ve sloupci matky.
+- **Počáteční písmeno příjmení ověřuj vždy**, i když si jsi jistý – chybné čtení bývá sebejisté a běžné příjmení není
+  doklad. Čti ho z výřezu zvětšeného asi 3×, porovnej s jistým slovem téže ruky (Tomáš, Petr, Waczlaw, Karel)
+  a v rejstříku zkontroluj, pod kterým písmenem stojí. Bez toho piš „(?)“ a všechny možnosti. Časté záměny:
+  - **„ſſ“ = Š, ne P:** starý pravopis (w = v, g = j) píše Š jako dvě dlouhá s; háček vypadá jako bříško P
+    (skutečná chyba: devět řádků „ſſawelka“ = Šavelka přečteno jako Pavelka).
+  - **Písmeno „se dvěma dříky“ bývají dvě:** velké písmeno + „l“ (Sl-, Kl-, Bl-, Hl-), smyčka „l“ vypadá jako rameno K
+    (skutečná chyba: „Slama“ přečteno jako „Kama“). Vypiš všechna dělení tahů; vychází-li jen neobvyklé příjmení,
+    je nejspíš špatné dělení.
 - **Vybledlé písmo** (mikrofilm, propiska nebo tužka 1945–1949, celé knihy hlavně v eBadatelně): je-li písmo zápisu
   světlé nebo stránka vypadá skoro prázdná, čti z výřezu s `--kontrast` (`vyrez.py … --kontrast`,
   `overit.py … --kontrast`; jinak `magick x.jpg -colorspace Gray -contrast-stretch 2%x35% x_k.jpg`). Stránku

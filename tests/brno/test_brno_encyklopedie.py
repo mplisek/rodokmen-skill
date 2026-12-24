@@ -81,6 +81,12 @@ for zla in ("https://evil.example/?acc=profil-osobnosti&load=1", "https://encykl
 ZNACKY = json.dumps({"html": {"search-results": '<p>nalezeno 1 odkazů.</p><a href="?acc=profil-osobnosti&load=9#generator" title="x">Jan <em>Novák</em></a>\n<p>klempíř</p>'}})
 out, err, _ = spust(["hledat", "Novák"], ZNACKY)
 ok("hledat: zásah se značkou ve jméně se nevynechá", "osobnost | Jan Novák | klempíř" in out, (out, err))
+# současná odpověď portálu: odkazy bez „#generator“ a před hlavním odkazem prázdný odkaz s obrázkem; typ „literatura“
+ZIVA = json.dumps({"html": {"search-results": '<p>nalezeno 2 odkazů.</p><div class="col-md-2"><a href="?acc=profil-osobnosti&load=15" title="&raquo; přejít na: Břetislav Bakala" class="d-none d-md-block"s></a></div>\n<div class="col-md-10"><a href="?acc=profil-osobnosti&load=15" title="&raquo; přejít na: Břetislav Bakala">Břetislav Bakala</a>\n<p>dirigent</p></div>\n<div class="col-md-10"><a href="?acc=profil-literatury&load=7403" title="x">Práce o rodině</a>\n<p>Jiřina Bartošová, 2009.</p></div>'}})
+out, err, _ = spust(["hledat", "Bakala"], ZIVA)
+radky = out.strip().splitlines()
+ok("hledat: odkazy bez #generator se najdou (dva zásahy, prázdný odkaz s obrázkem se nepočítá)", len(radky) == 2, (out, err))
+ok("hledat: typ literatura", radky[1].startswith("literatura | Práce o rodině | "), radky)
 
 print(f"\n{sum(vysledky)} z {len(vysledky)} v pořádku")
 sys.exit(0 if all(vysledky) else 1)

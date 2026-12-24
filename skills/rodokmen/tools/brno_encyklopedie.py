@@ -6,7 +6,7 @@ Osobnosti (s rodištěm, bydlišti – i čísla domů –, povoláním, hrobem 
 Použití (z kořene projektu):
   brno_encyklopedie.py hledat "text"
         -> až ~30 nejlepších zásahů fulltextu (jméno, ulice, povolání, hřbitov…): typ | název | úryvek | odkaz.
-           Portál vrací jen první stránku; chceš-li zúžit, přidej slova („Novák klempíř Králova“) nebo zadej přesnější jméno.
+           Portál vrací jen první stránku; chceš-li zúžit, přidej slovo („Bakala dirigent“) nebo zadej přesnější jméno; slov, která spolu v heslech nejsou, může být moc (nic nenajde) – zkus méně.
   brno_encyklopedie.py detail <odkaz|typ:id>
         -> celý text hesla (narození, úmrtí, bydliště, vzdělání, zaměstnání, hrob s číslem hrobu); typ:id např. osobnosti:15
 Užitečné u předků, kteří žili v Brně: bydliště s adresou, povolání a hrob na Ústředním hřbitově vedou k matrice, rodině a hrobovému místu.
@@ -20,7 +20,8 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 BASE = "https://encyklopedie.brna.cz/home-mmb/"
 TYPY = {"profil-osobnosti": "osobnost", "profil-lokality": "lokalita", "profil-spolku": "spolek", "profil-ulice": "ulice",
-        "profil-objektu": "objekt", "profil-stavby": "stavba", "profil-skoly": "škola", "profil-udalosti": "událost"}
+        "profil-objektu": "objekt", "profil-stavby": "stavba", "profil-skoly": "škola", "profil-udalosti": "událost",
+        "profil-literatury": "literatura"}
 ZKR = {"osobnosti": "profil-osobnosti", "lokality": "profil-lokality", "spolku": "profil-spolku", "ulice": "profil-ulice",
        "objektu": "profil-objektu", "stavby": "profil-stavby", "skoly": "profil-skoly", "udalosti": "profil-udalosti"}
 
@@ -52,7 +53,7 @@ def hledat(dotaz):
         sys.exit("Portál vrátil neočekávanou odpověď (změnil se?). Hledej na encyklopedie.brna.cz v prohlížeči.")
     celkem = re.search(r"nalezeno (\d+)", h)
     n = 0
-    for acc, i, nazev, popis in re.findall(r'<a href="\?acc=([a-z-]+)&load=(\d+)#generator" title="[^"]*">(.*?)</a>\s*<p>(.*?)</p>', h, re.S):
+    for acc, i, nazev, popis in re.findall(r'<a href="\?acc=([a-z-]+)&load=(\d+)(?:#generator)?" title="[^"]*">(.*?)</a>\s*<p>(.*?)</p>', h, re.S):
         popis = re.sub(r"\(\(([^|)]*)\|?[^)]*\)\)", r"\1", text(popis))   # značky odkazů ((Heslo|text)) -> Heslo
         popis = re.sub(r"\[\[([^\]]*)\]\]", r"\1", popis)
         print(f"{TYPY.get(acc, acc)} | {text(nazev)} | {popis[:200]} | {BASE}?acc={acc}&load={i}")

@@ -31,7 +31,7 @@ P = {
 
 - `n` jméno (ženy rodným příjmením, bez příjmení po sňatku – to je vidět u manžela; neznámé rodné příjmení
   `"Anna (příjmení neznámé)"`, ne `"Anna (Nováková)"`), `y` roky pro přehledy (`"* 1895"`, `"1890–1944"`, `"asi 1720–1785"`, `"1680 – před 1740"`,
-  `"† 1940"` když známe jen úmrtí; nic nevíme → `""`).
+  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; nic nevíme → `""`). Odhad („asi“) se na webu ukáže jako ≈.
 - `zap` (volitelné) – tvary jména, jak stojí v zápisech: `zap=["Catharina Nowakin", "Kateřina Nováková"]`.
   Na stránce osoby se ukážou jako „V zápisech zapsána jako …“; s `"puvodni_jmena": true` ve `web.json` se jimi osoba
   i jmenuje (web, vějíř, mapa domů, statistiky). Adresa stránky zůstává podle `n`.
@@ -52,6 +52,10 @@ P = {
   zápisu (`shrnuti`, přepis) jako číslo domu (`čp. 23`, `No 23`, `N. 23`, `[Dům] 23`, `z Ostřetína 23`; datum, věk ani
   číslo zápisu, strany či snímku neplatí); číslo převzaté odjinud označ ve faktu zdrojem: `* 1862 Ostřetín čp. 23 (podle stromu)`; za zdroj platí
   i pozemková kniha, kronika, kniha či literatura v závorce a citace matriky `(N … pag./str./sn. …)`.
+  Volný text (řemeslo, bydliště) piš jednotně, ať jde později strojově skládat do přehledů (životní osa, domy,
+  povolání): **rok nebo datum na začátek** („1869 hospodář v čp. 16“), **dům „Obec čp. N“** („1930 rolník, majitel
+  domu Holice čp. 57“; samotné „čp. N“ patří k obci, kterou fakt zmiňuje jako poslední) a **povolání vlastní,
+  v 1. pádu** („sedlák“, „služebná“ – ne „dcera sedláka“).
 - `ged`, `uid` – ID osoby v původním stromu (GEDCOM z MyHeritage…) a jeho `_UID`; doplňuje `ged_import.py`
   (`--osoby`, `--ged-id`) nebo `zapis.py ged`, ručně je neměň.
 - `r` klíče zápisů ze `zaznamy.json`; přidávej je `python3 -I tools/zapis.py odkaz <číslo> <klíč> [<klíč> …]` (u `SIDE`
@@ -152,6 +156,36 @@ Pole je nepovinné kvůli starším datům. Když chybí, znamená to „zatím 
 Doklad, který online není (rodný list od rodiny, kopie z badatelny), má svazek bez `portal` a `url`, např.
 `"rodina": {"archiv": "doklady od rodiny", "svazek": "Rodné a oddací listy", "popis": "dokumenty/…"}` – `kontrola.py`
 pak u jeho zápisů nechce odkaz na snímek.
+
+## Společné přehledy far a knih (mimo projekt)
+
+`~/.rodokmen_sdilene/fary.json` a `knihy.json` sdílí všechny projekty na počítači; když je nástroj poprvé založí, řekni to uživateli.
+Patří do nich **jen fakta o vsích, farách a knihách, žádná jména předků**. Celé je nečti, používej `tools/fary.py`
+a `tools/knihy.py`; `zapis` údaje slučuje s dřívějšími.
+
+`fary.py zapis <ves> pracovni/x.json` – kam ves v kterém období patřila (jedno období, nebo seznam `[…]`; mohou se
+překrývat, pak hledej v obou farách):
+
+```json
+{"od": 1700, "do": 1801, "fara": "Stará Fara", "archiv": "MZA Brno",
+ "dostupne": {"N": [[1700, 1801]], "Z": [[1700, 1767], [1784, 1801]], "iN": [[1747, 1784]]},
+ "knihy": ["kn. 1234 N 1766–1784 (id 5678, 103 sn.)"], "zdroj": "katalog MZA (1. 1. 2027)", "overeno": "katalog"}
+```
+
+- `dostupne` = roky, za které jsou knihy **online**: `N`, `O`, `Z`, rejstříky `iN`, `iO`, `iZ`.
+- `overeno`: `katalog`, `web`, `literatura`, `snímek` (viděno přímo v knize) – stejně u knih.
+
+`knihy.py zapis <klíč> pracovni/x.json` – co se zjistilo listováním; klíč `<archiv>_<id knihy na portálu>` (`mza_5678`,
+`aron_<8 znaků UUID>`, `pf_…`):
+
+```json
+{"archiv": "MZA Brno", "fara": "Stará Fara", "druh": "N", "roky": "1766–1784", "url": "https://…/detail/5678", "snimky": 103,
+ "rejstrik": "mza_5690", "mapa": [[5, "1766"], [81, "Horní Ves 1780–1784"]], "folia": [[10, "5r"], [30, "15r"]],
+ "chybi": ["1770 leden–březen"], "pismo": "kurent", "tipy": ["ves psaná německy Oberdorf"], "overeno": "snímek"}
+```
+
+- `rejstrik`: klíč karty rejstříku nebo text („v knize, sn. 210–230“). `mapa`: [snímek, co tam začíná]. `folia`: [snímek,
+  folio], strany s `"pagina": true`.
 
 ## `prepisy.json`
 
@@ -268,6 +302,8 @@ v příbězích; potom spusť kontrolu a znovu vytvoř web.
   Předtím `python3 -I tools/graf.py strom dokumenty/strom.ged "Jméno Příjmení"`: cizí stromy mívají dvojníky (táž osoba
   dvakrát, třeba u obou manželek otce) a nemožné vazby (matce by bylo 6 let). Nástroj u dítěte ve dvou rodinách ukáže,
   kterou bere `ged_import.py` a která je podle dat možná, a u předka, který je v rodokmenu víckrát, navrhne `SAME`.
+   Jméno ve stromu nemusí být jedinečné: spusť `ged_import.py` nejdřív bez jména a kořen zadej jako GEDCOM ID (např. `@I42@`).
+   Import je podklad k ručnímu převzetí, počet osob ve stromu není počet nových osob projektu.
 - **Vazba na původní strom** (pro pozdější sloučení s MyHeritage): kostra z `--osoby` má u každé osoby `ged="@I…@"`
   (ID ve stromu) a `uid` (`_UID`) – **nemaž je**, ani při úpravách osoby. Původní `.ged` nech v `dokumenty/` a do
   `data/STAV.md` zapiš jeho název a datum stažení. Projekt, který strom importoval dřív (bez `ged`):

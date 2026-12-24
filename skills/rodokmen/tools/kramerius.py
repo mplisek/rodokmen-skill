@@ -34,6 +34,8 @@ vse = "--vse" in a
 a = [x for x in a if x != "--vse"]
 if not a or a[0] in ("-h", "--help"):
     sys.exit(__doc__)
+if any(x.startswith("--") for x in a):
+    sys.exit("Neznámá volba: " + " ".join(x for x in a if x.startswith("--")) + " (použití: --help)")
 q = a[0]
 rows = a[1] if len(a) > 1 else "30"
 if not (rows.isascii() and rows.isdigit()) or not 1 <= int(rows) <= 200:

@@ -75,6 +75,19 @@ jobs:
           python -X utf8 -I tests/web/test_nginx.py skills/rodokmen
           python -X utf8 -I tests/graf/test_graf.py $T/graf.py
           python -X utf8 -I tests/drobne/test_drobne.py
+          python -X utf8 -I tests/ahmp_odkaz/test_ahmp_odkaz.py
+          python -X utf8 -I tests/aron/test_aron_link.py skills/rodokmen
+          python -X utf8 -I tests/cintoriny/test_cintoriny.py
+          python -X utf8 -I tests/ebadatelna/test_ebadatelna.py
+          python -X utf8 -I tests/fary/test_fary.py
+          python -X utf8 -I tests/ged_import/test_ged_import.py
+          python -X utf8 -I tests/knihy/test_knihy.py
+          python -X utf8 -I tests/kontrola/test_denik.py
+          python -X utf8 -I tests/kramerius/test_kramerius.py
+          python -X utf8 -I tests/portafontium/test_amtsbuch.py $T
+          python -X utf8 -I tests/roky/test_roky.py
+          if [ "$RUNNER_OS" = Linux ]; then python -X utf8 -I tests/web/test_ramecky.py; fi   # ImageMagick jen na Linuxu
+          python -X utf8 -I tests/zayt/test_zayt.py
           python -X utf8 -I tests/mapa/test_mapa.py
           python -X utf8 -I tests/pozvanky/test_pozvanky.py
           python -X utf8 -I tests/pozvanky/test_prihlaseni.py

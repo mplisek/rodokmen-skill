@@ -336,6 +336,14 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
+    if y.startswith("*"):
+        # „* 1826“, „* asi 1700“, „* asi 1652–1657“ (rozmezí narození) → jen narození, odhad se značkou ≈;
+        # „* asi 1633 – † 1716“ (za pomlčkou úmrtí) → celý život jako „≈1633–1716“
+        body = y[1:].strip()
+        h, d, t = body.partition("–")
+        if not (d and "†" in t and re.search(r"\d{4}", t)):   # „† ?“ bez roku úmrtí = jen narození
+            return "* " + ("≈" if re.match(r"^(asi|≈)", body) else "") + ys[0]
+        y = (h + "–" + t.replace("†", "")).strip()
     approx = "≈" if re.match(r"^(asi|≈)", y) else ""
     head, dash, tail = y.partition("–")
     if y.startswith(("?", "†")) or (dash and not re.search(r"\d", head)) or re.match(r"po\b", y):
@@ -343,8 +351,6 @@ def years(y):
         if re.search(r"\bpo\b", tail or y):
             return "žil " + ys[-1]
         return "† " + ("před " if "před" in y else "") + ys[-1]
-    if y.startswith("*"):
-        return "* " + ys[0]
     if len(ys) == 1:
         return approx + ys[0]
     # „1889 – před 1936“ → „1889–před 1936“ (ne „1889–?“, horní odhad úmrtí se neztratí), „1849 (?)“ → „1849?“
@@ -457,26 +463,34 @@ def zijici(y, note="", facts=()):
 # z Hovězí“) a u muže obec nevěsty („× 1758 Hořice Kateřina z Bašnic“). U ženy obec muže zůstává – po svatbě
 # obvykle žila u něj. Nejisté jméno „(?)“ vzor nepřeruší („a Marie Josífkové (?) z Humpolce“).
 MISTO_CIZI = re.compile(r"(?:\bu|\bfara|\bokres|\boddíl|\bsňatků|\brodu z)\s+$")
+FARA = re.compile(r"\bfara\s+$")
 _Q = r"(?:\s*\(\?\))?"
-RODINA = re.compile(r"\b(?:roz\.|rozen[áéý]|rodem)\s+[^,;()]*(?:\(\?\)[^,;()]*)?"
-                    rf"|\ba\s+[A-ZČŘŠŽÚ]\w+(?:\s+[A-ZČŘŠŽÚ]\w+)?{_Q}(?:\s+roz\.\s+\w+{_Q})?\s+ze?\s+[^,;()]+"
-                    rf"|\ba\s+[A-ZČŘŠŽÚ]\w+{_Q},\s+dcery\b[^;]*?\bze?\s+[^,;()]+")
+_JMENO = r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]\w+"
+# Rodná obec matky jen ve větě o rodičích („syn Jana a Marie roz. Nováková z Bašnic“, „matka Marie z Bašnic“); vlastní
+# původ osoby („roz. Nováková z Bašnic“ u ženy, „rodem z Hořic“, „rozený v Hořicích“) na mapě zůstává.
+RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+roz\.\s+\w+{_Q})?\s+ze?\s+[^,;()]+"
+                    rf"|\ba\s+{_JMENO}{_Q},\s+dcery\b[^;]*?\bze?\s+[^,;()]+")
+
+
+NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich )\bze?\s+[^,;()]+")
 
 
 def vlastni_text(fakty, muz):
-    """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty) – z toho se hledají obce na mapu."""
+    """Údaje osoby bez rodných obcí matky (a u muže bez obce nevěsty ve sňatku) – z toho se hledají obce na mapu."""
     out = []
     for f in fakty:
         f = RODINA.sub("", f)
-        if muz:
-            f = re.sub(r"×.*", lambda m: re.sub(r"\bze?\s+[^,;()]+", "", m.group()), f)
+        if muz:   # jen sňatek až do středníku; „ženich ze …“ je muž sám
+            # a „× 1653 Rakovník (ze Šanova) Justýna“ – závorka před jménem nevěsty – je také původ ženicha
+            f = re.sub(r"×[^;]*", lambda m: NEVESTA.sub(lambda n: n.group(1) or "", m.group()), f)
         out.append(f)
     return " ".join(out)
 
 
-def zil_v(text, rx):
-    """Obec `rx` je ve vlastním textu osoby jinde než za „fara“, „okres“, „u“ (Chlum u Hořic)…"""
-    return any(not MISTO_CIZI.search(text[:m.start()]) for m in rx.finditer(text))
+def zil_v(text, rx, fary=False):
+    """Obec `rx` je ve vlastním textu osoby jinde než za „fara“, „okres“, „u“ (Chlum u Hořic)…
+    S `fary` (web.json: mapa_fary) se počítá i obec za „fara“ – místo křtu nebo sňatku."""
+    return any(fary and FARA.search(text[:m.start()]) or not MISTO_CIZI.search(text[:m.start()]) for m in rx.finditer(text))
 
 
 def full_dates(p):
@@ -1592,7 +1606,7 @@ def main():
         if "lat" not in e:
             continue
         rx = re.compile(e.get("re") or re.escape(name))
-        hits = [p for p in people.values() if (not p.get("extra") or p["slug"] in prima_extra) and zil_v(vlastni_text([text_pro_misto(f) for f in p["facts"]], p["sex"] == "M"), rx)]
+        hits = [p for p in people.values() if (not p.get("extra") or p["slug"] in prima_extra) and zil_v(vlastni_text([text_pro_misto(f) for f in p["facts"]], p["sex"] == "M"), rx, cfg.get("mapa_fary") is True)]
         byline = {}
         for p in sorted(hits, key=lambda p: p["k"]):
             byline.setdefault(p["line"] or 0, []).append(p["slug"])
@@ -1843,43 +1857,65 @@ def main():
 
     copied = 0
     sdilene = bool(pristup) and "--sdilene-obrazky" in sys.argv   # obrázky jen do cache, na server je vyrobí --obrazky-do (dist/_o/)
+    # rámečky už nakreslené do mezipaměti upravených obrázků (klíč → rámečky): překreslit jen snímky, jejichž rámečky se změnily.
+    # Dřív se po každé změně data/zvyrazneni.json (každý ramecek.py) překreslovaly všechny plné snímky s rámečky
+    # (stovky velkých skenů přes ImageMagick, export trval minuty). Mezipaměť je společná všem přístupům, evidence leží v ní.
+    nakresleno_json = os.path.join(WEB_OBRAZKY, ".ramecky_zdroju.json")
+    try:
+        nakresleno = json.load(open(nakresleno_json, encoding="utf-8"))
+    except (OSError, ValueError):
+        nakresleno = None
+    if not isinstance(nakresleno, dict):
+        nakresleno = None   # evidence chybí, je poškozená nebo cizí: první běh, rozhoduje čas změny zvyrazneni.json
+    prvni_evidence = nakresleno is None
+    nakresleno = nakresleno or {}
     zv = os.path.join(DATA, "zvyrazneni.json")
     hl_mtime = os.path.getmtime(zv) if os.path.exists(zv) else 0
-    for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
-        dst_dir = os.path.join(WEB, "public", sub)
-        cache_dir = os.path.join(WEB_OBRAZKY, sub)
-        if pristup:   # web pro jeden přístup: jen jeho obrázky (ze sestavení jiného přístupu nic nezůstane)
-            shutil.rmtree(dst_dir, ignore_errors=True)
-        znacka = os.path.join(cache_dir, ".uprava")
-        nova_uprava = not os.path.exists(znacka) or open(znacka, encoding="utf-8-sig").read() != UPRAVA_OBRAZKU
-        if nova_uprava:   # jiné nastavení úpravy (nebo první export s úpravou): staré verze pryč
-            shutil.rmtree(cache_dir, ignore_errors=True)
-            shutil.rmtree(dst_dir, ignore_errors=True)
-        os.makedirs(cache_dir, exist_ok=True)
-        if not sdilene:
-            os.makedirs(dst_dir, exist_ok=True)
-        if nova_uprava:
-            with open(znacka, "w", encoding="utf-8") as f:
-                f.write(UPRAVA_OBRAZKU)
-        klice_obr = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
-        for f in os.listdir(dst_dir) if os.path.isdir(dst_dir) else ():   # obrázek, který už na web nepatří (doklad s RČ, skrytá osoba), pryč
-            if f.lower().endswith(".jpg") and f[:-4] not in klice_obr:
-                os.remove(os.path.join(dst_dir, f))
-        for key in klice_obr:
-            src = os.path.join(src_dir, key + ".jpg")
-            dst = os.path.join(dst_dir, key + ".jpg")
-            hotovy = os.path.join(cache_dir, key + ".jpg")   # upravená verze v pracovni/.web_obrazky/
-            if not os.path.exists(src):
-                continue
-            boxes = hl.get(key, {}).get("boxes", [])
-            stale = not os.path.exists(hotovy) or os.path.getmtime(src) > os.path.getmtime(hotovy) \
-                or (sub == "zdroje" and boxes and hl_mtime > os.path.getmtime(hotovy))
-            if stale:
-                if not (sub == "zdroje" and boxes and draw_boxes(src, hotovy, boxes, os.path.join(VYREZY, key + ".jpg"))):
-                    obrazek_pro_web(src, hotovy, sub, sub == "img" and os.path.exists(os.path.join(ZDROJE, key + ".jpg")))
-                copied += 1
-            if not sdilene and (stale or not os.path.exists(dst) or os.path.getmtime(hotovy) > os.path.getmtime(dst)):
-                shutil.copy2(hotovy, dst)
+    try:
+        for sub, src_dir in (("img", VYREZY), ("zdroje", ZDROJE)):
+            dst_dir = os.path.join(WEB, "public", sub)
+            cache_dir = os.path.join(WEB_OBRAZKY, sub)
+            if pristup:   # web pro jeden přístup: jen jeho obrázky (ze sestavení jiného přístupu nic nezůstane)
+                shutil.rmtree(dst_dir, ignore_errors=True)
+            znacka = os.path.join(cache_dir, ".uprava")
+            nova_uprava = not os.path.exists(znacka) or open(znacka, encoding="utf-8-sig").read() != UPRAVA_OBRAZKU
+            if nova_uprava:   # jiné nastavení úpravy (nebo první export s úpravou): staré verze pryč
+                shutil.rmtree(cache_dir, ignore_errors=True)
+                shutil.rmtree(dst_dir, ignore_errors=True)
+            os.makedirs(cache_dir, exist_ok=True)
+            if not sdilene:
+                os.makedirs(dst_dir, exist_ok=True)
+            if nova_uprava:
+                with open(znacka, "w", encoding="utf-8") as f:
+                    f.write(UPRAVA_OBRAZKU)
+            klice_obr = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
+            for f in os.listdir(dst_dir) if os.path.isdir(dst_dir) else ():   # obrázek, který už na web nepatří (doklad s RČ, skrytá osoba), pryč
+                if f.lower().endswith(".jpg") and f[:-4] not in klice_obr:
+                    os.remove(os.path.join(dst_dir, f))
+            for key in klice_obr:
+                src = os.path.join(src_dir, key + ".jpg")
+                dst = os.path.join(dst_dir, key + ".jpg")
+                hotovy = os.path.join(cache_dir, key + ".jpg")   # upravená verze v pracovni/.web_obrazky/
+                if not os.path.exists(src):
+                    continue
+                boxes = hl.get(key, {}).get("boxes", []) if sub == "zdroje" else []
+                stale = not os.path.exists(hotovy) or os.path.getmtime(src) > os.path.getmtime(hotovy)
+                if sub == "zdroje" and not stale:
+                    # bez evidence nevíme, co je nakresleno: jako dřív rozhoduje, zda se zvyrazneni.json změnilo po snímku
+                    stale = (bool(boxes) and hl_mtime > os.path.getmtime(hotovy)) if prvni_evidence \
+                        else nakresleno.get(key, []) != boxes
+                if stale:
+                    if not (sub == "zdroje" and boxes and draw_boxes(src, hotovy, boxes, os.path.join(VYREZY, key + ".jpg"))):
+                        obrazek_pro_web(src, hotovy, sub, sub == "img" and os.path.exists(os.path.join(ZDROJE, key + ".jpg")))
+                    copied += 1
+                if sub == "zdroje":
+                    nakresleno[key] = boxes   # až po úspěšném nakreslení nebo zkopírování
+                if not sdilene and (stale or not os.path.exists(dst) or os.path.getmtime(hotovy) > os.path.getmtime(dst)):
+                    shutil.copy2(hotovy, dst)
+    finally:   # i po pádu uložit, co už je hotové; zápis přes dočasný soubor, aby nezůstala půlka
+        tmp = nakresleno_json + ".tmp"
+        write(tmp, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
+        os.replace(tmp, nakresleno_json)
     if sdilene:
         zapis_seznam_obrazku(pristup["id"], klice_obr)
     if pristup:

@@ -454,13 +454,14 @@ class Export:
         def under(k, c):
             d = k.bit_length() - c.bit_length()
             return d >= 0 and k >> d == c
-        inc = {k for k in self.P if under(k, r)}
+        sloty = set(self.P) | set(self.SAME)   # alias SAME nemusí mít vlastní řádek v osoby.py
+        inc = {k for k in sloty if under(k, r)}
         changed = True
         while changed:
             changed = False
             for a, c in self.SAME.items():
                 if a in inc and c not in inc:
-                    inc |= {k for k in self.P if under(k, c)}
+                    inc |= {k for k in sloty if under(k, c)}
                     changed = True
         return inc
 
@@ -542,8 +543,9 @@ class Export:
     def families(self):
         fams = {}
         for k in self.persons:
-            fa = self.canon(2 * k) if 2 * k in self.P else None
-            mo = self.canon(2 * k + 1) if 2 * k + 1 in self.P else None
+            fa = self.canon(2 * k) if 2 * k in self.P or 2 * k in self.SAME else None
+            mo = self.canon(2 * k + 1) if 2 * k + 1 in self.P or 2 * k + 1 in self.SAME else None
+            fa, mo = (None if x == k else x for x in (fa, mo))   # chybné SAME (4: 2) nesmí udělat osobu rodičem sebe sama
             if not fa and not mo:
                 continue
             fams.setdefault((fa, mo), []).append(k)

@@ -13,7 +13,7 @@ Vedeš člověka, který **nikdy nedělal genealogii ani neprogramoval**, od rod
 až k hezkému rodinnému webu. Ty děláš technickou práci (stahování snímků, čtení, zápis dat, web);
 uživatel dodává znalost rodiny, rozhoduje sporná místa a schvaluje, co jde ven.
 
-**Složka tohoto skillu** (dále `SKILL_DIR`) je ta, kterou ti systém ukázal při načtení skillu („Base directory“).
+**Složka tohoto skillu** (dále `SKILL_DIR`) je ta, kterou ti systém ukázal při načtení skillu („Base directory“; v Codexu složka, kde leží tento `SKILL.md`).
 Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `reference/` (podrobné návody – čti je, až je potřebuješ):
 `instalace.md` (příprava počítače, Windows), `matriky.md` (čtení matrik, pasti), `portaly.md` (archivy), `metodika.md`
 (spojování záznamů, ztotožnění, mrtvé body, prameny mimo ČR), `scitani.md` (sčítání lidu), `data.md` (formát dat,
@@ -24,7 +24,7 @@ import stromu), `zapisy.md` (deník, otázky, pevná pole čtení), `pribehy.md`
 
 - **Česky, stručně, lidsky.** Žádný žargon bez vysvětlení (Kekulé, N/O/Z, apu…). Místo „commitnu“ řekni „uložím“.
 - Na každém konci kroku řekni: co jsi zjistil, co to znamená pro rodokmen a co navrhuješ dál (1–3 možnosti).
-- Ptej se jen na věci, které víš jen on (rodina, rozhodnutí, souhlas). Technické volby udělej sám.
+- Ptej se jen na věci, které ví jen on (rodina, rozhodnutí, souhlas). Technické volby udělej sám.
 - Radost z objevu je důležitá: když najdeš něco zajímavého (řemeslo, nemanželské dítě, epidemie, svatba
   „na poslední chvíli“, předek z 17. století), řekni to jako příběh, ne jako tabulku.
 - Buď poctivý: „nenašel jsem“ a „nejsem si jistý“ jsou plnohodnotné výsledky.
@@ -47,6 +47,8 @@ import stromu), `zapisy.md` (deník, otázky, pevná pole čtení), `pribehy.md`
      podle `reference/web.md` → Aktualizace staršího projektu. Odmítne-li, připomeň to až příště. Po aktualizaci ať
      uživatel restartuje Claude Code (změny v `.claude/settings.json` se jinak nemusí projevit) a spusť bránu
      (`tools/brana.py` po sestavení webu). Hlásí-li výpis „Hlídač sítě: vypnutý“, zeptej se, jestli ho zapnout (`--hlidac`).
+     Po aktualizaci spusť `python3 -I tools/aron_img.py odkazy`: odkazy na ARON z dřívějších verzí otevírají knihu na
+     jiném snímku – opraví je `… odkazy --opravit`.
    - Hlídač sítě kontrolu zamítne (starší projekt) → spusť ji přes brzdu: `python3 -I tools/slusne.py SKILL_DIR/tools/verze.py <složka projektu>`.
    **Žádosti:** v `data/zadosti.md` najdi odeslané žádosti bez odpovědi déle než 30 dní a připomeň je.
 2. Projekt ještě není → **Fáze 0**.
@@ -67,7 +69,7 @@ Cíl: znát co nejvíc o 3–4 generacích nazpět, než sáhneš do matrik.
   prarodiče, pradědečci: **jména, rodná příjmení žen, roky a místa narození, sňatky, úmrtí (a kde jsou pohřbeni), řemesla, domy (čísla popisná!)**.
 - Požádej o dokumenty: rodné a oddací listy, domovské listy, parte, fotky (i náhrobků), rodinné kroniky, paměti, staré dopisy,
   výpisy z MyHeritage/Geni od příbuzných. Originály do `dokumenty/originaly/` (gitem ignorované), na web jen schválené
-  výřezy. Přečti je celé a vytěž; údaje zapiš přes `tools/oprava.py` (dokument, fakta osob, nová osoba – s důvodem a dokladem).
+  výřezy. Starý `.doc` převeď místně (Word, LibreOffice), nikdy online. Přečti je celé a vytěž; údaje zapiš přes `tools/oprava.py` (dokument, fakta osob, nová osoba – s důvodem a dokladem).
 - Doporuč zeptat se nejstarších žijících příbuzných – teď, dokud to jde. Nabídni seznam otázek.
 - **Příbuzenství ber doslova, jak ho rodina řekla** („pradědeček babičky“ ≠ „otec babičky“) – nikdy ho neopravuj podle
   toho, co se ti hodí do dat. Při nejasnosti se zeptej. Ztotožnění jen podle křestního jména veď jako `prob` s poznámkou.
@@ -100,7 +102,10 @@ Základní smyčka pro každou osobu:
    sňatky i úmrtí 75; `matriky.md` → Lhůty). Mladší údaje jsou na matričním úřadě – zápis starší lhůty tam
    dostane kdokoli, mladší jen rodina; zapiš do `data/archivni_dotazy.md`, žádost viz `reference/zadosti.md`. Narození po ~1910
    a celou domácnost často ukáže sčítání lidu 1921 – znáš-li obec a dům, zkus ho dřív (`reference/scitani.md`).
-3. **Najdi svazek**: podle obce → farnost → archiv. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
+3. **Zjisti, kde se ves tehdy zapisovala, a najdi svazek.** Ves mívá v různých dobách různé fary (mateřská do 1784, nové
+   v 19. století). Začni `python3 -I tools/fary.py hledej <ves>` (společný přehled projektů; „PŘEKRYV“ = hledej v obou
+   farách). Co chybí, hledej v katalogu podle **vsi** přes **všechny stránky výsledků** (MZA: `fary.py mza <ves>`) a zapiš
+   `fary.py zapis` (`data.md`). Když se zápis dvakrát nenajde, vrať se k otázce, kde jinde se ves mohla zapisovat. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
    `python3 -I tools/portafontium.py obec "Obec"`, Praha: `tools/ahmp_search.sh` (do 30. 11. 2026, pak Claude in Chrome), SOA Litoměřice `litomerice.py`,
    židovské matriky `vademecum.py`, Vídeň `matricula.py`; další v `reference/portaly.md`. **SOA Praha, MZA Brno a SOA Třeboň
    jen v prohlížeči** – přes `tools/prohlizec.py` (vlastní prohlížeč s pauzami brzdy, `portaly.md`); **ZA Opava a AHMP (od 30. 11. 2026)
@@ -108,7 +113,8 @@ Základní smyčka pro každou osobu:
    Sňatek hledej nejdřív ve farnosti nevěsty. Je-li ke svazku rejstřík, začni jím.
 4. **Než stáhneš, zeptej se, co už víš:** `rejstrik.py svazek <svazek>` (co už jsme prošli), **mapa knihy**
    `mapa.py hledej aron <svazek> --pismeno F | --rok 1856` (který snímek – jen rada), `pracovni_prehled.py --hledej "…"`.
-   Stažený snímek popiš do mapy (`mapa.py zapis`). U knihy řazené po vsích nejdřív **náhled knihy** `mapa_knihy.py`.
+   Stažený snímek popiš do mapy (`mapa.py zapis`). Kde má kniha rejstřík, co v ní chybí a tipy ke čtení: `knihy.py ukaz|zapis <klíč>`.
+   U knihy řazené po vsích nejdřív **náhled knihy** `mapa_knihy.py`.
    Na čtení vždy **plné rozlišení** (úroveň `0`). Najdi zápis, **přečti ho sám ze snímku**. Nástroj nefunguje?
    `tools/smoke_test.py <nástroj>`.
 5. **Zapiš nález jedním příkazem** `python3 -I tools/nalez.py nahled|zapis pracovni/nalez.json` (vzor v `--help`):
@@ -132,7 +138,13 @@ Pravidla, která chrání kvalitu:
 - **`doc` jen ověřené čtení.** Zápis přečtený na snímku ověří **kontrolní čtení stejných pevných polí** (`reference/zapisy.md`,
   porovná `tools/cteni.py`, dávku naslepo připraví `cteni.py davka`): shoda pole = ověřeno, **neshoda = spor pro uživatele** (níže), nikdy třetí
   a čtvrté čtení. Shoda jména a doby bez přímého dokladu = `prob` + poznámka proč.
+- **Při čtení jde o správnost, ne o rychlost.** Jména a letopočty čti ze zvětšeného výřezu a první písmeno příjmení
+  ověř vždy (`matriky.md` → Čtení písma) – chybné příjmení zavede hledání k cizímu rodu.
 - **Nic nedomýšlej.** Nejisté čtení „(?)“, rozpory zapiš do `ISSUES`. Písaři se pletli (jména sourozenců, věk, Anna/Františka).
+- Po přečíslování předků oprav i odkazy na jejich čísla (`data.md` → Odkazy na osoby).
+- **Když čtení nejde** (hodně „[…]“, nečteš jména a obce) – i u jediného obrázku od uživatele – zjisti příčinu
+  (rozlišení, kontrast, písmo, kontext), zkus ji odstranit a uživateli napiš proč a co pomůže
+  (`matriky.md` → Když se zápis nedaří přečíst).
 - **Čti celý zápis včetně okrajů** – pozdější poznámky o úmrtí, sňatku, legitimaci bývají nejcennější.
 - **U úmrtí čti i příčinu:** původní výraz, překlad a jistotu (`reference/data.md`); diagnózu nedomýšlej.
 - **Rodina přes čísla domů**: stejné číslo popisné a řemeslo přes generace je silná stopa; v knize hledej celé domácnosti.
@@ -143,6 +155,8 @@ Pravidla, která chrání kvalitu:
   přednost (`reference/scitani.md`).
 - U úředníků, vojáků, lékařů, učitelů, farářů zkus noviny a ročenky (`portaly.md` → Noviny); pro 17. století soupis
   poddaných 1651, berní rulu a gruntovní knihy (`portaly.md` → Starší prameny) – matriky před ~1650 skoro nejsou.
+- **Když matrika nestačí** (původ přistěhovalce či vojáka, chybějící rodiče, mlynář, svobodník): `portaly.md` → Starší prameny.
+- **Otazníky z prvního čtení nejdřív projdi sám, silnějším modelem** (`matriky.md` → Sporná čtení). Většinu tak rozhodneš bez uživatele.
 - **Spornou věc**, kterou nerozhodneš (dvě čtení pole, dva kandidáti), ukaž uživateli s výřezem a nech ho rozhodnout; do té
   doby `prob` a položka v `STAV.md` → „Čeká na rozhodnutí“. Desítky sporů po velkém kole nedávej do chatu po jednom:
   sesbírej je do `pracovni/sporna_cteni.json` (klíč zápisu, výřez, pole, obě čtení, tvůj návrh) a udělej jednu stránku, kde
@@ -164,9 +178,12 @@ pro každý web pro všechny procesy na počítači.
 - **Síť jen přes brzdu, i u pomocníků:** vlastní skript `python3 -I tools/slusne.py pracovni/x.py …`, curl
   `python3 -I tools/slusne.py curl …` (jedna adresa na příkaz), shellový skript `python3 -I tools/slusne.py bash pracovni/x.sh`.
   Přímé `curl`/`wget` na weby archivů zastaví hlídač sítě; `localhost` a vlastní nasazený web jde testovat normálně.
+  V Codexu hlídač nefunguje, platí jen toto pravidlo.
 - **Hláška „slusne: … je zastavený“ (kód 3)** = archiv dal najevo, že ho zatěžujeme (429/503/403, stránka
   „zablokováno“, spojení odmítnuto). Nezkoušej to znovu, neobcházej to (jiný nástroj, prohlížeč, jiná síť, VPN,
   mobilní data), řekni to uživateli a dělej jinou práci. Stav: `slusne.py stav`. `slusne.py odblokuj` jen když víš, že šlo o tvou chybu (špatná adresa).
+- **Varování v prohlížeči** („Příliš mnoho požadavků“, „varování 1 z 5“) ber stejně: přestaň, zapiš ho
+  (`slusne.py zastav <web> "…"`), řekni to uživateli a na tom archivu ten den nepokračuj.
 - **Výpadky** (večer a v noci, údržba, prošlý certifikát): nástroj hlásí „neodpovídá“ a brzda po 3 neúspěšných
   spojeních za sebou web zastaví. Přepni na jiný archiv nebo práci. Kontrolu certifikátu nikdy nevypínej, na prošlý jen počkej.
 - **V prohlížeči** hlídá tempo `tools/prohlizec.py` (aspoň **10 s** mezi stránkami, u MZA 15 s). Kde čteš jinak
@@ -180,7 +197,8 @@ pro každý web pro všechny procesy na počítači.
   stránky.
 - **Na jeden archiv nejvýš jeden pomocník.** Víc projektů na jednom počítači má jednu IP adresu.
 - **Mezipaměť obrázků:** co se stáhne přes brzdu, uloží se a příště se vezme z disku (`tools/cache.py`, společná pro
-  všechny projekty; `cache.py stav` ukáže úsporu).
+  všechny projekty; `cache.py stav` ukáže úsporu). Jinou velikost nebo složku nastaví uživatelské
+  `~/.claude/settings.json` (`env`: `RODOKMEN_SNIMKY_GB`, `RODOKMEN_SNIMKY`), jen se souhlasem.
 
 ### Pomocníci (subagenti) – šetrně
 
@@ -189,13 +207,14 @@ jinou větev nebo archiv. Stojí hodně kreditů – před velkým kolem řekni 
 schválit; ověření a zápis do dat děláš ty.
 
 - Pomocník jen na velký oddělený úkol, pár snímků přečti sám.
-- **Model vždy napiš** (Agent s `model`), jinak zdědí tvůj: kniha **s rejstříkem** `"sonnet"`, silnější jen na knihu
+- **Model vždy napiš** (Agent s `model`), jinak zdědí tvůj (Codex: `spawn_agent` s levnějším modelem): kniha **s rejstříkem** `"sonnet"`, silnější jen na knihu
   **bez rejstříku** (hledání naslepo).
 - **Úkoly krátké** (načtený snímek se platí v každém dalším kroku): jeden svazek a otázka, do 40 snímků, pak zapsat,
   kam došel, a skončit.
 - Přesné zadání: svazek, snímky, koho hledat, struktura pramene, výsledek po **pevných polích** (klíč, snímek,
   souřadnice), pasti z `matriky.md` a brzda (při hlášce „zastavený“ skončit). Rejstřík po sloupcích
-  (`mapa_knihy.py … --sloupce`). Nové osoby dočasně (`nova1`), čísla určíš ty.
+  (`mapa_knihy.py … --sloupce`). Nové osoby dočasně (`nova1`), čísla určíš ty. Výsledky
+  hledání v katalogu ať čte do poslední stránky.
 - Pomocník píše jen do `pracovni/pom_<větev>/`, **do `data/` nikdy**. Zapisuješ ty; výstupy nemaž, dokud nejsou vytěžené.
 - **Záporný výsledek pomocníka („prošel jsem snímky 20–60, není tam“) není hotový výsledek** – chybné „není“ schová
   předka natrvalo. Přijmi ho jen s dokladem (`matriky.md` → Doklad záporného výsledku).
@@ -284,10 +303,13 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 
 ## Nástroje (`tools/`, z kořene projektu `python3 -I tools/<nástroj>`, skripty `.sh` přes `bash`; přepínače vypíše `--help`)
 
+Čti z výřezů (`x0,y0,x1,y1`) z plného rozlišení, ne z celé stránky: Claude větší obrázek před čtením zmenší (zhruba nad 1500 až
+2500 px na delší straně). Portály s dlaždicemi (eBadatelna, Opava, MZA) mají vlastní postup v `reference/portaly.md`.
+
 | Nástroj | K čemu |
 |---|---|
 | `aron_search.py`, `aron_img.py` | ARON (SOA Zámrsk): hledání svazků; snímek (úroveň `0` = plné rozlišení), trvalý odkaz, zápis svazku |
-| `portafontium.py`, `litomerice.py`, `soal_zoomify.py` | SOA Plzeň (Porta fontium), SOA Litoměřice (hledání, snímek Zoomify) |
+| `portafontium.py`, `litomerice.py`, `soal_zoomify.py` | SOA Plzeň (Porta fontium, i gruntovní knihy), SOA Litoměřice (hledání, snímek Zoomify) |
 | `ahmp_search.sh`, `ahmp_scan.py`, `policie_prihlasky.py` | Praha: matriky AHMP (jen do 30. 11. 2026, pak Claude in Chrome), policejní přihlášky 1850–1914 |
 | `ebadatelna.py`, `mza.py` | SOA Praha (náhled a výřez ze snímku z prohlížeče), MZA Brno (jen hledání) |
 | `prohlizec.py`, `matricula_snimek.js` | vlastní prohlížeč pro portály bez skriptů (Playwright, pauzy brzdy); snímek z Matriculy |
@@ -299,6 +321,10 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 | `mapa.py` | **mapa knihy**: co který snímek svazku pokrývá (`hledej`, `zapis`, `stav`), sdílená pro všechny projekty |
 | `mapa_knihy.py` | **náhled knihy**: montáž záhlaví snímků (oddíly po vsích) a sloupců rejstříku (`--sloupce`) |
 | `cache.py`, `pracovni_prehled.py` | sdílená mezipaměť snímků (`z-chromu`: celý snímek ZA Opava a AHMP z mezipaměti Chromu); co už leží v `pracovni/` |
+| `ahmp_odkaz.py` | převod starých odkazů AHMP na nový tvar podle mapy (`portaly.md` → AHMP) |
+| `cintoriny.py` | hroby na slovenských hřbitovech (cintoriny.sk) |
+| `zayt.py` | židovské matriky a familiantské knihy (zayt.org) |
+| `fary.py`, `knihy.py` | společné přehledy: ves → fara → archiv s dostupnými roky; pomůcky ke knihám (`data.md`) |
 | `folio.py` | folio nebo strana → číslo snímku z několika známých dvojic (`matriky.md`) |
 | `nalez.py`, `cteni.py` | zápis nálezu jedním příkazem (`--dum`); kontrolní čtení po pevných polích (`davka`, `porovnej`, `spory`) |
 | `vyrez.py`, `ramecek.py`, `overit.py` | výřez (zlomky stránky; `--kontrast`, `--zacernit` u dokladů), rámeček (zlomky výřezu), ověření čtení na dvou polovinách |
