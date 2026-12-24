@@ -10,6 +10,29 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.2 – 24. 12. 2026
+
+Formát dat se nemění, přibyl jen nepovinný údaj `"dum"` v `mista.json`. **Web teď potřebuje Node.js 22.23.4 nebo novější**
+(dřív 22.19.0); starší verzi před aktualizací projektu povyšte, jinak se web nesestaví.
+
+### Nové
+
+- Export GEDCOM zapisuje křest, pohřeb a kremaci jako samostatné události, přidá povolání a označí jako zemřelé i dávné
+  předky bez data úmrtí. Chybějící obec si nedomýšlí a na konci vypíše, kolik čeho vyvezl (originál #324).
+- Konkrétní dům na mapě: s `"dum": true` v `mista.json` má malou značku přímo na adrese a nepočítá se za obec (PR #169).
+- Export webu upozorní, když po změně údajů osoby odkaz v textu vede na jejího jmenovce. Porovnává s předchozím
+  exportem, takže poprvé si jen zapamatuje stav (originál #326, #283).
+- Kontrola dat upozorní na „roz.“ ve jméně osoby; patří tam jen rodné příjmení.
+
+### Opravy
+
+- Údaje o osobě jsou na webu chronologicky: narození první, úmrtí poslední (PR #226).
+- Šablona webu používá Astro 7.5.3 a novější závislosti.
+
+### Návody
+
+- U ZA Opava a Archivu hl. m. Prahy Claude předem řekne, že čtení může odmítnout i uprostřed práce (originál #320).
+
 ## 0.13.1-fork.1 – 24. 12. 2026
 
 Fork stojí na verzi 0.13.1 originálu: přebírá vše z verzí 0.12.2 až 0.13.1 (popis níže) a tři zatím nesloučené opravy.

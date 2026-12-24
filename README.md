@@ -22,7 +22,7 @@ Vznikl při skutečném hledání předků jedné rodiny.
 > skriptem a co jen v prohlížeči) fork dodržuje. Kdo přechází z originálu, najde postup v části
 > [Přechod z originálu](#přechod-z-originálu).
 
-**Aktuální verze: 0.13.1-fork.1 (vydána 24. 12. 2026).** Skill se průběžně vyvíjí – opravuji chyby a doplňuji postupy pro další archivy
+**Aktuální verze: 0.13.1-fork.2 (vydána 24. 12. 2026).** Skill se průběžně vyvíjí – opravuji chyby a doplňuji postupy pro další archivy
 podle toho, na co narazíte vy. Jak aktualizovat, najdete v části [Aktualizace](#aktualizace), přehled změn
 po verzích v [CHANGELOG.md](CHANGELOG.md).
 
@@ -85,7 +85,7 @@ s přepisem a překladem, „Co hledáme“ a deník hledání. **[Podívejte se
 AI se vyvíjí rychle a za pár měsíců může skill dávat lepší, nebo jen jiné výsledky. Proto je tu uvedeno, s čím byl
 vyzkoušený.
 
-- **Stav k 24. 12. 2026 (verze 0.13.1-fork.1):** v Claude Code používejte jako hlavní model **Claude Opus 5.6**, staré písmo
+- **Stav k 24. 12. 2026 (verze 0.13.1-fork.2):** v Claude Code používejte jako hlavní model **Claude Opus 5.6**, staré písmo
   čte výrazně lépe než předchozí Opus 5.5. Pomocníci, kteří hledají a čtou matriky jako první, běží na **Claude Sonnet 5.6**.
   Každý zápis se čte podruhé po pevných polích; co se neshoduje, rozhoduje uživatel nad výřezem.
 - **V Codexu** (zkušebně) doporučuji na čtení matrik model **GPT-6.3-Astra**.
