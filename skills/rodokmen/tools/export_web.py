@@ -1196,6 +1196,34 @@ def main():
             return 2 * k
         return k >> (g - 3) if g >= 3 else None
 
+    def chrono_facts(facts):
+        """Údaje o osobě chronologicky: narození/křest první, úmrtí/pohřeb poslední,
+        ostatní podle prvního data v textu; údaj bez data zůstane za údajem, za kterým byl."""
+        def date_key(t):
+            m = re.search(r"(?:(\d{1,2})\.\s*(?:(\d{1,2})\.|([IVX]{1,4})\.?)\s*)?\b(1[4-9]\d\d|20\d\d)\b", t)   # první datum, i jen rok
+            if not m:
+                return None
+            rom = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+            return (int(m[4]), int(m[2] or 0) or (rom.index(m[3]) + 1 if m[3] in rom else 0), int(m[1] or 0))
+
+        def cat(t):
+            s = t.lstrip()
+            if s.startswith(("*", "~")):
+                return 0
+            if s.startswith("†") or s.lower().startswith(("pohřben", "zemřel")):
+                return 2
+            return 1
+
+        keyed, prev = [], (0, 0, 0)
+        for i, t in enumerate(facts):
+            dk = date_key(t)
+            if dk is None:
+                dk = prev
+            else:
+                prev = dk
+            keyed.append(((cat(t), dk if cat(t) == 1 else (0, 0, 0), i), t))
+        return [t for _, t in sorted(keyed, key=lambda x: x[0])]
+
     people = {}
     for k, p in sorted(P.items()):
         if k not in slugs or k in SAME:
@@ -1207,7 +1235,7 @@ def main():
         people[slugs[k]] = dict(
             k=k, slug=slugs[k], name=puvodni(p), modern=p["n"], zap=p.get("zap", []), y=p.get("y", ""), years=years(p.get("y")), dates=full_dates(p), st=p.get("st", "unk"),
             status=STATUS.get(p.get("st"), ""), gen=gen(k), sex="M" if k == 1 and p.get("sex", "M") == "M" or k > 1 and k % 2 == 0 else "F",
-            rel=relation(k), line=line_of(k), facts=p.get("f", []), note=p.get("note", ""), vyz=p.get("vyz", ""), records=[r for r in p.get("r", []) if r in recs], recRoles=dict(p.get("_role") or {}),
+            rel=relation(k), line=line_of(k), facts=chrono_facts(p.get("f", [])), note=p.get("note", ""), vyz=p.get("vyz", ""), records=[r for r in p.get("r", []) if r in recs], recRoles=dict(p.get("_role") or {}),
             father=slugs.get(2 * k), mother=slugs.get(2 * k + 1),
             fatherUnknown=(2 * k in P and placeholder(P[2 * k])), motherUnknown=(2 * k + 1 in P and placeholder(P[2 * k + 1])),
             child=slugs.get(k // 2) if k > 1 else None, spouse=slugs.get(k ^ 1) if k > 1 else None,
@@ -1254,7 +1282,7 @@ def main():
         others.append(dict(id=f"o:{oid}", name=o["n"], y=o.get("y", ""), years=years(o.get("y")), sex=o.get("sex", ""),
                            st=o.get("st", ""), status=STATUS.get(o.get("st"), ""), father=ref(o.get("otec")),
                            mother=ref(o.get("matka")), partners=[x for x in map(ref, o.get("partner", [])) if x],
-                           facts=o.get("f", []), note=o.get("note", ""), records=[r for r in o.get("r", []) if r in recs], recRoles=dict(o.get("_role") or {})))
+                           facts=chrono_facts(o.get("f", [])), note=o.get("note", ""), records=[r for r in o.get("r", []) if r in recs], recRoles=dict(o.get("_role") or {})))
         if oid in skryti_r:
             others[-1].update(facts=[], records=[], note=pozn_skryti(o))
             skryto += 1
