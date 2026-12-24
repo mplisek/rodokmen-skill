@@ -22,6 +22,8 @@ Použití (z kořene projektu): python3 -I tools/otazky.py <příkaz> …
   vykresli --druh rodina|pramen [--nazvy-rodu '{"8": "Novákové"}']   Markdown pro export webu (jen potvrzené)
   over                     zkontroluje celý soubor
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import argparse
 import datetime
 import json

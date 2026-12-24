@@ -27,7 +27,7 @@ class Dodrzovani(unittest.TestCase):
         self.p, self.prepisy = t / "projekt", t / "prepisy"
         (self.p / "tools").mkdir(parents=True)
         self.prepisy.mkdir()
-        for f in ("dodrzovani.py", "spotreba.py"):
+        for f in ("dodrzovani.py", "spotreba.py", "prikazy.py"):
             shutil.copy(TOOLS / f, self.p / "tools" / f)
 
     def tearDown(self):

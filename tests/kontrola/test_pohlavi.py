@@ -50,7 +50,7 @@ def kontrola(P, SAME=None, web=None, zaznamy=(), prepisy=None):
     try:
         os.makedirs(os.path.join(d, "data"))
         os.makedirs(os.path.join(d, "tools"))
-        for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py"):   # fork: závislosti kontrola.py
+        for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py", "prikazy.py", "soubory.py"):   # fork: závislosti kontrola.py
             shutil.copy(os.path.join(os.path.dirname(KONTROLA), n), os.path.join(d, "tools"))
         zdroj = P if isinstance(P, str) else f"P = {P!r}\n"
         with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:

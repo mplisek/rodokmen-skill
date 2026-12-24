@@ -14,6 +14,8 @@ Použití (z kořene projektu):
 
 Knihovna: `dopln_r(ns, zaznamy)` doplní do seznamů `r` osob klíče zápisů, kde je osoba účastníkem (volá export webu, kontrola a kontext).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import json
 import os
 import re

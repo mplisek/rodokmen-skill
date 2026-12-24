@@ -243,7 +243,7 @@ def test_kontrola():
         for f in ("zaznamy.json", "prepisy.json"):
             zapis(os.path.join(tmp, "data", f), "[]" if f == "zaznamy.json" else "{}")
         os.makedirs(os.path.join(tmp, "tools"))
-        for f in ("kontrola.py", "graf.py", "ged_import.py", "chronologie.py", "datumy.py", "jmena.py",
+        for f in ("kontrola.py", "prikazy.py", "soubory.py", "graf.py", "ged_import.py", "chronologie.py", "datumy.py", "jmena.py",
                   "export_web.py", "obraz.py", "pohled.py", "ucastnici.py"):   # fork: další závislosti kontrola.py
             shutil.copy(os.path.join(TOOLS, f), os.path.join(tmp, "tools", f))
         r = subprocess.run(PY + [os.path.join(tmp, "tools", "kontrola.py")], capture_output=True, text=True,

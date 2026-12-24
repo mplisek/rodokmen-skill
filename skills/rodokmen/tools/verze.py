@@ -13,6 +13,8 @@ bez sítě nebo při chybě se ho prostě nezeptá. Poslední řádek začíná 
 Kopie v tools/ projektu najde nainstalovaný skill sama (registr pluginů Claude Code, ~/.claude/skills/rodokmen, Codex).
 Kód je vždy 0 (kontrola nesmí zastavit práci).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import glob, json, os, re, sys, time, urllib.request
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo kontroly (jinak by „--help“ bral jako složku projektu)
     print(__doc__.strip())
@@ -174,11 +176,11 @@ def main():
         print(f"→ PROJEKT_NOVEJSI: projekt je z verze {projekt}, nainstalovaný skill je starší ({skill}). Projekt neaktualizuj\n"
               "  (vrátil bys ho ke starší verzi); ať uživatel aktualizuje skill (viz README, část Aktualizace).")
     elif projekt_dir and s and (not p or s > p):
-        print(f"→ AKTUALIZUJ_PROJEKT: skill {skill} je novější než projekt. Nabídni aktualizaci projektu:\n"
-              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>")
+        print(prikaz(f"→ AKTUALIZUJ_PROJEKT: skill {skill} je novější než projekt. Nabídni aktualizaci projektu:\n"
+              f"  python3 -I {os.path.join(SKILL, 'tools', 'novy_projekt.py')} <složka projektu>"))
     elif not s:
-        print("→ SKILL_NEZJISTEN: nainstalovaný skill jsem nenašel, verzi skillu neporovnávám. Spusť kontrolu ze složky\n"
-              "  skillu: python3 -I SKILL_DIR/tools/verze.py <složka projektu>")
+        print(prikaz("→ SKILL_NEZJISTEN: nainstalovaný skill jsem nenašel, verzi skillu neporovnávám. Spusť kontrolu ze složky\n"
+              "  skillu: python3 -I SKILL_DIR/tools/verze.py <složka projektu>"))
     else:
         print("→ AKTUALNI")
 

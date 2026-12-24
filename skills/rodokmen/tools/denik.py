@@ -17,6 +17,8 @@ Použití (z kořene projektu): python3 -I tools/denik.py <příkaz> …
 Pravidla: reference/zapisy.md, ADR 0002. Zakázané v textech pro web: čísla úkolů, jména agentů a modelů, cesty, údaje
 o procesu, opravy uvnitř textu, mezera před dvojtečkou, šipky.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import argparse
 import json
 import os
@@ -28,6 +30,7 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 import zaznamy_store as store  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -493,7 +496,7 @@ def cmd_migruj(a):
     with store.Zamek(LOG):
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        os.replace(tmp, LOG)
+        soubory.presun(tmp, LOG)
     os.makedirs(os.path.dirname(PROTOKOL), exist_ok=True)
     with open(PROTOKOL, "w", encoding="utf-8", newline="\n") as f:
         f.write("# Migrace deníku: protokol\n\n")

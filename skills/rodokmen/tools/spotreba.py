@@ -17,6 +17,8 @@ Použití:
 s různou cenou, proto tabulka uvádí model u každé role. Záznamy se hledají v ~/.claude/projects/<složka projektu>; jinou složku
 zadá proměnná RODOKMEN_PREPISY.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import argparse
 import collections
 import datetime

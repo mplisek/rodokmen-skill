@@ -19,8 +19,12 @@ a odkazy vypíše i s délkou. Při dalším spuštění nahradí jen tento odd�
 Chybí-li jedna ze značek, nástroj koncept nezmění a skončí chybou.
 Odkaz mailto: delší než 1800 znaků některé programy uříznou – nástroj na to upozorní. Nic neodesílá.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import os, re, shutil, sys, tempfile, urllib.parse
 from pathlib import Path
+
+from soubory import presun  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -97,7 +101,7 @@ def zapis(src, obsah):
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             f.write(obsah)
         shutil.copymode(str(src), tmp)
-        os.replace(tmp, str(src))   # při chybě zůstane původní koncept
+        presun(tmp, str(src))   # při chybě zůstane původní koncept
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)

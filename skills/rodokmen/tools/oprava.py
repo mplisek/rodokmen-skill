@@ -32,10 +32,12 @@ Povýšení přepíše odkazy na osobu na nové číslo; smazat jde jen osobu, n
 Postup: (1) kontrola všech změn – důvod a doklad povinné, položka musí existovat (nebo „nove“), jen povolená pole a platné hodnoty
 (druh N/O/Z/B/S/J, svazek z katalogu, souřadnice, stav osoby, osoby v otec/matka/osoby/rc existují, fakt k nahrazení existuje);
 (2) zápis všech změn (formát souborů zůstane: tools/zapis.py, u osoby.py jen text dotčené položky – tools/osoby_upravy.py);
-(3) tools/kontrola.py – přibude-li chyba, všechno se vrátí; (4) řádek do data/opravy.jsonl (co bylo, co je, důvod, doklad).
+(3) tools/kontrola.py – přibude-li chyba nebo zápis selže, všechno se vrátí; (4) řádek do data/opravy.jsonl (co bylo, co je, důvod, doklad).
 Pak vypíše, které soubory uložit (git add … && git commit). Web se tu nesestavuje: před nasazením ho ověří brána (tools/brana.py).
 Kód 0 = opraveno nebo nic ke změně, 1 = odmítnuto nebo vráceno.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import datetime
 import json
 import os
@@ -45,6 +47,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import osoby_presun  # noqa: E402
+import soubory as uloziste  # noqa: E402
 import zapis  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -384,8 +387,7 @@ def proved(plan):
             text = osoby_upravy.uloz_otazku(text, z.get("puvodni"), {**stara, **hodnoty})
     if text is not None:
         compile(text, cesta_osob, "exec")   # pojistka: osoby.py musí zůstat platný Python
-        with open(cesta_osob, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        uloziste.zapis_text(cesta_osob, text)
 
 
 def chyby_kontroly():
@@ -448,28 +450,27 @@ def main(argv=None):
         zaloha[p] = open(p, "rb").read() if os.path.exists(p) else None
 
     def vrat(duvod):
-        for p, obsah in zaloha.items():
-            if obsah is None:
-                if os.path.exists(p):
-                    os.remove(p)
-            else:
-                with open(p, "wb") as f:
-                    f.write(obsah)
-        print(f"vráceno, nic se nezměnilo: {duvod}")
+        potize = uloziste.obnov(zaloha)
+        if potize:
+            print(f"POZOR, vráceno jen zčásti: {duvod}\n  " + "\n  ".join(potize))
+        else:
+            print(f"vráceno, nic se nezměnilo: {duvod}")
         return 1
 
     pred = chyby_kontroly()
     try:
         proved(plan)
-    except (SystemExit, ValueError, SyntaxError) as e:
+    except (SystemExit, ValueError, SyntaxError, OSError) as e:
         return vrat(f"zápis selhal ({e})")
     nove = sorted(chyby_kontroly() - pred)
     if nove:
         return vrat("po opravě hlásí kontrola dat nové chyby:\n  " + "\n  ".join(nove))
     zaznam = {"cas": datetime.datetime.now().isoformat(timespec="seconds"), "duvod": o["duvod"].strip(), "doklad": o["doklad"].strip(),
               "zmeny": plan}
-    with open(os.path.join(ROOT, HISTORIE), "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(zaznam, ensure_ascii=False) + "\n")
+    try:
+        uloziste.pripis(os.path.join(ROOT, HISTORIE), json.dumps(zaznam, ensure_ascii=False) + "\n")
+    except OSError as e:   # bez řádku v historii oprava neplatí
+        return vrat(f"historii oprav nejde zapsat ({e})")
     soubory = sorted({SOUBORY[z["soubor"]] for z in plan}) + [HISTORIE]
     if presun:   # povýšení mohlo přepsat i další soubory s odkazy
         soubory = sorted(rel for rel, p in ((r, os.path.join(ROOT, r)) for r in osoby_presun.SOUBORY)

@@ -28,6 +28,8 @@ junction) mimo projekt a na místě záloh, složku místo souboru a cesty liš�
 Projekt bez .skill_sablona/ (ze starší verze) přepíše a původní verze změněných souborů uloží do
 pracovni/zaloha_<datum>/puvodni/.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
@@ -466,8 +468,8 @@ def main():
     if not denik_byl and os.path.exists(os.path.join(datovy, "research_log.md")) and os.path.exists(os.path.join(datovy, "denik.jsonl")):
         if os.path.getsize(os.path.join(datovy, "denik.jsonl")) == 0:
             os.remove(os.path.join(datovy, "denik.jsonl"))
-        print("POZOR: deník je ve starém tvaru data/research_log.md; převeď ho: python3 -I tools/denik.py migruj "
-              "a pak denik.py overit-migraci")
+        print(prikaz("POZOR: deník je ve starém tvaru data/research_log.md; převeď ho: python3 -I tools/denik.py migruj "
+              "a pak denik.py overit-migraci"))
     # po přechodu na denik.jsonl: vlastní CLAUDE.md a STAV.md projektu se nepřepisují – upozornit na staré odkazy
     if os.path.exists(os.path.join(datovy, "denik.jsonl")) and not os.path.exists(os.path.join(datovy, "research_log.md")):
         for f in ("CLAUDE.md", os.path.join("data", "STAV.md")):
@@ -528,8 +530,8 @@ def main():
     if not kolize(dst, os.path.join(dst, ".skill_verze")):   # SKILL.md podle něj nabídne aktualizaci; odkaz nahradí
         zapis(os.path.join(dst, ".skill_verze"), cti(os.path.join(SKILL, "VERZE")))
     if stara_v is not None and stara_v.strip() != nova_v.strip():
-        print(f"Verze skillu v projektu se změnila ({stara_v.strip()} → {nova_v.strip()}): před nasazením spusť bránu "
-              "(po sestavení webu: python3 -I tools/brana.py).")
+        print(prikaz(f"Verze skillu v projektu se změnila ({stara_v.strip()} → {nova_v.strip()}): před nasazením spusť bránu "
+              "(po sestavení webu: python3 -I tools/brana.py)."))
     print("Projekt připraven:", dst)
     for k, popis in (("prepsano", "Přepsáno novou verzí (bez vlastních úprav)"),
                      ("zalohovano", "Přepsáno, původní verze je v " + os.path.join(zaloha, "puvodni")
@@ -546,8 +548,8 @@ def main():
             for f in vysl[k]:
                 print("  " + f)
     if vysl["konflikt"] or vysl["odstraneno"]:
-        print("Hlásí se při každé aktualizaci, dokud je nevyřešíte. Po ručním převzetí změn spusťte:\n"
-              f"  python3 -I {os.path.abspath(__file__)} {dst} --vyreseno <soubor> [--vyreseno <soubor> …]")
+        print(prikaz("Hlásí se při každé aktualizaci, dokud je nevyřešíte. Po ručním převzetí změn spusťte:\n"
+              f"  python3 -I {os.path.abspath(__file__)} {dst} --vyreseno <soubor> [--vyreseno <soubor> …]"))
     if any(f.startswith("web/") for k in ("prepsano", "zalohovano", "slouceno") for f in vysl[k]):
         print("Ve web/ pak `npm ci`, `npm run data` a `npm run build` (s Node.js >=22.23.4). Běžící místní náhled "
               "(`npm run nahled`, `npm run dev`) nejdřív ukonči – na Windows jinak `npm ci` skončí EPERM.")

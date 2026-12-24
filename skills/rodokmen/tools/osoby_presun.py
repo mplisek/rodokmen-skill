@@ -17,6 +17,7 @@ import re
 import runpy
 
 import osoby_upravy
+import soubory  # noqa: E402
 import zapis
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -151,8 +152,7 @@ def _nahrad_retezce(text, stare, nove):
 
 
 def _zapis_text(rel, text):
-    with open(_cesta(rel), "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    soubory.zapis_text(_cesta(rel), text)
 
 
 def proved(plan):

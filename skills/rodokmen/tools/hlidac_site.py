@@ -42,6 +42,8 @@ RADA = ("Síť na weby archivů jen přes brzdu proti zablokování (tools/slusn
         "  python3 -I tools/slusne.py pracovni/x.py …   místo python3 pracovni/x.py (skript se síťí)\n"
         "  python3 -I tools/slusne.py bash pracovni/x.sh …\n"
         "Nástroje v tools/ brzdu mají samy, spouštěj je normálně. Brzdu neobcházej (jiný příkaz, prohlížeč).")
+PY3 = "python -I -X utf8" if os.name == "nt" else "python3 -I"   # hlídač nic z tools/ nenačítá: chyba importu by ho vypnula
+RADA = RADA.replace("python3 -I", PY3)
 
 
 def vlastni_domeny(*slozky):
@@ -249,7 +251,7 @@ def brana_duvod(tool, cmd, cwd):
     except (OSError, ValueError, AttributeError):
         stav = "brána ještě neběžela (chybí nebo je poškozený pracovni/brana.json)"
     return (f"Hlídač nasazení: {stav}. Před nasazením (i testovacím) musí být brána zelená pro aktuální verzi:\n"
-            "  python3 -I tools/brana.py        (po sestavení webu: cd web && npm run build)")
+            f"  {PY3} tools/brana.py        (po sestavení webu: cd web && npm run build)")
 
 
 def main():

@@ -8,6 +8,7 @@ web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
 import datetime, glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
 import concurrent.futures as cf
 if __name__ == "__main__" and sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu (ne při importu z kontrola.py)
@@ -784,7 +785,7 @@ def poznamky_files(otisky, klice=None):
           .replace("{{STRANKY}}", json.dumps(stranky, sort_keys=True)))
 
 
-AKTUALIZUJTE = "Aktualizujte projekt: python3 -I <skill>/tools/novy_projekt.py <složka projektu>"
+AKTUALIZUJTE = prikaz("Aktualizujte projekt: python3 -I <skill>/tools/novy_projekt.py <složka projektu>")
 
 
 def _odkazy_web(cfg):
@@ -804,8 +805,8 @@ def load_otisky(cfg=None):
         if "zruseno" in z:   # zrušený odkaz: záznam zůstává jen kvůli id
             continue
         if not re.fullmatch(r"[0-9a-f]{64}", str(z.get("otisk", ""))):
-            sys.exit(f"CHYBA: v data/pozvanky.json má odkaz {z.get('id', '?')} neplatný otisk. "
-                     f"Vytvořte mu nový: python3 -I tools/pozvanky.py nova {z.get('id', '<id>')}")
+            sys.exit(prikaz(f"CHYBA: v data/pozvanky.json má odkaz {z.get('id', '?')} neplatný otisk. "
+                     f"Vytvořte mu nový: python3 -I tools/pozvanky.py nova {z.get('id', '<id>')}"))
         otisky.append(z["otisk"])
     return otisky
 
@@ -889,8 +890,8 @@ def login_files(cfg, otisky, odkazy=None, pristupy=None, klice=None, hotovy_pris
             k = klice.get(o) or dict(id="?", pristup=None)
             pid = k["pristup"] or "vse"
             if pid not in ids:
-                sys.exit(f"CHYBA: osobní odkaz {k['id']} patří k přístupu „{pid}“, který ve web.json → pristupy není "
-                         f"(jsou: {', '.join(ids)}). Změňte ho: python3 -I tools/pozvanky.py pristup {k['id']} <přístup>")
+                sys.exit(prikaz(f"CHYBA: osobní odkaz {k['id']} patří k přístupu „{pid}“, který ve web.json → pristupy není "
+                         f"(jsou: {', '.join(ids)}). Změňte ho: python3 -I tools/pozvanky.py pristup {k['id']} <přístup>"))
             klice_p[o] = pid
         poznamky_files({h: dict(id=i, poznamky=ids[i]["poznamky"]) for h, i in odpovedi.items()},
                        {o: dict(id=i, poznamky=ids[i]["poznamky"]) for o, i in klice_p.items()})
@@ -954,10 +955,10 @@ def deploy_error(cfg, otisky, odkazy=False):
     login = cfg.get("prihlaseni") or {}
     if norm_answer(login.get("odpoved", "")) or otisky or odkazy or login.get("otevreny") is True:
         return None
-    return ("CHYBA: v data/web.json není odpověď na přihlašovací otázku a v data/pozvanky.json žádný osobní odkaz – "
+    return (prikaz("CHYBA: v data/web.json není odpověď na přihlašovací otázku a v data/pozvanky.json žádný osobní odkaz – "
             "web by byl otevřený komukoli.\n"
             "Nastavte prihlaseni.odpoved, nebo přidejte odkaz: python3 -I tools/pozvanky.py pridej \"Jméno\". "
-            "Otevřený web jen výslovně (když to opravdu chcete) přes prihlaseni.otevreny: true.")
+            "Otevřený web jen výslovně (když to opravdu chcete) přes prihlaseni.otevreny: true."))
 
 
 def apache_files(digest, otevreny, duvod_ne=""):
@@ -1885,11 +1886,11 @@ def main():
         else:
             text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
             if text.strip() and dst == "denik.md":
-                print("POZOR: deník se čte ze starého research_log.md; převeď ho na strukturovaná data: "
-                      "python3 -I tools/denik.py migruj (pak denik.py overit-migraci)")
+                print(prikaz("POZOR: deník se čte ze starého research_log.md; převeď ho na strukturovaná data: "
+                      "python3 -I tools/denik.py migruj (pak denik.py overit-migraci)"))
             elif text.strip() and dst in ("otazky.md", "dotazy.md"):
-                print(f"POZOR: {src} jde na web celý; vybrané a potvrzené otázky: python3 -I tools/otazky.py ze-souboru "
-                      "(data/verejne_otazky.json, na web jde jen potvrzené)")
+                print(prikaz(f"POZOR: {src} jde na web celý; vybrané a potvrzené otázky: python3 -I tools/otazky.py ze-souboru "
+                      "(data/verejne_otazky.json, na web jde jen potvrzené)"))
         text = re.sub(r"^# .*\n", "", text, count=1)
         # rody (zakladatelé) se čtou z komentářů – filtrovat před jejich odstraněním
         if dst == "zajimavosti.md":
@@ -1924,8 +1925,8 @@ def main():
     if pristupy and not pristup:   # jednou za sestavení (správcovská data na konci build.mjs)
         na_vse = sorted(z["id"] for z in load_klice(cfg_puvodni).values() if not z.get("pristup"))
         if na_vse:
-            print(f"POZOR: osobní odkazy {', '.join(na_vse)} vedou na celý web (přístup vse = správce: vidí i žijící "
-                  "a soukromé údaje). Příbuzným dej odkaz k přístupu: python3 -I tools/pozvanky.py pristup <id> <přístup>")
+            print(prikaz(f"POZOR: osobní odkazy {', '.join(na_vse)} vedou na celý web (přístup vse = správce: vidí i žijící "
+                  "a soukromé údaje). Příbuzným dej odkaz k přístupu: python3 -I tools/pozvanky.py pristup <id> <přístup>"))
 
     copied = 0
     sdilene = bool(pristup) and "--sdilene-obrazky" in sys.argv   # obrázky jen do cache, na server je vyrobí --obrazky-do (dist/_o/)

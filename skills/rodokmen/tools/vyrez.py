@@ -40,6 +40,7 @@ PREKRYV = 200        # překryv sousedních dílů širokého řádku, aby slovo
 
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 from obraz import magick, na_srgb   # společný hledač ImageMagicku a převod barev (tools/obraz.py)
 
 
@@ -110,7 +111,7 @@ def zacernit(argv):
     with open(path + ".tmp", "w", encoding="utf-8", newline="\n") as fh:   # celý soubor naráz
         json.dump(docs, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
-    os.replace(path + ".tmp", path)
+    soubory.presun(path + ".tmp", path)
     print("začerněno:", ", ".join(hotovo) + (f"; zacerneno u dokumentu: {osoby}" if osoby else "")
           + " – zkontroluj obrázek, že rodné číslo není čitelné")
 

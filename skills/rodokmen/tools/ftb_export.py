@@ -11,6 +11,8 @@ Použití (z kořene projektu):
 Záloha z MyHeritage (ZIP se souborem <strom>.ftb a složkou Photos/) není GEDCOM, ale databáze SQLite.
 ZIP rozbal do vlastní složky v dokumenty/. Na Windows spouštěj `python -I -X utf8 tools/ftb_export.py …`.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import html, os, pathlib, re, sqlite3, sys
 from collections import defaultdict
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)

@@ -73,7 +73,8 @@ class Zapis(unittest.TestCase):
         (self.p / "tools").mkdir()
         (self.p / "data").mkdir()
         (self.p / "pracovni").mkdir()
-        shutil.copy(TOOLS / "zapis.py", self.p / "tools")
+        for n in ("zapis.py", "soubory.py"):
+            shutil.copy(TOOLS / n, self.p / "tools")
         self.svazky = self.p / "data" / "svazky.json"
         self.svazky.write_text('{\n "a": {\n  "svazek": "A",\n  "snimku": 10\n },\n "b": {\n  "svazek": "B"\n }\n}',
                                encoding="utf-8", newline="\n")

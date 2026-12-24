@@ -46,7 +46,8 @@ def falesny_skill(verze, plugin=False):
     s = os.path.join(tmp, "plugins", "cache", "rodokmen-skill", "rodokmen", verze, "skills", "rodokmen") if plugin \
         else os.path.join(tmp, "skills", f"rodokmen_{verze}")
     os.makedirs(os.path.join(s, "tools"), exist_ok=True)
-    shutil.copy(os.path.join(SKILL, "tools", "verze.py"), os.path.join(s, "tools", "verze.py"))
+    for n in ("verze.py", "prikazy.py"):
+        shutil.copy(os.path.join(SKILL, "tools", n), os.path.join(s, "tools", n))
     open(os.path.join(s, "VERZE"), "w").write(verze + "\n")
     return s
 
@@ -133,7 +134,8 @@ try:
     cfg = os.path.join(tmp, "claude_cfg")
     pr = projekt("0.9.0")
     os.makedirs(os.path.join(pr, "tools"), exist_ok=True)
-    shutil.copy(os.path.join(SKILL, "tools", "verze.py"), os.path.join(pr, "tools", "verze.py"))
+    for n in ("verze.py", "prikazy.py"):
+        shutil.copy(os.path.join(SKILL, "tools", n), os.path.join(pr, "tools", n))
     env = dict(ENV, CLAUDE_CONFIG_DIR=cfg)
     kopie = os.path.join(pr, "tools", "verze.py")
 

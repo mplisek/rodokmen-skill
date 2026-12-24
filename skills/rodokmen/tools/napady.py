@@ -11,6 +11,8 @@ nejstarší předky, řemesla v rodech, narození o Vánocích.
 Jsou to jen NÁMĚTY z dat – každý ověř v zápisu (data bývají nejistá) a teprve pak napiš do data/zajimavosti.md
 jako krátký příběh (viz reference/pribehy.md).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import datetime, os, re, sys
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())

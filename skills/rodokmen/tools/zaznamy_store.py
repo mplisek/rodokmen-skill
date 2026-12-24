@@ -4,7 +4,11 @@ import datetime
 import json
 import os
 import re
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 
 # Texty, které jdou na web, nesmějí obsahovat procesní údaje (reference/zapisy.md): kdo práci udělal, jak se ověřila, čísla
 # úkolů, cesty, opravy uvnitř textu a chyby tvaru. Pole puvodni a proces (jen v datech) se nekontrolují.
@@ -98,8 +102,7 @@ def pridej_radek(cesta, zaznam):
     """Připojí jeden záznam na konec souboru (nic jiného se nepřepisuje)."""
     os.makedirs(os.path.dirname(cesta) or ".", exist_ok=True)
     text = json.dumps(zaznam, ensure_ascii=False, sort_keys=False)
-    with open(cesta, "a", encoding="utf-8", newline="\n") as f:
-        f.write(text + "\n")
+    soubory.pripis(cesta, text + "\n")
 
 
 def bunka(text):

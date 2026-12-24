@@ -55,7 +55,7 @@ class Migrace(unittest.TestCase):
         (self.p / "tools").mkdir()
         (self.p / "data").mkdir()
         (self.p / "pracovni").mkdir()
-        for f in ("denik.py", "zaznamy_store.py", "soubory.py"):
+        for f in ("denik.py", "zaznamy_store.py", "soubory.py", "prikazy.py"):
             shutil.copy(TOOLS / f, self.p / "tools" / f)
         (self.p / "data" / "research_log.md").write_text(LOG, encoding="utf-8")
         self.src_radky = [r for r in LOG.splitlines() if r.startswith("| ") and not r.startswith("| #")]

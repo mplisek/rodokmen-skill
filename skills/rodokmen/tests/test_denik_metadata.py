@@ -21,7 +21,7 @@ class DenikMetadata(unittest.TestCase):
         self.p = Path(self._tmp.name)
         (self.p / "tools").mkdir()
         (self.p / "data").mkdir()
-        for f in ("denik.py", "zaznamy_store.py", "soubory.py"):
+        for f in ("denik.py", "zaznamy_store.py", "soubory.py", "prikazy.py"):
             shutil.copy(TOOLS / f, self.p / "tools" / f)
         self.log = self.p / "data" / "denik.jsonl"
 

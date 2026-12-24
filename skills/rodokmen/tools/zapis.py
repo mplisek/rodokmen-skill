@@ -33,6 +33,8 @@ if hasattr(sys.stdin, "reconfigure"):   # vstup „-“ (roura, heredoc) je UTF-
     sys.stdin.reconfigure(encoding="utf-8-sig")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis celého souboru naráz, počká na zamčený soubor (tools/soubory.py)
 SEZNAMY = {"zaznamy": "klic", "dokumenty": "img"}   # soubory se seznamem: pole, podle kterého se položka pozná
 SLOVNIKY = {"svazky", "prepisy", "zvyrazneni", "mista"}
 WS = re.compile(r"\s*")
@@ -105,7 +107,7 @@ def smazat(klic):
     if cituje:
         sys.exit(f"Zápis „{klic}“ nesmazán: ještě ho cituje {', '.join('data/' + f for f in cituje)}. "
                  "Nejdřív ho odeber z „r“ osob a z textů, pak smaž znovu.")
-    smazano = []
+    smazano, nove = [], {}
     for nazev in ("zaznamy", "prepisy", "zvyrazneni"):
         path = os.path.join(ROOT, "data", nazev + ".json")
         if not os.path.exists(path):
@@ -126,11 +128,15 @@ def smazat(klic):
             {k: v for k, v in data.items() if k != klic}
         if json.loads(novy) != ocekavano:   # pojistka: smazala se právě ta jedna položka
             sys.exit(f"data/{nazev}.json: smazání by změnilo víc než jednu položku – nic jsem nezměnil.")
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            f.write(novy)
-        os.replace(tmp, path)
+        nove[path] = novy.encode("utf-8")
         smazano.append(f"data/{nazev}.json")
+    zaloha = {p: open(p, "rb").read() for p in nove}
+    try:
+        for p, obsah in nove.items():
+            soubory.zapis_bajty(p, obsah)
+    except OSError as e:   # buď všechny soubory, nebo žádný
+        potize = soubory.obnov(zaloha)
+        sys.exit(f"Zápis „{klic}“ nesmazán, soubor nejde zapsat ({e}). " + ("POZOR: " + "; ".join(potize) if potize else "Data jsou beze změny."))
     kam = os.path.join(ROOT, "pracovni", "smazano_" + time.strftime("%Y%m%d"))
     for slozka in ("vyrezy", "zdroje"):
         obr = os.path.join(ROOT, slozka, klic + ".jpg")
@@ -254,10 +260,7 @@ def odkaz(osoba, klice):
         if po.get(jmeno) != ocekavane.get(jmeno):
             sys.exit(f"Úprava by změnila i {jmeno} – nic jsem nezapsal, uprav ručně.")
 
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(novy)
-    os.replace(tmp, path)
+    soubory.zapis_bajty(path, novy)
     print(f"data/osoby.py: {popis} – přidán zápis {', '.join(nove)}")
 
 
@@ -314,10 +317,7 @@ def nastav(k, pole):
     for jmeno in ("P", "SIDE", "LINES", "ISSUES", "HYPOTEZY", "SAME"):
         if po.get(jmeno) != ocekavane.get(jmeno):
             sys.exit(f"Úprava by změnila i {jmeno} – nic jsem nezapsal, uprav ručně.")
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(novy)
-    os.replace(tmp, path)
+    soubory.zapis_bajty(path, novy)
     print(f"data/osoby.py: osoba {k} ({stare.get('n')}) – " + ", ".join(f"{a}={b}" for a, b in zmeny.items()))
 
 
@@ -397,10 +397,7 @@ def zapis(nazev, klic, obj, sloucit=False, prepsat=False):
         prepis_v_poradku(klic, nove)
     json.loads(text)   # pojistka: výsledek musí být platný JSON
 
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    os.replace(tmp, path)   # celý soubor naráz – při chybě nezůstane rozepsaný
+    soubory.zapis_text(path, text)   # celý soubor naráz – při chybě nezůstane rozepsaný
     print(f"data/{nazev}.json: {'přidáno' if idx is None else 'změněno'} „{klic}“")
 
 

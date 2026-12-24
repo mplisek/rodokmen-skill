@@ -9,6 +9,8 @@ Použití (z kořene projektu):
 Data: data/stavby.py (formát v reference/stavby.md). Poloha domu zůstává v data/domy/ (výstup skillu stare-adresy);
 stavba na ni odkazuje klíčem `dum`. Údaje o žijících lidech a o dnešních majitelích na web nejdou.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import json
 import os
 import re
@@ -320,8 +322,8 @@ def tisk_upozorneni(upoz):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not os.path.exists(os.path.join(ROOT, "data", "STAV.md")):
-        sys.exit(f"stavby.py: {ROOT} není složka projektu (chybí data/STAV.md). Spusť projektovou kopii z kořene projektu: "
-                 "python3 -I tools/stavby.py …")
+        sys.exit(prikaz(f"stavby.py: {ROOT} není složka projektu (chybí data/STAV.md). Spusť projektovou kopii z kořene projektu: "
+                 "python3 -I tools/stavby.py …"))
     prikaz = argv[0] if argv else ""
     if prikaz == "kontrola":
         P, RODINA, D, _ = nacti_data()

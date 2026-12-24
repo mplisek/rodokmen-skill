@@ -17,8 +17,11 @@ U každého odkazu je jen otisk klíče (SHA-256), klíč sám se nikam neuklád
 Adresa odkazu je prihlaseni.adresa z data/web.json. Změny platí na webu až po nasazení (`npm run nasadit`):
 export vloží otisky do brány web/netlify/edge-functions/brana.js. Docker/CapRover osobní odkazy neumí.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import datetime, hashlib, json, os, secrets, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -67,7 +70,7 @@ def _zapis(path, data, indent):
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, ensure_ascii=False, indent=indent)
             f.write("\n")
-        os.replace(tmp, path)
+        soubory.presun(tmp, path)
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)

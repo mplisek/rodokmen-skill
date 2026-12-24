@@ -59,6 +59,7 @@ sys.path.insert(0, TOOLS)   # -I nepřidává složku skriptu
 import cteni  # noqa: E402
 import denik  # noqa: E402
 from obraz import magick  # noqa: E402
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 import ucastnici  # noqa: E402
 import zaznamy_store as store  # noqa: E402
 
@@ -296,16 +297,6 @@ def zaloha():
     return out
 
 
-def obnov(stav):
-    for p, obsah in stav.items():
-        if obsah is None:
-            if os.path.exists(p):
-                os.remove(p)
-        else:
-            with open(p, "wb") as f:
-                f.write(obsah)
-
-
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     prepsat = "--prepsat" in a
@@ -333,9 +324,9 @@ def main(argv=None):
         kontrolni = obrazky(v, zapis)
         if zapis:
             data(v, radek, prepsat)
-    except Odmitnuto as e:
-        obnov(stav)
-        print(f"ZAPSÁNO NIC (data vrácena): {e}")
+    except (Odmitnuto, OSError) as e:
+        potize = soubory.obnov(stav)
+        print(f"POZOR, data vrácena jen zčásti: {e}\n  " + "\n  ".join(potize) if potize else f"ZAPSÁNO NIC (data vrácena): {e}")
         return 1
     if zapis:
         print(f"Hotovo: {v['klic']}" + (f", deník {radek['id']}" if radek else

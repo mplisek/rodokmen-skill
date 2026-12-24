@@ -16,6 +16,8 @@ Hlídá (hlavní vlákno i pomocníky):
 Nekontroluje: `doc` bez ověření (čtení pevných polí, tools/cteni.py) a čtení ze zmenšeného snímku – to ukáže až deník a data.
 Záznamy se hledají jako u tools/spotreba.py (~/.claude/projects/<složka projektu>, jinde RODOKMEN_PREPISY).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import argparse
 import glob
 import json

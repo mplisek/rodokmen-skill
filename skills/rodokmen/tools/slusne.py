@@ -31,6 +31,8 @@ localhost, vlastní web (Netlify, Cloudflare), GitHub a npm se nebrzdí. V prohl
 tam aspoň 10 s mezi stránkami, žádné souběžné dotazy ani smyčky přes celé svazky (SKILL.md, Šetrně k archivům).
 Stav je v ~/.cache/rodokmen_slusne/ (Windows %LOCALAPPDATA%\\rodokmen_slusne), jen malé soubory JSON.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import http.client, io, json, os, re, shutil, socket, ssl, subprocess, sys, tempfile, threading, time
 from urllib.parse import urlsplit
 
@@ -226,10 +228,10 @@ def _cas(t):
 
 def _hlaska(skupina, st):
     do, n = _cas(st["stop"]), st.get("poradi", 1)
-    return (f"slusne: {skupina} je zastavený do {do} ({st.get('duvod', '')}"
+    return (prikaz(f"slusne: {skupina} je zastavený do {do} ({st.get('duvod', '')}"
             f"{f', {n}. odmítnutí za 24 h' if n > 1 else ''}). Archiv dává najevo, že ho zatěžujeme.\n"
             f"Nezkoušej to znovu dřív a nic neobcházej (jiný nástroj, prohlížeč, jiný postup). Do té doby dělej jinou práci.\n"
-            f"Uživateli řekni, co se stalo. Stav: python3 -I tools/slusne.py stav")
+            f"Uživateli řekni, co se stalo. Stav: python3 -I tools/slusne.py stav"))
 
 
 _ohlaseno = set()

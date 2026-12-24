@@ -17,7 +17,8 @@ Použití:
 
 Popis svazků se ukládá do pracovni/.cache_aron/<apu_id>.json (ve složce projektu).
 """
-import glob, json, math, os, re, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+import glob, http.client, json, math, os, re, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 import concurrent.futures as cf
 import xml.etree.ElementTree as ET
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
@@ -33,7 +34,7 @@ CACHE = os.path.join(ROOT, "pracovni", ".cache_aron")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 from obraz import magick   # společný hledač ImageMagicku (tools/obraz.py)
-from soubory import zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
+from soubory import presun, zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
 
 
 def get(url, binary=False, tries=4):
@@ -42,21 +43,10 @@ def get(url, binary=False, tries=4):
             with urllib.request.urlopen(url, timeout=90) as r:
                 data = r.read()
             return data if binary else data.decode("utf-8")
-        except OSError:
+        except (OSError, http.client.HTTPException):   # i useknutý přenos (IncompleteRead)
             if attempt == tries - 1:
                 raise
             time.sleep(2 * (attempt + 1))
-
-
-def presun(tmp, cil):
-    """os.replace; na Windows cíl krátce drží souběžný proces (PermissionError) – zkusit znovu."""
-    for pokus in range(10):
-        try:
-            return os.replace(tmp, cil)
-        except PermissionError:
-            if pokus == 9:
-                raise
-            time.sleep(0.2 * (pokus + 1))
 
 
 def volume(apu_id):
@@ -216,7 +206,7 @@ def bez_snimku(vol, tiles, n):
     sys.exit(f"Snímek {n} ve svazku není – svazek má snímky {min(tiles)}–{max(tiles)} (aron_img.py <apu_id> info).")
 
 
-SIT = (urllib.error.URLError, ssl.SSLError, ConnectionError, TimeoutError)   # chyby sítě (ne místních souborů)
+SIT = (urllib.error.URLError, ssl.SSLError, ConnectionError, TimeoutError, http.client.HTTPException)   # chyby sítě (ne místních souborů)
 
 
 def chyba_archivu(e):
@@ -303,11 +293,11 @@ def oprav_odkazy(opravit):
             tmp = f"{p}.{os.getpid()}.tmp"   # zápis do dočasného souboru a přejmenování: přerušení nezničí původní soubor
             with open(tmp, "w", encoding="utf-8", newline="") as f:
                 f.write(nove)
-            os.replace(tmp, p)
+            presun(tmp, p)
         if zmenene:
             print("Hotovo. Web: cd web && npm run data && npm run build")
     elif nahrady:
-        print("Opravíš je: python3 -I tools/aron_img.py odkazy --opravit")
+        print(prikaz("Opravíš je: python3 -I tools/aron_img.py odkazy --opravit"))
 
 
 if __name__ == "__main__":

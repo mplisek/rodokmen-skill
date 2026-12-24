@@ -15,6 +15,9 @@ Stav: ~/.cache/rodokmen_souhlas/<portál>.json (Windows %LOCALAPPDATA%\\rodokmen
 """
 import hashlib, json, os, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+import prikazy  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+
 PLATNOST = 30 * 24 * 3600
 KOD = 4
 
@@ -41,7 +44,7 @@ def cely_prikaz(prikaz):
     """Příkaz s celou cestou k nástroji, aby šel spustit z kterékoli složky („tools/obeti.py souhlas“ → „python3 -I "/…/obeti.py" souhlas“)."""
     nastroj, _, zbytek = prikaz.partition(" ")
     cesta = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.path.basename(nastroj))
-    return f'{"python -I -X utf8" if os.name == "nt" else "python3 -I"} "{cesta}" {zbytek}'.rstrip()
+    return prikazy.prikaz(f'python3 -I "{cesta}" {zbytek}'.rstrip())
 
 
 def vyzaduj(klic, nazev, zneni, prikaz):

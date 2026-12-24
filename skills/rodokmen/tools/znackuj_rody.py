@@ -9,6 +9,8 @@ formulářích, titulku ani v atributech a už hotové značky nechává. Nahraz
 skloněné tvary ne. Názvy, barvy a adresy rodů bere z dat verze webu (site.json), takže je značka stejná ve všech verzích.
 Opakované spuštění nic nemění. Volá ho sestavení webu (scripts/build.mjs) po `astro build` a před `pagefind`.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import html as _html
 import os
 import re

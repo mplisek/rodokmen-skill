@@ -18,7 +18,7 @@ class Cteni(unittest.TestCase):
         self.p = Path(self._tmp.name)
         (self.p / "tools").mkdir()
         (self.p / "pracovni").mkdir()
-        for n in ("cteni.py", "jmena.py"):
+        for n in ("cteni.py", "jmena.py", "prikazy.py", "soubory.py"):
             shutil.copy(TOOLS / n, self.p / "tools" / n)
 
     def tearDown(self):

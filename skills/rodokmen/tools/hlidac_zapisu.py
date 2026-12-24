@@ -23,6 +23,8 @@ CHRANENE = (
     ("web/src/generated/", "python3 -I tools/export_web.py (npm run data) – soubory se generují z dat"),
     ("web/src/data/", "python3 -I tools/export_web.py (npm run data) – soubory se generují z dat"),
 )
+if os.name == "nt":   # python3 je na Windows nefunkční zástupce; hlídač nic z tools/ nenačítá, chyba importu by ho vypnula
+    CHRANENE = tuple((c, p.replace("python3 -I", "python -I -X utf8")) for c, p in CHRANENE)
 EDITACE = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 PRIKAZY = {"Bash", "PowerShell", "Monitor"}
 PRED_PRESMEROVANI = re.compile(r">{1,2}\s*[\"']?[^\s\"'|;&<>]*$")

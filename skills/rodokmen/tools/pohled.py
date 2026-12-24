@@ -21,6 +21,7 @@ Starší zápis „texty“ / „poznamky“ přímo v přístupu platí jako v 
 nového stromu {"8": ["Dvořákové", "popis"], …}; bez nich se vezmou z LINES, nebo z příjmení pradědečka / prababičky.
 Rodiče partnera v pohledu jsou (odkud pochází), sourozenci a další předci partnera ne.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
 import re
 import unicodedata
 
@@ -59,8 +60,8 @@ def odkazy_pristupu(p, nazev="?"):
         if "zruseno" in o:
             continue
         if not re.fullmatch(r"[0-9a-f]{64}", str(o.get("otisk", ""))):
-            raise SystemExit(f"CHYBA: web.json → pristupy „{nazev}“: odkaz {o.get('id', '?')} má neplatný otisk "
-                             f"(nový: python3 -I tools/pozvanky.py nova {o.get('id', '<id>')}).")
+            raise SystemExit(prikaz(f"CHYBA: web.json → pristupy „{nazev}“: odkaz {o.get('id', '?')} má neplatný otisk "
+                             f"(nový: python3 -I tools/pozvanky.py nova {o.get('id', '<id>')})."))
         platne.append(o)
     return platne
 

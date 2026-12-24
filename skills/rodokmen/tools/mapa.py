@@ -110,15 +110,16 @@ def svazek_ze_signatury(stranky):
     """Čtenář někdy uvede signaturu místo klíče svazku: je-li v data/svazky.json právě jeden svazek té signatury, klíč se doplní;
     jinak ValueError s nápovědou. Bez svazky.json se nic nemění."""
     try:
-        import vysledek
-        sv = vysledek.svazky()
-    except Exception:   # noqa: BLE001
-        sv = None
-    if not sv:
+        with open(os.path.join(ROOT, "data", "svazky.json"), encoding="utf-8-sig") as f:
+            sv = json.load(f)
+    except (OSError, ValueError):
+        return
+    if not isinstance(sv, dict):
         return
     for s in stranky:
         if isinstance(s, dict) and isinstance(s.get("svazek"), str) and s["svazek"] not in sv:
-            kand = vysledek.podle_signatury(s["svazek"], sv)
+            sign = re.compile(rf"sign\.?:?\s*{re.escape(s['svazek'].strip())}(?!\w)")
+            kand = [k for k, v in sv.items() if s["svazek"].strip() and isinstance(v, dict) and sign.search(str(v.get("svazek", "")))]
             if len(kand) == 1:
                 s["svazek"] = kand[0]
             elif kand:

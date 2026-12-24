@@ -15,6 +15,8 @@ Použití (z kořene projektu):
 Kontrola před zápisem: klíč [a-z0-9_], u nového svazku povinné archiv, portal, svazek, url (https); snimku kladné číslo; role v „pokryva“
 jen z rolí v zápisu (tools/ucastnici.py ROLE); žádná jiná pole (údaje o osobách do katalogu nepatří). Při chybě se nic nezapíše.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import json
 import os
 import re

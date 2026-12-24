@@ -9,7 +9,7 @@ stejnou osobu na dvou číslech bez SAME (tools/graf.py).
 Návratový kód 1, pokud jsou chyby.
 """
 import ast
-import datetime, json, os, re, runpy, sys, unicodedata
+import datetime, json, os, re, runpy, shutil, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidá složku skriptu: chronologie.py, graf.py…
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
@@ -306,6 +306,24 @@ def research_log_stats(path):
     return radku, sorted(duplicity, key=str.casefold)
 
 
+def hlidace_bez_programu():
+    """Programy hlídačů z .claude/settings.json, které na tomto počítači nejsou: hlídač by se bez upozornění nespustil."""
+    try:
+        with open(os.path.join(os.path.dirname(DATA), ".claude", "settings.json"), encoding="utf-8-sig") as f:
+            skupiny = json.load(f)["hooks"]["PreToolUse"]
+        prikazy = [h for s in skupiny for h in s["hooks"] if "hlidac_" in json.dumps(h)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    chybi = []
+    for h in prikazy:
+        program = str(h.get("command") or "")
+        if not isinstance(h.get("args"), list) and (m := re.match(r'\s*(?:&\s*)?(?:"([^"]+)"|(\S+))', program)):   # tvar se shellem
+            program = m[1] or m[2]
+        if program and not shutil.which(program) and program not in chybi:
+            chybi.append(program)
+    return chybi
+
+
 def main():
     err, warn, info = [], [], []
     vse = "--vse" in sys.argv[1:]
@@ -319,6 +337,9 @@ def main():
     except Exception as e:  # noqa: BLE001
         sys.exit(f"CHYBA: data/osoby.py nejde načíst: {e}")
     err += dvojite_klice(zdroj_osob)
+    if bez_programu := hlidace_bez_programu():
+        warn.append(f"hlídače v .claude/settings.json se nespustí, Python tu není: {', '.join(bez_programu)} (přeinstalovaný, "
+                    "nebo jiný počítač) – oprav je aktualizací projektu: SKILL_DIR/tools/novy_projekt.py <složka projektu>")
     P, SIDE, LINES, SAME = ns.get("P", {}), ns.get("SIDE", []), ns.get("LINES", {}), ns.get("SAME", {})
     zaz = jload("zaznamy.json", [])
     import ucastnici   # účastníci zápisu: kontrola tvaru a odvození vazby zápis ↔ osoba (tools/ucastnici.py)

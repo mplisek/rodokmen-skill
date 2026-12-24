@@ -33,6 +33,8 @@ ostatní zápisy cituje u osoby. Žijící zůstanou ve stromu jen jako „Žij�
 osoba“ (bez údajů). Kotva v --rozdil má i u chráněné osoby jméno a data ze stromu (vrací jen to, co strom už má).
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import calendar, datetime, json, os, re, shutil, sys, unicodedata, zipfile
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -1363,8 +1365,8 @@ def main(argv=None):
     if diff:
         ex.diff_path, ex.with_changed = diff, "--se-zmenenymi" in argv
         if not any(p.get("ged") for p in load_people()["P"].values()):
-            sys.exit("--rozdil: žádná osoba v data/osoby.py nemá vazbu na strom (ged). Nejdřív "
-                     "python3 -I tools/ged_import.py <strom.ged> \"Výchozí osoba\" --ged-id --zapsat.")
+            sys.exit(prikaz("--rozdil: žádná osoba v data/osoby.py nemá vazbu na strom (ged). Nejdřív "
+                     "python3 -I tools/ged_import.py <strom.ged> \"Výchozí osoba\" --ged-id --zapsat."))
     ext = "" if folder else ".zip" if ex.with_images else ".ged"
     if out is None:
         out = os.path.join(ROOT, "pracovni", ("rozdil" if diff else "rodokmen") + (f"_koren{root}" if root else "") + ext)

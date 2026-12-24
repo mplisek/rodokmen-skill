@@ -35,6 +35,7 @@ from collections import defaultdict
 from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 from datumy import najdi  # noqa: E402 – data čte stejně jako ostatní kontroly (tools/datumy.py)
 from jmena import krestni_klic, osoba_klic, prijmeni_klic  # noqa: E402,F401 – volné porovnání jmen (tools/jmena.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
@@ -73,7 +74,7 @@ def uloz(pripad, d):
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    os.replace(tmp, cesta(pripad))
+    soubory.presun(tmp, cesta(pripad))
 
 
 def nove_id(seznam, pismeno):

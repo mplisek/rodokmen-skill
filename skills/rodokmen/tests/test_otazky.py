@@ -21,7 +21,7 @@ class OtazkyTest(unittest.TestCase):
         self.p = Path(self._tmp.name)
         (self.p / "tools").mkdir()
         (self.p / "data").mkdir()
-        for f in ("otazky.py", "zaznamy_store.py", "soubory.py", "zapis.py"):
+        for f in ("otazky.py", "zaznamy_store.py", "soubory.py", "zapis.py", "prikazy.py"):
             if (TOOLS / f).exists():
                 shutil.copy(TOOLS / f, self.p / "tools" / f)
         self.soubor = self.p / "data" / "verejne_otazky.json"

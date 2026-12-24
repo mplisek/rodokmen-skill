@@ -15,6 +15,8 @@ Chyby (návratový kód 1):
 Upozornění (kód 0): skloněný tvar názvu rodu v textu (např. „Novákových“), který se nenahrazuje; vztah z dat, který web neuvádí ani
 z jedné strany (skrytá osoba).
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import os
 import re
 import sys

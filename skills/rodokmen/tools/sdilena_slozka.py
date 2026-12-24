@@ -2,7 +2,10 @@
 
 ~/.rodokmen_sdilene, jinou nastaví proměnná RODOKMEN_SDILENE. Na rozdíl od mezipaměti v ~/.cache se nemá mazat.
 """
-import os, sys, time
+import os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+from soubory import presun as prejmenuj  # noqa: E402,F401 – na Windows počká, když soubor zrovna čte jiný proces
 
 SLOZKA = os.environ.get("RODOKMEN_SDILENE") or os.path.join(os.path.expanduser("~"), ".rodokmen_sdilene")
 
@@ -17,14 +20,3 @@ def zaloz():
         f"Nová složka mimo projekt: {SLOZKA}\n"
         "Claude: řekni uživateli, že sem ukládáš, co zjistíš o farách a knihách, a jeho souhlasy s podmínkami portálů, aby se\n"
         "to v dalším rodokmenu nemuselo hledat znovu. Jména předků sem nepatří. Složku nemá mazat, ale může ji zálohovat.\n")
-
-
-def prejmenuj(z, na):
-    """os.replace; na Windows chvíli počká, když cílový soubor zrovna čte jiný proces."""
-    for pokus in range(20):
-        try:
-            return os.replace(z, na)
-        except PermissionError:
-            if pokus == 19:
-                raise
-            time.sleep(0.1)

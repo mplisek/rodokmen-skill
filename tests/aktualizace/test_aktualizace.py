@@ -38,7 +38,8 @@ def zmen(radky, i, novy):
 def falesny_skill(koren):
     s = os.path.join(koren, "skill")
     os.makedirs(os.path.join(s, "tools"))
-    shutil.copy2(os.path.join(SKILL, "tools", "novy_projekt.py"), os.path.join(s, "tools"))
+    for n in ("novy_projekt.py", "prikazy.py"):
+        shutil.copy2(os.path.join(SKILL, "tools", n), os.path.join(s, "tools"))
     zapis(os.path.join(s, "VERZE"), "9.9.9\n")
     zapis(os.path.join(s, "tools", "nastroj.py"), text(RADKY))
     zapis(os.path.join(s, "tools", "skript.sh"), "#!/bin/sh\necho ahoj\n", nl="\r\n")   # skill z Windows s CRLF

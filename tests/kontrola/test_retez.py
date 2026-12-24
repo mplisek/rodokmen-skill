@@ -14,7 +14,7 @@ def kontrola(P, *volby, same={}):
     with tempfile.TemporaryDirectory(prefix="kontrola_retez_") as d:
         for s in ("data", "tools"):
             os.makedirs(os.path.join(d, s))
-        for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py", "jmena.py"):   # fork: závislosti kontrola.py
+        for n in ("kontrola.py", "export_web.py", "chronologie.py", "datumy.py", "obraz.py", "pohled.py", "ucastnici.py", "prikazy.py", "soubory.py", "jmena.py"):   # fork: závislosti kontrola.py
             shutil.copy(os.path.join(os.path.dirname(KONTROLA), n), os.path.join(d, "tools"))
         with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
             f.write(f"P = {P!r}\nSAME = {same!r}\n")

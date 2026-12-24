@@ -27,6 +27,8 @@ na pořadí slov a pořadí kmotrů či svědků nezáleží. Liší-li se jmén
 odporují (jiný den, chybí jen rok), je spor. Pole prázdné v obou čteních = „nevede se“ (zápis údaj nemá), ne spor; liší-li se
 hodnoty jen „(?)“, je to „shoda, nejisté“ (údaj zůstane s otazníkem, prob). Kratší přepis téhož pole (podmnožina slov) je spor, ne shoda.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
+__doc__ = prikaz(__doc__)
 import json
 import os
 import re
@@ -34,6 +36,8 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+
+import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -208,11 +212,7 @@ def nacti_spory():
 
 
 def uloz_json(cesta, d):
-    os.makedirs(os.path.dirname(cesta), exist_ok=True)
-    tmp = cesta + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, cesta)
+    soubory.zapis_json(cesta, d)
 
 
 def zapis_spory(a, radky):
