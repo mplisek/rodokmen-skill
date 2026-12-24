@@ -10,6 +10,33 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.1 – 24. 12. 2026
+
+Fork stojí na verzi 0.13.1 originálu: přebírá vše z verzí 0.12.2 až 0.13.1 (popis níže) a tři zatím nesloučené opravy.
+Formát dat se nemění. **Aktualizujte projekt i kvůli bezpečnosti:** starší šablona webu používala Vite s kritickou chybou.
+
+### Nové
+
+- Z originálu mimo jiné: společný přehled far a knih (`fary.py`, `knihy.py`), židovské matriky na zayt.org (`zayt.py`), hroby
+  na Slovensku (`cintoriny.py`), gruntovní knihy na Porta fontium, nové odkazy AHMP (`ahmp_odkaz.py`), zkušebně Codex.
+- Kontrola dat upozorní na předka, který je sám doložený, ale k výchozí osobě vede přes nejistý článek, a s `--vse` vypíše
+  dlouhé výčty celé (PR #319).
+- `mista.py` hledá u rodokmenu s většinou míst na Slovensku nejdřív tam (PR #319).
+
+### Opravy
+
+- Šablona webu zamyká Vite 8.3.8 kvůli kritické zranitelnosti vývojového serveru (PR #296).
+- Export GEDCOM pozná římský měsíc, pohřeb za čárkou, doplněk za středníkem a partnera se jménem v závorce (PR #318).
+- Rok smrti nebo rok, kdy osoba žila, už na webu nevypadá jako narození; obec kmotra nebo svědka se na mapě osobě
+  nepočítá (PR #315).
+- Sňatek bez obce kontrola už nehlásí jako neznámé místo; pozná deník vedený po nadpisech, který jinak nikdo nečte (PR #319).
+- Chybně zapsaná položka `ISSUES` kontrolu neshodí, jen se ohlásí. Osoba se chybným `SAME` nestane v GEDCOM vlastním rodičem.
+
+### Jinak než v originálu
+
+- Souhlas s podmínkami holocaust.cz a Arolsen potvrzujete dál sami příkazem v terminálu, Claude ho za vás nezapíše.
+- Kramerius dál hledá jen ve veřejných dílech, všechna ukáže `--vse`. Mezipaměť snímků má výchozí velikost 25 GB.
+
 ## 0.12.1-fork.2 – 6. 12. 2026
 
 Opravy z poznámek z bádání; formát dat se nemění, projekt stačí aktualizovat.
