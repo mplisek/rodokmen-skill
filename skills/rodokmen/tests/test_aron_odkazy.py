@@ -12,7 +12,7 @@ APU, DAO_A, DAO_B = "11111111-1111-1111-1111-111111111111", "aaaaaaaa-0000-0000-
 PUB5, TILE5, TILE6 = ("c0000000-0000-0000-0000-00000000000" + x for x in "156")
 SVAZEK = {"name": "Holice N 1880–1890", "digitalObjects": [
     {"id": DAO_A, "files": [{"id": PUB5, "type": "PUBLISHED", "order": 5}]},
-    {"id": DAO_B, "files": [{"id": TILE5, "type": "TILE", "order": 5}, {"id": TILE6, "type": "TILE", "order": 6}]}]}
+    {"id": DAO_B, "files": [{"id": TILE5, "type": "TILE", "order": 5, "referencedFile": "t5"}, {"id": TILE6, "type": "TILE", "order": 6, "referencedFile": "t6"}]}]}
 URL = "https://aron.vychodoceskearchivy.cz/apu/{}/dao/{}/file/{}"
 STARY, NOVY, DOBRY = URL.format(APU, DAO_A, PUB5), URL.format(APU, DAO_B, TILE5), URL.format(APU, DAO_B, TILE6)
 

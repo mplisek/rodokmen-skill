@@ -30,6 +30,7 @@ Formát dat se nemění. **Aktualizujte projekt i kvůli bezpečnosti:** starš�
 - Rok smrti nebo rok, kdy osoba žila, už na webu nevypadá jako narození; obec kmotra nebo svědka se na mapě osobě
   nepočítá (PR #315).
 - Sňatek bez obce kontrola už nehlásí jako neznámé místo; pozná deník vedený po nadpisech, který jinak nikdo nečte (PR #319).
+- Odkaz na snímek ARON najde dlaždice i v jiném digitálním objektu téhož svazku (i `aron_img.py odkazy --opravit`).
 - Chybně zapsaná položka `ISSUES` kontrolu neshodí, jen se ohlásí. Osoba se chybným `SAME` nestane v GEDCOM vlastním rodičem.
 
 ### Jinak než v originálu
