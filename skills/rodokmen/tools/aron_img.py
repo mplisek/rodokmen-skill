@@ -230,15 +230,18 @@ def chyba_archivu(e):
         sys.exit(f"ARON vrátil chybu HTTP {e.code} – chyba na straně archivu, zkus to později.")
     sys.exit(f"ARON neodpovídá ({duvod}) – zkus to později.")
 ODKAZ = re.compile(r"aron\.vychodoceskearchivy\.cz/apu/([0-9a-f-]{36})/dao/([0-9a-f-]{36})/file/([0-9a-f-]{36})")
-
-
-ODKAZ = re.compile(r"aron\.vychodoceskearchivy\.cz/apu/([0-9a-f-]{36})/dao/([0-9a-f-]{36})/file/([0-9a-f-]{36})")
 PRIORITA = ("TILE", "PUBLISHED", "THUMBNAIL")   # který soubor snímku otevře prohlížeč ARON jako ten správný
 
 
 def soubor_snimku(dao, n):
     """Soubor, jehož id patří do odkazu na snímek n: TILE, jinak PUBLISHED, jinak THUMBNAIL (None, když snímek není)."""
     return next((f for typ in PRIORITA for f in dao.get("files", []) if f.get("type") == typ and f.get("order") == n), None)
+
+
+def najdi_snimek(vol, n):
+    """(digitální objekt, soubor) pro odkaz na snímek n v celém svazku; dlaždice bývají v jiném objektu než PUBLISHED."""
+    nalezy = [(d, f) for d in vol.get("digitalObjects") or [] if (f := soubor_snimku(d, n))]
+    return min(nalezy, key=lambda x: PRIORITA.index(x[1]["type"]), default=(None, None))
 
 
 def oprav_odkazy(opravit):
@@ -261,15 +264,17 @@ def oprav_odkazy(opravit):
         except SIT + (ValueError,) as e:
             nezname.append(f"{adresa} (svazek nejde načíst: {getattr(e, 'reason', e)})")
             continue
-        dao = next((d for d in vol.get("digitalObjects", []) if d["id"] == dao_id), {})
-        f = next((f for f in dao.get("files", []) if f["id"] == file_id), None)
-        spravny = f and soubor_snimku(dao, f["order"])
+        daos = vol.get("digitalObjects") or []
+        dao, f = next(((d, f) for d in daos if d["id"] == dao_id for f in d.get("files", []) if f["id"] == file_id), ({}, None))
+        spravny, cil = f and soubor_snimku(dao, f["order"]), dao_id
+        if f and (jinde := najdi_snimek(vol, f["order"]))[1]["type"] == "TILE" != spravny["type"]:
+            spravny, cil = jinde[1], jinde[0]["id"]
         if not f:
             nezname.append(adresa)
         elif f["type"] == spravny["type"]:
             dobre += 1
         else:
-            nahrady[(apu, dao_id, file_id)] = spravny["id"]
+            nahrady[(apu, dao_id, file_id)] = (cil, spravny["id"])
     zmenene = {}
     for p, t in texty.items():
         kolik = []
@@ -279,7 +284,8 @@ def oprav_odkazy(opravit):
             if not novy:
                 return m.group(0)
             kolik.append(1)
-            return m.group(0)[:-len(m.group(3))] + novy   # jen id souboru uvnitř odkazu, ne stejný řetězec jinde v textu
+            zacatek = m.group(0)[:m.start(2) - m.start(0)]   # jen id uvnitř odkazu, ne stejný řetězec jinde v textu
+            return f"{zacatek}{novy[0]}/file/{novy[1]}"
         nove = ODKAZ.sub(nahrad, t)
         if nove != t:
             zmenene[p] = (nove, len(kolik))
@@ -340,7 +346,7 @@ if __name__ == "__main__":
         n = int(sys.argv[3])
         # prohlížeč ARON najde snímek podle souboru TILE, jinak PUBLISHED, jinak THUMBNAIL; s id varianty PUBLISHED
         # by u svazku s dlaždicemi otevřel jiný snímek (#18)
-        dao, soubor = next(((d, s) for d in vol.get("digitalObjects") or [] if (s := soubor_snimku(d, n))), (None, None))
+        dao, soubor = najdi_snimek(vol, n)
         if soubor is None:
             bez_snimku(vol, tiles, n)
         print(f"https://aron.vychodoceskearchivy.cz/apu/{apu}/dao/{dao['id']}/file/{soubor['id']}")

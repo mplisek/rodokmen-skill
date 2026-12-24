@@ -35,8 +35,12 @@ class OdkazyAron(unittest.TestCase):
 
     def test_bez_prepinace_jen_vypise(self):
         r = spust(self.p, "aron_img.py", "odkazy")
-        self.assertIn("správně 1, na první snímek 1", r.stdout)
+        self.assertIn("správně 1, na jiný snímek 1", r.stdout)
         self.assertIn(STARY, self.zaz.read_text(encoding="utf-8"))
+
+    def test_link_da_dlazdici_i_z_jineho_objektu(self):
+        r = spust(self.p, "aron_img.py", APU, "link", "5")
+        self.assertEqual(r.stdout.strip(), NOVY, r.stderr)
 
     def test_opravi_i_do_jineho_digitalniho_objektu(self):
         for prikaz in (("odkazy", "--opravit"), ("opravit-odkazy", "--zapsat")):   # i název z originálu
