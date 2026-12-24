@@ -83,6 +83,7 @@ jobs:
           python -X utf8 -I tests/ged_import/test_ged_import.py
           python -X utf8 -I tests/knihy/test_knihy.py
           python -X utf8 -I tests/kontrola/test_denik.py
+          python -X utf8 -I tests/kontrola/test_retez.py $T/kontrola.py
           python -X utf8 -I tests/kramerius/test_kramerius.py
           python -X utf8 -I tests/portafontium/test_amtsbuch.py $T
           python -X utf8 -I tests/roky/test_roky.py

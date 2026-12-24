@@ -4,7 +4,8 @@
 Použití:
   mista.py pridej "Název" ["regulární výraz"] ["dotaz pro vyhledání"]
       přidá obec; výraz se hledá v údajích osob (výchozí = prvních 5 písmen názvu, aby sedělo i skloňování),
-      dotaz pro OpenStreetMap (výchozí = "Název, Česko", když nic nenajde, zkusí Slovensko a další sousední země);
+      dotaz pro OpenStreetMap (výchozí = "Název, Česko", u projektu s většinou míst na Slovensku "Název, Slovensko";
+      když nic nenajde, zkusí sousední země);
       historickou část obce, kterou mapa nezná, zadej jako celou obec; u víceznačných názvů (Podolí, Dub) přidej sousední obec:
       "Podolí, Odlochovice" – a ve výpisu vždy zkontroluj okres; malou osadu, kterou mapa pod sousední obcí nezná,
       nástroj najde jako sídlo toho jména nejblíž sousední obci
@@ -142,8 +143,15 @@ def nejblizsi(name, cache):
     return min(d) if d else None
 
 
+def vychozi_zeme(cache):
+    """Slovensko, když v něm leží většina už nalezených míst, jinak Česko (Kátov je v obou zemích)."""
+    zeme = [e["osm"].rsplit(",", 1)[-1].strip() for e in cache.values() if e.get("osm")]
+    return "Slovensko" if zeme.count("Slovensko") * 2 > len(zeme) else "Česko"
+
+
 def main():
     cache = json.load(open(OUT, encoding="utf-8-sig")) if os.path.exists(OUT) else {}
+    zeme = vychozi_zeme(cache)
     argv = sys.argv
     souradnice = None
     if "--souradnice" in argv:
@@ -163,7 +171,7 @@ def main():
         name = sys.argv[2]
         stem = re.escape(name.split()[0][:5]) if len(name.split()) == 1 else re.escape(name)
         stare = cache.get(name, {})
-        dotaz = sys.argv[4] if len(sys.argv) > 4 else stare.get("dotaz", f"{name}, Česko")
+        dotaz = sys.argv[4] if len(sys.argv) > 4 else stare.get("dotaz", f"{name}, {zeme}")
         pridavane = None if stare or souradnice else name
         cache[name] = dict(stare, re=sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else stare.get("re", stem),
                            dotaz=dotaz)
@@ -188,14 +196,16 @@ def main():
     for name, e in cache.items():
         if "lat" not in e:
             try:
-                g = geocode(e.get("dotaz") or f"{name}, Česko")
+                dotaz = e.get("dotaz") or f"{name}, {zeme}"
+                g = geocode(dotaz)
                 if not g and (blizko := poblizu(e.get("dotaz") or "")):
                     g = blizko
                     pozor.append(f"PODLE SOUSEDNÍ OBCE: {name} → {g[2][:80]} – zkontroluj, že je to ono")
-                if not g and e.get("dotaz", f"{name}, Česko") == f"{name}, Česko":   # výchozí dotaz: zkus sousední země
-                    g = geocode(name, "sk,pl,at,de,hu")
+                tady = next((z for z in ("Česko", "Slovensko") if dotaz == f"{name}, {z}"), None)
+                if not g and tady:   # výchozí dotaz: zkus sousední země
+                    g = geocode(name, "sk,pl,at,de,hu" if tady == "Česko" else "cz,pl,at,hu,ua")
                     if g:
-                        pozor.append(f"MIMO ČESKO: {name} → {g[2][:80]} – zkontroluj, že je to ono")
+                        pozor.append(f"MIMO {tady.upper()}: {name} → {g[2][:80]} – zkontroluj, že je to ono")
             except (Nedostupny, slusne.Zastaveno) as chyba:   # hotová místa neztratit, jedna srozumitelná věta
                 uloz()
                 duvod = f" ({chyba})" if isinstance(chyba, Nedostupny) else ""
