@@ -45,11 +45,13 @@ ARGS = ("test_portal", "Testovací portál", ZNENI, "tools/test.py souhlas")
 
 k, err, _ = kod(souhlas.vyzaduj, "test_portal", "Testovací portál", ZNENI, "tools/test.py souhlas")
 ok("bez souhlasu: vyzaduj skončí kódem 4", k == souhlas.KOD, k)
-ok("bez souhlasu: hláška říká, že souhlas potvrdí uživatel sám", "uživatel sám" in err and "tools/test.py souhlas" in err, err)
+ok("bez souhlasu: hláška říká, že souhlas potvrdí uživatel sám", "uživatel sám" in err, err)
+CESTA = os.path.join(os.path.dirname(os.path.abspath(souhlas.__file__)), "test.py")
+ok("bez souhlasu: příkaz má celou cestu a posílá do samostatného terminálu", f'"{CESTA}" souhlas' in err and "samostatném terminálu" in err, err)
 
 k, err, _ = kod(souhlas.potvrd, *ARGS[:3], "https://example.org", ARGS[3], vstup="ano", terminal=False)
 ok("bez terminálu (Claude, skript): souhlas se nezapíše", k == souhlas.KOD and not os.listdir(STAV), (k, os.listdir(STAV)))
-ok("bez terminálu: hláška vysvětlí proč", "interaktivním terminálu" in err, err)
+ok("bez terminálu: hláška vysvětlí proč", "samostatném terminálu" in err and f'"{CESTA}" souhlas' in err, err)
 
 k, err, out = kod(souhlas.potvrd, *ARGS[:3], "https://example.org", ARGS[3], vstup="možná", terminal=True)
 ok("jiná odpověď než „ano“: souhlas se nezapíše", k == souhlas.KOD and not os.listdir(STAV), (k, os.listdir(STAV)))

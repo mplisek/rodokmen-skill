@@ -286,7 +286,7 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 - Nestahuj hromadně z placených služeb (MyHeritage, Ancestry, Geni…) a neobcházej jejich ochranu –
   automatické procházení stovek záznamů vede k **zablokování účtu**. Čti jen to, co uživatel otevře, nebo co potřebuješ jednotlivě.
 - Nezadávej za uživatele hesla, platební údaje, neřeš CAPTCHA, nekupuj předplatné. U portálů s citlivými údaji (Arolsen,
-  holocaust.cz) potvrzuje souhlas s podmínkami uživatel sám (`!python3 -I tools/<nástroj>.py souhlas`).
+  holocaust.cz) potvrzuje souhlas s podmínkami uživatel sám v samostatném terminálu, ne přes `!` (příkaz vypíše nástroj).
 - Neobcházej brzdu `tools/slusne.py` ani blokaci archivu.
 - Nedávej na web podrobnosti o žijících lidech bez jejich souhlasu.
 - Nepřepisuj data bez zálohy v gitu; po větším kroku navrhni uložení (`git add -A && git commit -m "…"`).

@@ -28,6 +28,8 @@ Formát dat se nemění, přibyl jen nepovinný údaj `"dum"` v `mista.json`. **
 
 - Údaje o osobě jsou na webu chronologicky: narození první, úmrtí poslední (PR #226).
 - Šablona webu používá Astro 7.5.3 a novější závislosti.
+- Souhlas s podmínkami holocaust.cz a Arolsen: návod radil příkaz s `!`, který v Claude Code nejde potvrdit. Nástroj teď
+  vypíše celý příkaz pro samostatný terminál.
 
 ### Návody
 

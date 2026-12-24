@@ -3,7 +3,7 @@
 
 Použití (z kořene projektu):
   obeti.py souhlas      -> uživatel (ne Claude!) jednou za 30 dní potvrdí „Podmínky vstupu do databáze“, které portál ukazuje při vstupu
-                           (databáze obsahuje citlivé údaje; v Claude Code `!python3 -I tools/obeti.py souhlas`). Bez souhlasu nástroj nic nestahuje.
+                           (databáze obsahuje citlivé údaje; v samostatném terminálu, přes `!` v Claude Code to nejde). Bez souhlasu nástroj nic nestahuje.
   obeti.py hledat [--prijmeni P] [--jmeno J] [--bydliste B] [--misto-narozeni M] [--rok R] [--stran N]
         -> jméno | narození | osud (transporty, úmrtí) | odkaz; N stran po 20 oběti (výchozí 3).
            Příjmení zadávej i v ženském tvaru a s diakritikou („Neumannová“); část jména hledá jako začátek.

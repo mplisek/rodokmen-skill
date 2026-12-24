@@ -6,7 +6,7 @@ a další – přes 30 milionů záznamů o osobách (kartotéky táborů, sezna
 
 Použití (z kořene projektu):
   arolsen.py souhlas    -> uživatel (ne Claude!) jednou za 30 dní potvrdí prohlášení, které portál ukazuje při vstupu (citlivé údaje,
-                           osobní odpovědnost; v Claude Code `!python3 -I tools/arolsen.py souhlas`). Bez souhlasu nástroj nic nestahuje.
+                           osobní odpovědnost; v samostatném terminálu, přes `!` v Claude Code to nejde). Bez souhlasu nástroj nic nestahuje.
   arolsen.py hledat "Příjmení Jméno [rok]" [filtry] [--max N] [--od N] [--podrobne] [--jazyk en|de]
         -> osoby: id | příjmení | jméno | rodné | narozen | místo narození | č. vězně | národnost | část archivu | odkaz
            Slova jsou spojená „a zároveň“ (každé musí být v záznamu); rok narození přidej jako další slovo („Novák Josef 1905“).
