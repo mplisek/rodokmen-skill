@@ -63,7 +63,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
         const shown = pl.lines.filter((ln: { k: number }) => visible.has(String(ln.k)));
         if (!shown.length) continue;
         const count = shown.reduce((a: number, ln: { people: string[] }) => a + ln.people.length, 0);
-        const size = Math.round(2 * (compact ? 5 + Math.sqrt(count) * 1.6 : 7 + Math.sqrt(count) * 2.2));
+        const size = pl.house ? 12 : Math.round(2 * (compact ? 5 + Math.sqrt(count) * 1.6 : 7 + Math.sqrt(count) * 2.2));
         const total = shown.reduce((a: number, ln: { people: string[] }) => a + Math.max(ln.people.length, 1), 0);
         let from = 0;
         const stops = shown.map((ln: { k: number; people: string[] }) => {

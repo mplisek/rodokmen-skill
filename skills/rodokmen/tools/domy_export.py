@@ -65,7 +65,7 @@ def main():
     # vzory z mista.json (spravuje uživatel) mají přednost; obce z geojsonu jen tam, kde žádný nesedí. Vzor z mista.json
     # tedy rozhoduje i o tom, co je táž obec („Řetov“ = Řetová i Velká Řetová) – musí být jednoznačný
     # (Lhota vs. Dolní Lhota: „(?<!Dolní )Lhot“, viz reference/data.md)
-    mpats = [(n, re.compile(e["re"])) for n, e in mista.items() if e.get("re")]
+    mpats = [(n, re.compile(e["re"])) for n, e in mista.items() if e.get("re") and not e.get("dum")]   # dům není obec
     gpats = [(f["properties"]["obec"], re.compile(vzor_obce(f["properties"]["obec"])))
              for f in feats if f["properties"].get("obec")]
     zkratky = {z: n for n, e in mista.items() for z in e.get("zkratky", [])}

@@ -200,7 +200,7 @@ class Places:
     def __init__(self, mista):
         self.items = []
         for name, e in mista.items():
-            if e.get("hypoteza"):
+            if e.get("hypoteza") or e.get("dum"):   # dům na mapě není obec, čp. jde do adresy
                 continue
             try:
                 rx = re.compile(e.get("re") or re.escape(name))
