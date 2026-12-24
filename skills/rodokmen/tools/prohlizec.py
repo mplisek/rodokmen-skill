@@ -26,6 +26,7 @@ Použití (z kořene projektu):
   prohlizec.py karta <číslo>                přepne na jinou kartu
   prohlizec.py zavri <číslo>                zavře kartu (poslední zůstane)
   prohlizec.py pis <selektor> <text>               vyplní pole (např. hledání)
+  prohlizec.py klavesa <Enter|Tab|Escape|šipky…>   stiskne klávesu v aktivním prvku stránky (potvrzení čísla snímku, hledání)
   prohlizec.py text [<selektor>]            vypíše text stránky nebo prvku (bez pauzy, jen čtení)
   prohlizec.py snimek <pracovni/soubor.png>        snímek obrazovky do pracovni/
   prohlizec.py stop                         ukončí vlastní Edge a relaci
@@ -54,6 +55,7 @@ JEN_PROHLIZEC = ("familysearch.org",)   # skriptům vrací 403 a vyžaduje přih
 PAUZA_ARCHIVU = {"mza.cz": 15.0}   # delší tempo archivu (reference/portaly.md); --listovani zůstává kvůli starším postupům
 STOP_TEXT = re.compile(r"captcha|nejste robot|are you a robot|unusual traffic|too many requests|příliš mnoho požadavků|přístup byl zablokován|"
                        r"access denied|byl[ai]? jste zablokován", re.I)
+KLAVESY = ("Enter", "Tab", "Escape", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End")
 CEKANI_PRVKU = 60000     # ms; portál po startu umí ukazovat prázdnou stránku i 45 s
 CEKANI_STAZENI = 60000   # ms
 PRIPONY_STAZENI = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".jp2", ".pdf")
@@ -230,6 +232,9 @@ def akce(co, args, page, st, host, ted, spi=time.sleep, karty=None):
                     out = f"otevřela se nová karta mimo archiv ({nova.url}) – zůstávám na původní"
     elif co == "pis":
         page.fill(args["selektor"], args["text"], timeout=CEKANI_PRVKU)
+    elif co == "klavesa":
+        page.keyboard.press(args["klavesa"])
+        cekani(page, spi)(2)   # stránka po potvrzení načítá další snímek
     elif co == "text":
         out = page.inner_text(args.get("selektor") or "body", timeout=30000)
     elif co == "snimek":
@@ -369,7 +374,10 @@ def main(argv=None):
         if co == "stop":
             print(stop())
             return 0
-        if co not in ("otevri", "klik", "pis", "text", "snimek", "karty", "karta", "zavri"):
+        if co == "klavesa" and rest[:1] not in [[k] for k in KLAVESY]:
+            print(f"klavesa: {', '.join(KLAVESY)}", file=sys.stderr)
+            return 2
+        if co not in ("otevri", "klik", "pis", "klavesa", "text", "snimek", "karty", "karta", "zavri"):
             print(f"neznámý příkaz {co}", file=sys.stderr)
             return 2
         st = stav_nacti()
@@ -398,6 +406,8 @@ def main(argv=None):
                 args["selektor"] = rest[0]
             elif co == "pis":
                 args["selektor"], args["text"] = rest[0], rest[1]
+            elif co == "klavesa":
+                args["klavesa"] = rest[0]
             elif co == "text":
                 args["selektor"] = rest[0] if rest else None
             elif co == "snimek":

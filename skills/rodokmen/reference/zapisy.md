@@ -23,7 +23,7 @@ Jednotná podoba zápisů (stejná věc se zapisuje vždy stejně) a **žádné 
 - **Veřejná otázka (`data/verejne_otazky.json`):** zapisuje se `python3 -I tools/otazky.py`; druh `rodina` (otázka, proč,
   co pomůže) nebo `pramen` (archiv, co hledat). Na web jde jen potvrzený záznam. Odrážky z `otazky_pro_rodinu.md`
   nebo `archivni_dotazy.md` převede na koncepty `otazky.py ze-souboru`; plán bádání `ukoly.md` se na web nepřenáší.
-- **Úkol v plánu (`data/ukoly.md`):** jeden řádek – osoba (číslo z P nebo zkratka z RODINA), co hledat, kde, případně vodítko;
+- **Úkol v plánu (`data/ukoly.md`):** jeden řádek – velikost [XS] až [XL] nebo [?] (legenda v souboru, výběr `rejstrik.py ukoly XS,S`), osoba (číslo z P nebo zkratka z RODINA), co hledat, kde, případně vodítko;
   hotový se maže (výsledek je v deníku). Plán je vnitřní a při sestavení webu se nečte.
 - **Zpráva commitu:** `<typ>: <co se změnilo> (<osoby nebo téma>)`, bez jména pomocníka či modelu.
 - **Název feature větve:** `<typ>/<téma>` (např. `skill/fronty-ukolu`), nikdy jen datum.

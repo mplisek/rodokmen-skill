@@ -306,6 +306,9 @@ def research_log_stats(path):
     return radku, sorted(duplicity, key=str.casefold)
 
 
+STAV_LIMIT = 10 * 1024   # data/STAV.md: vstupní bod sezení, ne historie
+
+
 def hlidace_bez_programu():
     """Programy hlídačů z .claude/settings.json, které na tomto počítači nejsou: hlídač by se bez upozornění nespustil."""
     try:
@@ -337,6 +340,10 @@ def main():
     except Exception as e:  # noqa: BLE001
         sys.exit(f"CHYBA: data/osoby.py nejde načíst: {e}")
     err += dvojite_klice(zdroj_osob)
+    stav_md = os.path.join(DATA, "STAV.md")
+    if os.path.exists(stav_md) and os.path.getsize(stav_md) > STAV_LIMIT:
+        warn.append(f"data/STAV.md má {os.path.getsize(stav_md) // 1024} kB (nejvýš {STAV_LIMIT // 1024}), čte se na začátku každého sezení: "
+                    "v „Rozpracováno“ nech jen poslední předání, výsledky patří do deníku a plán do ukoly.md")
     if bez_programu := hlidace_bez_programu():
         warn.append(f"hlídače v .claude/settings.json se nespustí, Python tu není: {', '.join(bez_programu)} (přeinstalovaný, "
                     "nebo jiný počítač) – oprav je aktualizací projektu: SKILL_DIR/tools/novy_projekt.py <složka projektu>")

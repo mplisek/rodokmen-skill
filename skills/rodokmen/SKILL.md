@@ -228,7 +228,7 @@ schválit; ověření a zápis do dat děláš ty.
 Linie končí, když matriky mlčí (nemanželské dítě bez otce, shořelé knihy, chybějící svazky) nebo když jsi
 v 17. století. Zapiš to – rozpor do `ISSUES`, co ví jen archiv do `archivni_dotazy.md`, co ví rodina jako otázku pro
 rodinu (`otazky.py`, stránka Co hledáme), další nápad do `ukoly.md` (náhradní prameny: `metodika.md` → Mrtvé body) –
-a jdi na jinou větev. Průběžně aktualizuj `data/STAV.md` („Rozpracováno“: co je rozdělané, poslední krok, co dál),
+a jdi na jinou větev. Průběžně aktualizuj `data/STAV.md` („Rozpracováno“: co je rozdělané, poslední krok, co dál; přepiš, nepřidávej),
 aby šlo kdykoli navázat. **Po bloku práce** zapiš předání a doporuč nové sezení (`/clear`,
 hlídá `tools/spotreba.py kontext`).
 

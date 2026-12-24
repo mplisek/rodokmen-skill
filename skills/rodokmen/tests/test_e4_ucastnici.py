@@ -93,17 +93,18 @@ class Chyby(unittest.TestCase):
         r = spust(self.p, "ucastnici.py", "navrh")
         self.assertIn("k ruční kontrole", r.stdout)
         n = json.loads((self.p / "pracovni" / "ucastnici_navrh.json").read_text(encoding="utf-8"))
-        self.assertIn({"osoba": "8", "role": "křtěnec"}, n[KLIC]["ucastnici"])                          # jméno v názvu + druh N
-        self.assertIn({"osoba": "16", "role": None}, n[KLIC]["ucastnici"])                              # roli rodiče nástroj nehádá
+        role = {x["osoba"]: x["role"] for x in n[KLIC]["ucastnici"]}
+        self.assertEqual(role["8"], "křtěnec")                          # jméno v názvu + druh N
+        self.assertEqual((role["16"], role["17"]), ("otec", "matka"))                                    # rodiče podle čísel předků
         SNATEK = "ukazka_snatek_jan_novak_josefa_pokorna_1919"                                          # skloňovaný název a jmenovec
-        self.assertTrue(all(x["role"] is None for x in n[SNATEK]["ucastnici"]), n[SNATEK])              # (Josef × Josefa): nehádá se
+        self.assertEqual([(x["osoba"], x["role"]) for x in n[SNATEK]["ucastnici"]], [("8", "ženich"), ("9", None), ("18", None)])              # (Josef × Josefa): nehádá se
         UMRTI = "holice_umrti_vaclav_kral_1961"
-        self.assertEqual(n[UMRTI]["ucastnici"], [{"osoba": "10", "role": "zemřelý"}])                   # jediná osoba, jméno v názvu
+        self.assertEqual(n[UMRTI]["ucastnici"], [{"osoba": "10", "role": "zemřelý", "jak": "název zápisu"}])   # jediná osoba, jméno v názvu
         r = spust(self.p, "ucastnici.py", "zapis", "pracovni/ucastnici_navrh.json")
         self.assertIn("zapsáno", r.stdout)
         z = {x["klic"]: x for x in json.loads((self.p / "data" / "zaznamy.json").read_text(encoding="utf-8"))}
         self.assertEqual(z[UMRTI]["ucastnici"], [{"osoba": "10", "role": "zemřelý"}])
-        self.assertNotIn("ucastnici", z[KLIC])                                                          # neúplný návrh se nezapíše
+        self.assertEqual(z[KLIC]["ucastnici"][1], {"osoba": "16", "role": "otec"})                      # „jak“ se do dat nezapíše
         self.assertNotIn("ucastnici", z[SNATEK])
         self.assertTrue(z[UMRTI]["nazev"])                                                              # ostatní pole zápisu zůstala
         self.assertEqual(spust(self.p, "ucastnici.py", "stav", check=False).returncode, 0)

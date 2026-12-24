@@ -1519,6 +1519,28 @@ def main():
             return f"[{text}](/rod/{rod_k[rr[0]]['slug']}/)" if vidi and rr else text
         return re.sub(r"\[([^\]]*)\]\(/rod/([^/)\s]+)/?\)", nahrad, md)
 
+    def filtr_pribehu(text):
+        """Podmíněné části příběhu: odstavec nebo odrážka s <!-- rody: 8 --> jen přístupu se zakladatelem v přímé linii,
+        značka na řádku s nadpisem „## “ platí pro celou kapitolu. Část bez značky zůstane."""
+        m = re.match(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", text, re.S)
+        hlava, telo = (m.group(0), text[m.end():]) if m else ("", text)
+        if not RODY_KOMENTAR.search(telo):
+            return text
+
+        def vidi(cast):
+            zakl = zakladatele_v_textu(cast)
+            return not zakl or rody_zakladatelu(zakl)[0]
+        uvod, kapitoly = oddily_md(telo)
+        out = []
+        for cast in [uvod, *(k for k in kapitoly if vidi(k.partition("\n")[0]))]:
+            for odstavec in re.split(r"(\n[ \t]*\n)", cast):   # i s oddělovači
+                if re.match(r"\s{0,3}[-*] ", odstavec):
+                    odstavec = "".join(b for _, b in polozky_oddilu(odstavec) if vidi(b))
+                elif not odstavec.lstrip().startswith("## ") and not vidi(odstavec):
+                    odstavec = ""
+                out.append(odstavec)
+        return hlava + RODY_KOMENTAR.sub("", "".join(out))
+
     def prepis_frontmatter_rodu(text, rod):
         m = re.match(r"\A(---\r?\n)(.*?)(\r?\n---)", text, re.S)
         if not m:
@@ -1759,7 +1781,7 @@ def main():
         vidi, rody_story = rody_zakladatelu(story.get("zakladatele") or [])
         if (vidi if story.get("zakladatele") else texty):
             story = dict(story, rody=rody_story, rod=rody_story[0] if rody_story else None)
-            story["text"] = prepis_frontmatter_rodu(story["text"], story["rod"])
+            story["text"] = prepis_frontmatter_rodu(filtr_pribehu(story["text"]), story["rod"])
             vidi_story.append(story)
     stories = vidi_story
     multi_stories = multi_stories and bool(stories)

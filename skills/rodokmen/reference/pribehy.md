@@ -94,7 +94,8 @@ v `pribeh.menu` a `pribeh.tlacitko`.
 
 Přítomnost Markdown souborů ve složce `data/pribehy/` má přednost před starým `data/pribeh.md`. Bez této složky
 funguje původní jediný příběh beze změny. Po úpravě spusť `npm run data` a oprav případná upozornění
-`POZOR: nefunkční odkaz`; odkazy na další příběhy piš jako `/pribehy/<slug>/`.
+`POZOR: nefunkční odkaz`; odkazy na další příběhy piš jako `/pribehy/<slug>/`
+(u webu s přístupy odstavec s takovým odkazem omez podle `web.md` → Obsah podle rodů).
 
 Před zveřejněním zkontroluj soukromí **každého** souboru `data/pribehy/*.md`, nejen příběhu zobrazeného jako první.
 `tools/kontrola.py` hledá citlivý obsah ve všech těchto souborech; uživatel musí schválit každý zveřejňovaný údaj.

@@ -752,6 +752,9 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
   uživatel se v tom okně přihlásí sám (přihlášení zůstane v profilu projektu). Pak `otevri <adresa katalogu, hledání
   nebo snímku>`, `text`, `pis`, `klik`, `snimek pracovni/x.png`; jeden snímek uloží `klik "<tlačítko stažení>"
   --stahni pracovni/x.jpg`. Pauzy 10 s a stop při 403/429 hlídá nástroj. Níže popsané volání z kontextu stránky tudy nejde.
+  Prohlížeč filmu: mřížka náhledů je kreslená a klik na náhled nefunguje, první snímek otevře uživatel. Na další skoč číslem:
+  `pis 'input >> nth=0' '17'` a `klavesa Enter` (nebo klik mimo pole), stáhni tlačítkem
+  `klik 'role=button[name=/stáhnout|download/i] >> nth=0' --stahni …`. Změna `?i=` v adrese `ark:` snímek nezmění.
 - Jen když ho má uživatel otevřený a sám nabídne. Z kontextu stránky lze volat JSON API
   `https://www.familysearch.org/service/search/hr/v2/personas?q.surname=…&q.givenName=…&q.fatherGivenName=…&count=20`
   (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`.

@@ -45,7 +45,8 @@ Co uživatel řekl, jak pracovat (datum a pravidlo); platí pro každé další 
 
 ## Rozpracováno (aktualizovat průběžně)
 
-Předání do dalšího sezení: co je rozdělané, poslední krok, co dál. Plán dalšího hledání je v `ukoly.md`, ne tady.
+Předání do dalšího sezení: co je rozdělané, poslední krok, co dál. Přepisuj ho, nepřidávej další blok (celý soubor do 10 kB;
+historie je v deníku a gitu). Plán dalšího hledání je v `ukoly.md`, ne tady.
 
 - (zatím nic)
 

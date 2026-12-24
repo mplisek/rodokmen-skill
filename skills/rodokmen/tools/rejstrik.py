@@ -17,6 +17,7 @@ Použití (z kořene projektu; na Windows `python -I -X utf8 tools/rejstrik.py �
   rejstrik.py svazek <id|"Název 05">  svazek: které snímky jsme už prošli (z deníku, s výsledkem) a zápisy z něj
   rejstrik.py denik 443-445           vypíše řádky deníku (zkráceně; --cele celé); denik --posledni 3 = konec deníku
   rejstrik.py misto Lhota             předci, zápisy a texty spojené s místem (regulární výraz z mista.json)
+  rejstrik.py ukoly [XS,S]            úkoly z data/ukoly.md podle velikosti (bez velikosti počty; „bez“ = neoznačené)
   rejstrik.py rod 15                  přehled rodu (číslo 8–15 z LINES): osoby po generacích se stavem
   rejstrik.py tema [vojáci]           témata zajímavostí (štítek téma:) a texty k jednomu tématu
   rejstrik.py podklady rod 15         podklad ke kapitole → pracovni/podklady/rod_15.md (také: osoba 8, misto Lhota,
@@ -928,6 +929,42 @@ def chybi(c):
                     "(SELECT ref FROM zminky WHERE druh='denik')").fetchall(), lambda r: f"ř. {r[0]}: {r[1]}")
 
 
+VELIKOSTI = ("XS", "S", "M", "L", "XL", "?", "BEZ")
+
+
+def ukoly(vyber=""):
+    """Úkoly plánu bádání podle značky velikosti na začátku ([XS] … [XL], [?]); čte jen data/ukoly.md."""
+    chci = [v.strip().upper() for v in vyber.split(",") if v.strip()]
+    if spatne := [v for v in chci if v not in VELIKOSTI]:
+        sys.exit(f"ukoly: velikost {', '.join(spatne)} neznám ({', '.join(VELIKOSTI)})")
+    try:
+        with open(os.path.join(ROOT, "data", "ukoly.md"), encoding="utf-8-sig") as f:
+            radky = f.read().splitlines()
+    except OSError:
+        sys.exit("data/ukoly.md není")
+    nadpis, polozky = "", []   # [oddíl, číslo řádku, velikost, text]
+    for i, r in enumerate(radky, 1):
+        if r.startswith("#"):
+            nadpis = r.lstrip("# ").strip()
+        elif m := re.match(r"[-*]\s+(?:\[(XS|S|M|L|XL|\?)\]\s*)?(.+)", r):
+            polozky.append([nadpis, i, m[1] or "BEZ", m[2]])
+        elif polozky and r[:1] in (" ", "\t") and r.strip():
+            polozky[-1][3] += " " + r.strip()
+    if not chci:
+        print(f"{len(polozky)} úkolů: " + ", ".join(f"{v.lower() if v == 'BEZ' else v} {n}" for v in VELIKOSTI
+                                                    if (n := sum(p[2] == v for p in polozky))))
+        return
+    posledni = None
+    for oddil, i, v, text in polozky:
+        if v in chci:
+            if oddil != posledni:
+                print(f"## {oddil}")
+                posledni = oddil
+            print(f"- ř. {i} [{v if v != 'BEZ' else '–'}] {kratce(text, 300)}")
+    if posledni is None:
+        print(f"žádný úkol velikosti {', '.join(chci)}")
+
+
 def main(a):
     if {"-h", "--help"} & set(a):
         print(__doc__)
@@ -940,6 +977,8 @@ def main(a):
         print(f"→ {os.path.relpath(DB, ROOT)}")
         return
     cmd, rest = a[0], a[1:]
+    if cmd == "ukoly":   # jen textový soubor, rejstřík nepotřebuje
+        return ukoly(" ".join(rest))
     c = otevri()
     if cmd == "hledej":
         zdroj, n, q = None, 20, []
