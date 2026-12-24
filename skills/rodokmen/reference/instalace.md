@@ -4,7 +4,7 @@
 
 ## Nástroje
 
-Zkontroluj: `python3 --version` (≥ 3.9), `node --version` (≥ 22.19.0 pro Astro 7 a lockfile; nižší verze nemusí stačit), `magick -version` (ImageMagick 7; je-li jen verze 6
+Zkontroluj: `python3 --version` (≥ 3.9), `node --version` (≥ 22.23.4 pro Astro 7 a lockfile; nižší verze nestačí), `magick -version` (ImageMagick 7; je-li jen verze 6
 s příkazem `convert`, nástroje ji mimo Windows použijí samy), `git --version`.
 Co chybí, pomoz nainstalovat. Instalace systémových věcí nech uživatele potvrdit; interaktivní příkazy mu dej
 s předponou `!`, ať je spustí sám.
@@ -76,7 +76,7 @@ Vyzkoušeno 11/2026 na projektu s repozitářem na GitHubu. Cloud je Linux s če
 
 1. Zeptej se, kde má projekt být (navrhni `~/Rodokmen`), a založ ho: `python3 -I SKILL_DIR/tools/novy_projekt.py <složka>`.
    Chce-li uživatel nejdřív vidět, jak web vypadá, založ vedle ukázku: `… novy_projekt.py ~/Rodokmen-ukazka --ukazka`,
-   pak `cd web && npm ci && npm run nahled` (na pozadí; Node.js ≥ 22.19.0, stejný pro build) a pošli mu odkaz <http://localhost:4321>.
+   pak `cd web && npm ci && npm run nahled` (na pozadí; Node.js ≥ 22.23.4, stejný pro build) a pošli mu odkaz <http://localhost:4321>.
 2. **Codex:** jeho sandbox blokuje síť i zápis mimo projekt, takže by nefungovalo stahování ani brzda. Vysvětli to
    uživateli a se souhlasem přidej `… novy_projekt.py <složka> --codex` (povolí síť a tři společné složky jen pro tento
    projekt). Pak ať Codex spustí znovu ve složce projektu a potvrdí, že jí důvěřuje. Hlídač (bod 3) v Codexu nefunguje.

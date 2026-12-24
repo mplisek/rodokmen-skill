@@ -55,7 +55,7 @@ import stromu), `zapisy.md` (deník, otázky, pevná pole čtení), `pribehy.md`
 
 ## Fáze 0 – Příprava (jednou)
 
-**Než začneš, přečti `reference/instalace.md`** a postupuj podle něj: kontrola nástrojů (Python ≥ 3.9, Node ≥ 22.19.0, ImageMagick, git), certifikáty na
+**Než začneš, přečti `reference/instalace.md`** a postupuj podle něj: kontrola nástrojů (Python ≥ 3.9, Node ≥ 22.23.4, ImageMagick, git), certifikáty na
 macOS, Windows, prohlížeč pro archivy (`tools/prohlizec.py stav`), založení projektu (`python3 -I SKILL_DIR/tools/novy_projekt.py <složka>`,
 volitelně `--ukazka` a `--hlidac`), `git init`, „Pro koho“ ve `STAV.md` a název webu.
 **Windows:** ve všech příkazech skillu místo `python3 -I` piš `python -I -X utf8` (`python3` je tam nefunkční alias
@@ -246,7 +246,7 @@ Podrobně `reference/pribehy.md`. Tohle rodina na webu čte nejradši – nenech
 
 Podrobně `reference/web.md`. Ve zkratce:
 
-1. `cd web && npm ci` (Node.js ≥ 22.19.0), pak `npm run nahled` **na pozadí** (běží, dokud ho nezastavíš) →
+1. `cd web && npm ci` (Node.js ≥ 22.23.4), pak `npm run nahled` **na pozadí** (běží, dokud ho nezastavíš) →
    <http://localhost:4321> – ukaž uživateli. Pouští-li si pak web sám (`npm run nahled`), svůj náhled předtím ukonči. V cloudovém
    prostředí (claude.ai) localhost neuvidí – pošli mu snímky stránek nebo nasaď náhled.
 2. Nastav `data/web.json`: název, úvod, kontakt a **přihlašovací otázku a odpověď** (web je jen pro rodinu).

@@ -70,7 +70,7 @@ s přepisem a překladem, „Co hledáme“ a deník hledání. **[Podívejte se
   Zkušebně jde místo něj použít i **Codex** s vlastním předplatným.
 - **Počítač s macOS nebo Windows** (obojí vyzkoušeno; Windows 11 s Pythonem z python.org a Git Bashem).
   Linux by měl fungovat, ale vyzkoušený není.
-- Programy **Python 3, Node.js 22.19.0 nebo novější, ImageMagick a git**. Nemusíte je instalovat předem – Claude zkontroluje, co chybí,
+- Programy **Python 3, Node.js 22.23.4 nebo novější, ImageMagick a git**. Nemusíte je instalovat předem – Claude zkontroluje, co chybí,
   a pomůže s instalací (na Macu přes [Homebrew](https://brew.sh), na Windows přes winget).
 - Pro střední a jižní Čechy a Moravu (SOA Praha, SOA Třeboň, MZA Brno) **prohlížeč pro Clauda** –
   doplněk Playwright.

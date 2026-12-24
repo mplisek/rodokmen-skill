@@ -1,8 +1,8 @@
 # Rodinný web – stavba, nastavení, zveřejnění
 
 Web je statický (Astro + vyhledávání Pagefind), data bere z `data/` přes `tools/export_web.py`.
-Šablona používá Astro 7.3.8; podle `package-lock.json` vyžaduje Astro Node.js `>=22.12.0` a tranzitivní `undici`
-8.11.2 `>=22.19.0`. Používej proto Node.js `>=22.19.0` při čisté instalaci i sestavení webu.
+Šablona používá Astro 7.5.3, které podle `package-lock.json` vyžaduje Node.js `>=22.23.4` (se starším build skončí chybou);
+platí pro čistou instalaci i sestavení webu.
 Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), příběh, zajímavosti, rody, stránka rodu (přepínač jen roky / celá data),
 mapa (OpenStreetMap; název obce v bublině vede na stránku místa s časovou osou lidí a událostí v obci), vějíř přes celou obrazovku s hledáním, časová osa (pruhy životů předků a pod nimi, co spolu
 časově nesedí – stejná pravidla jako `kontrola.py`, ověřený údaj skryje `overeno`), seznam předků (přepínač jen roky / celá data narození a úmrtí), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), zápisy (s výřezem, rámečkem, přepisem
@@ -417,7 +417,7 @@ nebo složku na místě zálohy skript odmítne s hláškou POZOR a soubory za n
 3. **Sloučeno:** prohlédni výsledek (`git diff`), jestli dává smysl.
 4. Běžící místní náhled (`npm run nahled`, `npm run dev`) nejdřív ukonči – na Windows jinak `npm ci` skončí
    `EPERM unlink …` a nechá `node_modules` neúplné.
-   Ve `web/` se stejnou verzí Node.js `>=22.19.0` pro instalaci i build `npm ci`, `npm run data` a `npm run build`, pak `python3 -I tools/kontrola.py`.
+   Ve `web/` se stejnou verzí Node.js `>=22.23.4` pro instalaci i build `npm ci`, `npm run data` a `npm run build`, pak `python3 -I tools/kontrola.py`.
 Starou šablonu přihlášení `export_web.py` odmítne s výzvou k aktualizaci, stejně jako šablonu bez osobních odkazů,
 když už nějaké jsou v `data/pozvanky.json`.
 5. Projekt z verze před 0.7.0-fork.1: `python3 -I tools/aron_img.py odkazy` najde odkazy na ARON, které otevírají knihu
