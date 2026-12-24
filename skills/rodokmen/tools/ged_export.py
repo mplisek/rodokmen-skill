@@ -54,7 +54,20 @@ CZ_MONTHS = {m: i for i, ms in enumerate((
 DATE_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./–-]+\??[,;]?|(?:"
                         + "|".join(CZ_MONTHS) + r")[,;]?)$")
 NOT_OCCU = ("dcera", "syn ", "vdova", "vdovec", "bratr", "sestra", "manžel", "nemanžel", "provd", "roz.", "žil",
-            "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba")
+            "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba", "otec", "matka", "tchán", "tchyně", "kmotr",
+            "svědek", "svědkyně", "poddan")
+KREST = r"(?:pokř\.|pokřtěna?\b|křtěna?\b|křest\b)"
+POHREB = r"(?:pohř\.|pohřbena?\b|pohřeb\b)"
+KREMACE = r"(?:kremace\b|zpopelněna?\b|zpopelnění\b)"
+UMRTI = ("DEAT", "BURI", "CREM")   # pohřeb a kremace také znamenají, že osoba nežije
+# Povolání v 1. pádě (data.md) podle přípony; „syn uhlíře“ ani „u kováře“ proto nevyhoví
+POVOLANI = re.compile(r"(?<![\w-])(?:(?!(?:kalend|invent|olt|m)ář|(?:vlast|dluž|účast|poruč|násled|společ|nájem|svobod)ník)"
+                      r"\w+(?:ář|ař|íř|ýř|ník|ářka|ařka|ířka|ýřka)|(?:půl|čtvrt)?(?:sedlák|láník)|voják|myslivec|strojvedoucí|ovčák|pasák|rybák"
+                      r"|(?:děl|rol|chalup|náde)nice|podruh|podruhyně|švec|tkadlec|kupec|pastevec|krejčí|mistr|tovaryš|učeň|forman"
+                      r"|vozka|učitel|učitelka|ředitel|ředitelka|stavitel|konšel|sládek|porybný|hajný|hospodský|hostinský|hospodyně|ponocný"
+                      r"|kočí|čeledín|děvečka|služka|služebná|selka|švadlena|fořt|kaplan|kněz|kantor|inženýr|topič|řidič|šofér"
+                      r"|brusič|strojvůdce|montér|správce|nájemce|v domácnosti)(?!\w)", re.I)
+NEJISTE = re.compile(r"(?i)\?|(?<!\w)(?:asi|prý|snad|možná|nejspíš|zřejmě|pravděpodobně|ne|nebyla?|není)(?!\w)")
 PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
 LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
@@ -353,6 +366,112 @@ def parse_fact(fact, places, partner_names=()):
                 notes=notes, extra=extra.strip(), cause=cause, unclear=unclear, raw=fact, year=year(date_text))
 
 
+def parse_events(fact, places, partner_names=()):
+    """Fakt → seznam událostí: křest a pohřeb jsou samostatné (CHR, BURI, CREM), ne poznámka u narození a úmrtí.
+    „* (pokř.) 26. 9. 1850 Lhota“, „* a pokř. …“, „* 5. 5. 1855 Lhota, pokřtěna 6. 5.“, „† (pohřeb) …“, „†…; pohřben 21. 1.“"""
+    fact = fact.strip()
+    e = parse_fact(fact, places, partner_names)
+    if e is None or e["tag"] == "MARR":
+        return [e] if e else []
+    znacka = fact[0]
+    for tag, slovo in (("CHR", KREST),) if znacka == "*" else (("BURI", POHREB), ("CREM", KREMACE)):
+        m = re.match(rf"[*†]\s*(a\s+)?(?:\(\s*{slovo}\s*\)|{slovo})\s*", fact)
+        zbytek = fact[m.end():] if m else ""
+        if not m:                                     # „* 26. 9. 1850 (pokř.) Lhota“ – datum je datum křtu
+            m = re.match(rf"[*†]([^(A-ZÁ-Ž]*\d[^(A-ZÁ-Ž]*)\(\s*{slovo}\s*\)\s*", fact)
+            zbytek = f"{m[1].strip()} {fact[m.end():]}" if m else ""
+        if not m:
+            continue
+        druha = parse_fact(f"{znacka} {zbytek}", places, partner_names)
+        if not druha["date"]:                         # bez data není co oddělit – zůstane poznámka
+            continue
+        druha.update(tag=tag, raw=fact)
+        if m.lastindex and (m[1] or "").strip() == "a":   # „* a pokř. 3. 5. 1820“ – obojí týž den
+            return [dict(druha, tag=e["tag"]), dict(druha, notes=[], extra="", cause="")]
+        if tag != "CHR":
+            return [druha]
+        # den narození neznáme; rok slouží jen k ochraně soukromí a párování. Místo narození nechat jako dosud.
+        return [dict(druha, tag="BIRT", date="", date_ok=True, notes=[], extra="")] * bool(druha["plac"]) + [druha]
+    for tag, slovo in (("CHR", KREST),) if e["tag"] == "BIRT" else (("BURI", POHREB), ("CREM", KREMACE)):
+        vedl = vedlejsi_udalost(fact, tag, slovo, e, places)
+        if vedl:
+            return [e, vedl]
+    return [e]
+
+
+def vedlejsi_udalost(fact, tag, slovo, hlavni, places):
+    """„…, pokřtěna 6. 5.“, „…; pohřben týž den v Lhotě“ → událost, jinak None. Chybějící rok doplní z hlavní události, jen
+    když na ni datum navazuje; místo jen uvedené (křtilo se i pohřbívalo často v jiné obci)."""
+    mesice = "|".join(CZ_MONTHS)
+    m = re.search(rf"(?<!\w){slovo}\s*(?:\(\?\)\s*)?(?:(\d{{1,2}}\.\s*(?:\(\?\)\s*)?(?:\d{{1,2}}\.|(?:{mesice})\b)(?:\s*\d{{4}})?)(?!\d)"
+                  r"|((?:týž|tentýž) den|téhož dne))?\s*([^;,()]*)", fact)
+    if not m:
+        return None
+    presne = re.fullmatch(rf"(?:(?:(\d+) )?({'|'.join(MONTHS)}) )?(\d{{4}})", hlavni["date"])
+    date = ""
+    if m[1]:
+        text = re.sub(r"\s*\(\?\)", "", m[1])
+        if not re.search(r"\d{4}$", text):
+            if not presne:
+                return None
+            def den(rok):
+                d = re.fullmatch(r"(\d+) ([A-Z]{3}) \d+", ged_date(f"{text} {rok}")[0])
+                return datetime.date(rok, MONTHS.index(d[2]) + 1, int(d[1])) if d else None
+            rok = int(presne[3])
+            od = datetime.date(rok, MONTHS.index(presne[2]) + 1 if presne[2] else 1, int(presne[1] or 1))
+            if not den(rok) or den(rok) < od:         # přes Nový rok nejvýš dva měsíce, jinak jde o překlep
+                rok += 1
+                if not den(rok) or (den(rok) - od).days > 62:
+                    return None
+            text = f"{text} {rok}"
+        date, ok = ged_date(text)
+        if not ok:
+            return None
+    elif m[2]:
+        if not presne or not presne[1]:
+            return None
+        date = hlavni["date"]
+    name, entry, _ = places.find(m[3]) if m[3].strip() else (None, None, "")
+    obec = re.match(r"[A-ZÁ-Ž]\w+(?:\s+(?:(?:u|nad|pod|na)\s+)?[A-ZÁ-Ž]\w+)*(?=\s*$|\s+č)", m[3].strip())   # mimo mista.json
+    plac = Places.plac(name, entry) if name else obec[0] if obec else ""
+    if not date and not name:
+        return None
+    return dict(tag=tag, date=date, date_ok=True, date_text=m[1] or m[2] or "", plac=plac, place=entry, addr=None,
+                notes=["datum čteno nejistě"] if "(?)" in m[0] else [], extra="", cause="", unclear=False, raw=fact,
+                year=year(date) or hlavni["year"])
+
+
+def povolani(fact):
+    """Volný fakt → ([povolání], DATE). „v Lhotě, uhlíř (1880)“ → uhlíř, 1880; „1869 hospodář v čp. 16“ → hospodář, 1869.
+    Nejisté („prý kovář“), cizí („sedlák Jan Novák“, „syn Jana, uhlíře“) a ostatní údaje nic – zůstanou poznámkou."""
+    text = re.sub(r"\s*\([^)]*\)", "", fact).strip()
+    if text.lower().startswith(NOT_OCCU) or NEJISTE.search(fact):
+        return [], ""
+    out, s_rokem = [], " ".join(re.findall(r"\([^)]*\)", fact))   # rok jen u povolání samotného nebo v závorce
+    for i, usek in enumerate(re.split(r"[,;]|\s+a\s+(?=[a-zá-ž])", text)):
+        cely = usek
+        usek = re.sub(r"^[\s\d./–-]+", "", usek).strip()   # rok nebo datum na začátku
+        m = POVOLANI.search(usek)
+        pred = usek[:m.start()].strip() if m else ""
+        po = usek[m.end():] if m else ""
+        if m and (i == 0 and not pred or m[0][:1].islower()) and not re.match(r"\s+[A-ZÁ-Ž][a-zá-ž]", po) \
+                and re.fullmatch(r"(?:(?:byla?|později|tehdy|pak|dříve|také|i|a|\w+[ýíá]|(?:v|ve|na)\s+[A-ZÁ-Ž]\w+(?:\s+[A-ZÁ-Ž]\w+)*)(?:\s+|$))*", pred):
+            slova = pred.split()                      # „obecní pastýř“ – přívlastek k povolání patří
+            j = len(slova)
+            while j and re.fullmatch(r"[a-zá-ž]+[ýíá]", slova[j - 1]):
+                j -= 1
+            po = re.split(r"\s+(?:v|ve|z|ze|na|u|do|při|od|pro|bytem|a|i|tamtéž|čp\.|č\.)(?=\s)|\s*\d", po)[0]
+            out.append(" ".join(slova[j:] + [m[0] + po]).strip())
+            s_rokem += " " + cely
+        elif not (re.match(r"(?:v|ve|z|ze|na|bytem|čp\.|č\.)\s", usek) or not usek):
+            break                                     # za jiným údajem už nemusí jít o tuto osobu
+    roky = re.search(r"(?<!\d)(1[4-9]\d\d|20\d\d)\s*[–-]\s*(1[4-9]\d\d|20\d\d)(?!\d)", s_rokem)
+    if roky:
+        return out, f"FROM {roky[1]} TO {roky[2]}"
+    roky = set(re.findall(r"(?<!\d)(?:1[4-9]\d\d|20\d\d)(?!\d)", s_rokem))
+    return out, roky.pop() if len(roky) == 1 else ""
+
+
 PREPOSITIONS = {"nad", "pod", "u", "v", "ve", "na", "při", "za", "z", "ze", "an", "der", "bei", "im", "am", "in", "ob"}
 
 
@@ -377,9 +496,9 @@ def coord(v, pos, neg):
 # ---------- soukromí ----------
 
 def life_years(p, events):
-    by = next((e["year"] for e in events if e["tag"] == "BIRT" and e["year"]), None)
-    dy = next((e["year"] for e in events if e["tag"] == "DEAT" and e["year"]), None)
-    died = any(e["tag"] == "DEAT" for e in events)
+    by = next((e["year"] for t in ("BIRT", "CHR") for e in events if e["tag"] == t and e["year"]), None)
+    dy = next((e["year"] for t in UMRTI for e in events if e["tag"] == t and e["year"]), None)
+    died = any(e["tag"] in UMRTI for e in events)
     y = (p.get("y") or "").strip()
     head, dash, tail = y.partition("–")
     if y.startswith("†"):
@@ -437,7 +556,8 @@ class Export:
         self.warn, self.unparsed, self.unclear, self.missing = [], [], [], set()
         self.maybe_cause = []      # úmrtí s doplňkem bez „příčina:“ – vypsat, ať Claude příčinu označí
         self.stats = dict(protected=0, notes_skipped=0, side_skipped=0, docs_skipped=0,
-                          rec_protected=set(), causes_skipped=0)
+                          rec_protected=set(), causes_skipped=0, krty=0, pohrby=0, povolani=0, zemreli=0)
+        self.not_occu = []         # krátké volné údaje, ve kterých export povolání nepoznal
 
     # --- načtení ---
     def load(self):
@@ -519,7 +639,7 @@ class Export:
         p = self.P.get(c)
         if not p or placeholder(p):
             return None
-        evs = [e for e in (parse_fact(f, self.places) for f in p.get("f", []) if isinstance(f, str)) if e]
+        evs = [e for f in p.get("f", []) if isinstance(f, str) for e in parse_events(f, self.places)]
         by, dy, _ = life_years(p, evs)
         return by or (dy - 60 if dy else None)
 
@@ -531,17 +651,25 @@ class Export:
             facts = [f for f in p.get("f", []) if not f.startswith("TÁŽ OSOBA")]
             events, free, marr = [], [], []
             for f in facts:
-                e = parse_fact(f, self.places, self.partner_names(k))
-                if e is None:
+                evs = parse_events(f, self.places, self.partner_names(k))
+                if not evs:
                     free.append(f.strip())
-                elif e["tag"] == "MARR":
-                    marr.append(e)
-                else:
-                    events.append(e)
-                if e is not None and not e["date_ok"]:
+                for e in evs:
+                    (marr if e["tag"] == "MARR" else events).append(e)
+                e = next((e for e in evs if not e["date_ok"]), None)
+                if e:
                     self.unparsed.append(f"{k} {p['n']}: datum „{e['date_text']}“ ve faktu „{f}“")
-                if e is not None and e["unclear"]:
+                if any(e["unclear"] for e in evs):
                     self.unclear.append(f"{k} {p['n']}: „{f}“")
+            # týž křest nebo pohřeb ve vlastním faktu i jako doplněk; narození bez data vedle narození s datem
+            for t in ("CHR", "BURI", "CREM"):
+                stejne = [e for e in events if e["tag"] == t]
+                for e in stejne[1:]:
+                    if e["date"] == stejne[0]["date"]:
+                        events = [x for x in events if x is not e]
+            if any(e["tag"] == "BIRT" and e["date"] for e in events):
+                events = [e for e in events if e["tag"] != "BIRT" or e["date"]
+                          or not any(c["tag"] == "CHR" and c["raw"] == e["raw"] for c in events)]
             by, dy, died = life_years(p, events)
             est = None
             if by is None and dy is None:   # bez roků: odhad z nejbližšího potomka (číslo k // 2, generace 20 let)
@@ -554,7 +682,12 @@ class Export:
                     est = self.now
             prot = not self.living and is_protected(p, events, self.now, est)
             recent = not self.living and (dy or by or est or 0) > self.now - RECENT_YEARS
-            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died)
+            # bez faktu o úmrtí, ale určitě po smrti – jinak ho MyHeritage a FTB ukážou jako žijícího
+            rok = by or est
+            dead = (not prot and not any(e["tag"] == "DEAT" for e in events)
+                    and not (p.get("note") or "").strip().lower().startswith("žijící")
+                    and (died or rok is not None and self.now - rok >= LIVING_BIRTH_YEARS))
+            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died, dead=dead)
             if prot:
                 self.stats["protected"] += 1
                 self.stats["rec_protected"].update(self.records_of(k))
@@ -613,8 +746,9 @@ class Export:
         """Zápis → událost jen při shodě druhu a roku (±1 u narození a úmrtí: křest či pohřeb až další rok)."""
         rs = self.records_of(k)
         used, by_event = set(), {}
-        for e in self.info[k]["events"]:
-            kind = {"BIRT": "N", "DEAT": "Z"}[e["tag"]]
+        # událost s datem má přednost: zápis patří ke křtu či pohřbu, jen když den narození nebo úmrtí neznáme
+        for e in sorted(self.info[k]["events"], key=lambda e: (not e["date"], e["tag"] not in ("BIRT", "DEAT"))):
+            kind = {"BIRT": "N", "CHR": "N"}.get(e["tag"], "Z")
             for r in rs:
                 ry = self.rec_year(r)
                 if r not in used and self.recs[r].get("druh") == kind and e["year"] and ry and abs(ry - e["year"]) <= 1:
@@ -753,11 +887,16 @@ class Export:
                 continue
             free_out.append(f)
         L.append(f"1 SEX {self.sex(k)}")
+        if inf["dead"]:
+            L.append("1 DEAT Y")
+            self.stats["zemreli"] += 1
         for e in inf["events"]:
+            self.stats["krty"] += e["tag"] == "CHR"
+            self.stats["pohrby"] += e["tag"] in ("BURI", "CREM")
             ev, _ = self.event_lines(e, [], st)
             L += ev
             own = [n for n in e["notes"] if n != "datum čteno nejistě"]
-            if e["tag"] == "DEAT" and (e["extra"] or e["cause"] or own):
+            if e["tag"] in UMRTI and (e["extra"] or e["cause"] or own):
                 if inf["recent"]:   # u nedávno zemřelých nic (i v závorce může být příčina – zdravotní údaj)
                     self.stats["causes_skipped"] += 1
                     e["notes"], e["extra"] = [n for n in e["notes"] if n == "datum čteno nejistě"], ""
@@ -775,11 +914,16 @@ class Export:
             for r in by_event.get(id(e), []):
                 L += self.citation(2, r, st)
         for f in free_out:
-            low = f.lower()
-            if len(f) <= 60 and not re.search(r"\d", f) and not low.startswith(NOT_OCCU):
-                L += gtext(1, "OCCU", f)
-            else:
+            occ, kdy = povolani(f)
+            for i, o in enumerate(occ):
+                L += gtext(1, "OCCU", o) + ([f"2 DATE {kdy}"] if kdy else [])
+                if not i and o != f:                  # celý údaj zůstane jako poznámka u povolání
+                    L += gtext(2, "NOTE", f)
+            self.stats["povolani"] += len(occ)
+            if not occ:
                 L += gtext(1, "NOTE", f)
+                if len(f) <= 60 and not re.search(r"\d", f) and not f.lower().startswith(NOT_OCCU + ("v ", "ve ", "z ", "ze ")):
+                    self.not_occu.append(f"{k}: „{f}“")
         for e in inf["marr"]:
             if not e.get("used"):
                 L += gtext(1, "NOTE", "Sňatek: " + e["raw"].lstrip("× ").strip())
@@ -966,8 +1110,8 @@ class Export:
 
         for k in new:
             ev = self.info[k]["events"]
-            nb = next((e["year"] for e in ev if e["tag"] == "BIRT" and e.get("year")), None)
-            nd = next((e["year"] for e in ev if e["tag"] == "DEAT" and e.get("year")), None)
+            nb = next((e["year"] for t in ("BIRT", "CHR") for e in ev if e["tag"] == t and e.get("year")), None)
+            nd = next((e["year"] for t in UMRTI for e in ev if e["tag"] == t and e.get("year")), None)
             married = [m for f in self.P[k].get("f", []) for m in re.findall(r"provd\.\s+(\S+)", str(f))]
             one_word = len(ged_import.tokens(self.P[k]["n"])) < 2   # „Kateřina“, „Markéta“ – jen se shodou roku
             hits, occ = [], occupied.get(k)
@@ -1302,6 +1446,11 @@ def main(argv=None):
                   "v přehledu změn, než soubor naimportuje.")
     print(f"  {len(ex.persons)} osob, {len(ex.fams)} rodin, {len(ex.sources)} pramenů ({'zápisů' if ex.source_per_record else 'svazků'}), {n_rec} citací zápisů, "
           f"{len(ex.media)} obrázků")
+    print(f"  samostatné křty {ex.stats['krty']}, pohřby {ex.stats['pohrby']}, povolání {ex.stats['povolani']}, "
+          f"zemřelí bez údaje o úmrtí {ex.stats['zemreli']}")
+    if ex.not_occu:
+        print(f"  Krátké údaje bez poznaného povolání, v GEDCOM jako poznámka ({len(ex.not_occu)}): "
+              + ", ".join(ex.not_occu[:10]) + (" …" if len(ex.not_occu) > 10 else ""))
     if folder:
         print(f"  Jak dál: ve Family Tree Builderu importujte {os.path.join(out, 'rodokmen.ged')}, program restartujte "
               "(fotky jsou vidět až po restartu) a pak Sync "

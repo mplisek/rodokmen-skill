@@ -676,6 +676,10 @@ def main():
         return bez_diakritiky(slovo.strip(".(?)")) in znama
 
     bez_carky, mimo_mista = [], []
+    s_roz = [f"{k} ({p['n']})" for k, p in P.items() if re.search(r"(?<!\w)roz(?:\.|ená\b)", p.get("n") or "")]
+    if s_roz:
+        warn.append("jméno s „roz.“ – do n patří jen rodné příjmení, příjmení po muži do faktu „provd. …“ "
+                    "(jinak se v exportu GEDCOM dostane mezi křestní jména): " + vypis(s_roz, 10, ", "))
     for k, p in P.items():   # sňatek „× Jméno“ má jmenovat partnera na sousedním čísle (k ^ 1, SAME vzít v úvahu)
         satky = [kmeny(bez_obce(f)) for f in p.get("f", []) if isinstance(f, str) and f.startswith("×")]
         satky = [s for s in satky if s]

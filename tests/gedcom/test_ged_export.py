@@ -643,6 +643,72 @@ def test_misto_snatku():
     ok("místo sňatku s obcí z mista.json bez jména", plac.startswith("Týniště, okres") and "Dorota" not in plac, plac)
 
 
+def test_udalosti():
+    """Křest, pohřeb a kremace jako samostatné události; chybějící rok jen, když navazuje; místo jen uvedené."""
+    m = ge.Places({"Lhota": {"re": "Lhot"}})
+    for fakt, cekam in (
+            ("* (pokř.) 26. 9. 1850 Lhota", [("BIRT", "", "Lhota"), ("CHR", "26 SEP 1850", "Lhota")]),
+            ("* (křest) 26. 9. 1850 Lhota", [("BIRT", "", "Lhota"), ("CHR", "26 SEP 1850", "Lhota")]),   # tvar z ged_import
+            ("* 26. 9. 1850 (pokř.) Lhota", [("BIRT", "", "Lhota"), ("CHR", "26 SEP 1850", "Lhota")]),
+            ("* a pokř. 3. 5. 1820 Lhota", [("BIRT", "3 MAY 1820", "Lhota"), ("CHR", "3 MAY 1820", "Lhota")]),
+            ("* 5. 5. 1855 Lhota, pokřtěna 6. 5.", [("BIRT", "5 MAY 1855", "Lhota"), ("CHR", "6 MAY 1855", "")]),
+            ("* 30. 12. 1855 Lhota (pokřtěn 2. 1.)", [("BIRT", "30 DEC 1855", "Lhota"), ("CHR", "2 JAN 1856", "")]),
+            ("* 6. 5. 1855 Lhota, pokřtěn 5. 4.", [("BIRT", "6 MAY 1855", "Lhota")]),   # před narozením = překlep
+            ("* asi 1855 Lhota, pokřtěn 5. 4.", [("BIRT", "ABT 1855", "Lhota")]),       # rok křtu neznáme
+            ("* 1855 Lhota, nepokřtěna", [("BIRT", "1855", "Lhota")]),
+            ("† 19. 1. 1890 Lhota; pohřbena 21. 1.", [("DEAT", "19 JAN 1890", "Lhota"), ("BURI", "21 JAN 1890", "")]),
+            ("† (pohřeb) 29. 1. 1912 Lhota", [("BURI", "29 JAN 1912", "Lhota")]),
+            ("† (kremace) 29. 1. 1912 Lhota", [("CREM", "29 JAN 1912", "Lhota")])):
+        e = [(x["tag"], x["date"], x["plac"]) for x in ge.parse_events(fakt, m)]
+        ok(f"události: {fakt}", e == cekam, e)
+    for fakt, cekam in (
+            ("v Lhotě, uhlíř (1880)", (["uhlíř"], "1880")), ("1869 hospodář v čp. 16", (["hospodář"], "1869")),
+            ("1890–1900 dělník v cukrovaru", (["dělník"], "FROM 1890 TO 1900")), ("obecní pastýř", (["obecní pastýř"], "")),
+            ("rychtář a sedlák", (["rychtář", "sedlák"], "")), ("panský myslivec", (["panský myslivec"], "")),
+            ("kovář; 1786 se přiženil do Lhoty", (["kovář"], "")),   # rok patří ke sňatku
+            ("poddaný panství Lhota", ([], "")), ("z Lhoty", ([], "")), ("syn Jana, uhlíře", ([], "")), ("prý kovář", ([], "")),
+            ("koupil grunt, sedlák Jan Novák", ([], "")), ("Žebrák čp. 5", ([], "")), ("vlastník domu", ([], ""))):
+        ok(f"povolání: {fakt}", ge.povolani(fakt) == cekam, ge.povolani(fakt))
+
+
+def test_zemreli_a_soukromi():
+    d = projekt(False)
+    try:
+        rok = ge.datetime.date.today().year
+        with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f'''
+P = {{
+    1: dict(n="Anna Malá", y="", st="fam", f=[]),
+    2: dict(n="Jan Malý", y="", st="doc", f=["* {rok - 60} Lhota"]),
+    4: dict(n="Josef Malý", y="", st="doc", f=["† (pohřeb) 3. 2. {rok - 10} Lhota"]),
+    8: dict(n="Karel Malý", y="* 1820", st="doc", f=["* 1820 Lhota", "sedlák", "poddaný panství Lhota"]),
+    9: dict(n="Eva Nová", y="", st="doc", f=["* (pokř.) 26. 9. 1850 Lhota", "† (pohřeb) 2. 3. 1900 Lhota, na souchotiny"], r=["krest"]),
+    16: dict(n="Petr Malý", y="1790–1850", st="doc", f=["* 1790 Lhota", "† 1. 5. 1850 Lhota; pohřben 3. 5."]),
+}}
+''')
+        with open(os.path.join(d, "data", "zaznamy.json"), "w", encoding="utf-8") as f:
+            json.dump([dict(klic="krest", druh="N", datum="26. 9. 1850", nazev="Křest Evy")], f, ensure_ascii=False)
+        out = export(d)
+        _, recs, _ = nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))
+        ok("pohřeb před 10 lety: osoba chráněná", gi.first(recs["@I4@"], "NAME") == "Chráněná osoba", gi.first(recs["@I4@"], "NAME"))
+        ok("žijící bez DEAT", "DEAT" not in tags(recs["@I2@"]) and gi.first(recs["@I2@"], "NAME") == "Žijící osoba")
+        karel, eva, petr = recs["@I8@"], recs["@I9@"], recs["@I16@"]
+        ok("narozen 1820 bez údaje o úmrtí: DEAT Y", [n["val"].strip() for n in sub(karel, "DEAT")] == ["Y"])
+        ok("sedlák = OCCU, poddaný = poznámka", [n["val"] for n in sub(karel, "OCCU")] == ["sedlák"]
+           and any("poddaný" in n["val"] for n in sub(karel, "NOTE")))
+        ok("jen pohřeb: BURI a DEAT Y", gi.first(first(eva, "BURI"), "DATE") == "2 MAR 1900" and len(sub(eva, "DEAT")) == 1)
+        ok("jen křest: zápis citován u křtu, narození bez data", len(sub(first(eva, "CHR"), "SOUR")) == 1
+           and not sub(first(eva, "BIRT"), "SOUR") and gi.first(first(eva, "BIRT"), "DATE") == "")
+        ok("úmrtí i pohřeb: jedno DEAT s datem", [gi.first(n, "DATE") for n in sub(petr, "DEAT")] == ["1 MAY 1850"]
+           and gi.first(first(petr, "BURI"), "DATE") == "3 MAY 1850")
+        ok("souhrn počítá nové události", "samostatné křty 1, pohřby 2, povolání 1, zemřelí bez údaje o úmrtí 2" in out, out)
+        export(d, "--zijici", "--vystup", os.path.join(d, "pracovni", "z.zip"))
+        _, recs, _ = nacti_zip(os.path.join(d, "pracovni", "z.zip"))
+        ok("--zijici: žijící dál bez DEAT", "DEAT" not in tags(recs["@I2@"]) and "DEAT" not in tags(recs["@I1@"]))
+    finally:
+        shutil.rmtree(os.path.dirname(d), ignore_errors=True)
+
+
 def test_import_bez_argumentu():
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c",
                         f"import sys; sys.argv=['x']; sys.path.insert(0, {TOOLS!r}); import ged_import; print('ok')"],
@@ -652,6 +718,8 @@ def test_import_bez_argumentu():
 
 if __name__ == "__main__":
     test_data()
+    test_udalosti()
+    test_zemreli_a_soukromi()
     test_misto_snatku()
     test_ochrana_bez_roku()
     test_import_bez_argumentu()

@@ -93,6 +93,10 @@ check("alias na vlastního předka (2 je předek 4) je chyba", "KÓD 1" in out a
 out = kontrola(P3, SAME={5: 3})
 check("alias z jiné větve je v pořádku", "vlastním předkem" not in out, out)
 
+# příjmení po muži s „roz.“ ve jméně
+out = kontrola({1: osoba("Petr Novák"), 3: osoba("Marie Stará roz. Nová"), 5: osoba("Rozálie Nová")})
+check("jméno s „roz.“ se hlásí, Rozálie ne", "jméno s „roz.“" in out and re.search(r"křestní jména\): 3 \(Marie Stará roz\. Nová\)\s*$", out, re.M), out)
+
 # schválení předků bez obce na mapě
 P_DOC = {1: osoba("Petr Novák", "* 1990 Praha", st="doc")}
 P_DOC.update({7: osoba("Josef Kratochvíl", "* 1810 Neznámá Vesnice", st="doc")})
