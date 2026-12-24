@@ -28,6 +28,7 @@ ZDROJE = os.path.join(ROOT, "zdroje")      # tytéž výřezy v plném rozlišen
 # Obrázky pro web se při exportu zmenší a překódují (méně přenesených dat – na Netlify se platí za GB). Upravené verze
 # se ukládají do pracovni/.web_obrazky/, aby je další export (i každý přístup zvlášť) nemusel kódovat znovu.
 WEB_OBRAZKY = os.path.join(ROOT, "pracovni", ".web_obrazky")
+ADRESY_OSOB = os.path.join(ROOT, "pracovni", ".adresy_osob.json")   # komu patřila která adresa /osoba/…/ při minulém exportu
 ZDROJE_MAX = 3000   # nejdelší strana zdroje (proklik) na webu; originál v zdroje/ zůstává v plném rozlišení
 UPRAVA_OBRAZKU = f"2: img max 1400 px (s plným rozlišením) q80, zdroje max {ZDROJE_MAX} px q82, progresivní JPEG bez metadat"   # změna = vše znovu
 # Web s přístupy: obrázky jsou na serveru jednou (dist/_o/), brána pustí přístupu jen jeho klíče. Seznam klíčů každého
@@ -302,6 +303,33 @@ def polozky_oddilu(telo):
 def slugify(text):
     t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def presunute_adresy(texty, adresy, jmena, soubor):
+    """Odkazy /osoba/…/, které po změně údajů tiše vedou na jmenovce: [(text, adresa, původní osoba, teď, nová adresa)].
+    adresy: osoba → adresa, jmena: osoba → jméno. Komu adresa patřila, drží `soubor`; dokud na ni text odkazuje, zůstává
+    v něm původní osoba, aby upozornění nezmizelo dřív než chyba. Přečíslovaná nebo smazaná osoba se nehlásí."""
+    try:
+        with open(soubor, encoding="utf-8") as fh:
+            drive = json.load(fh)
+    except (OSError, ValueError):
+        drive = {}
+    odkazy = {}
+    for f, t in texty.items():
+        for a in re.findall(r"/osoba/([^/\s)\"'#?<>\]]+)", t):
+            odkazy.setdefault(a, []).append(f)
+    majitel = {a: k for k, a in adresy.items()}
+    out, ted = [], {a: [k, jmena[k]] for a, k in majitel.items()}
+    for a, (k, jmeno) in drive.items():
+        if a in odkazy and a in majitel and majitel[a] != k and jmena.get(k) == jmeno and k in adresy:
+            out += [(f, a, k, majitel[a], adresy[k]) for f in dict.fromkeys(odkazy[a])]
+            ted[a] = [k, jmeno]
+        elif a in odkazy and a not in majitel:   # nefunkční odkaz (hlásí se zvlášť): adresu může jmenovec dostat později
+            ted[a] = [k, jmeno]
+    os.makedirs(os.path.dirname(soubor), exist_ok=True)
+    with open(soubor, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(ted, fh, ensure_ascii=False, indent=0, sort_keys=True)
+    return out
 
 
 def norm_answer(text):
@@ -1954,6 +1982,12 @@ def main():
     broken = [(f, m.group(0)) for f, t in texts.items()
               for m in re.finditer(r"/(osoba|zdroj|rod|rodina|pribehy)/([^/\s)\"'#?<>\]]+)", t)
               if m.group(2) not in targets[m.group(1)]]
+    if prevod is None:   # jen celý rodokmen: přístupy mají stejné adresy, ale jen část osob
+        adr = {str(k): s_ for d_ in adresy_osob(P, SAME, ns["RODINA"]) for k, s_ in d_.items()}
+        jm = {str(k): o_["n"] for d_ in (P, ns["RODINA"]) for k, o_ in d_.items() if o_.get("n")}
+        for f, a, k_, ted, nova in presunute_adresy(texts, adr, jm, ADRESY_OSOB):
+            print(f"POZOR: odkaz /osoba/{a}/ v {f} dřív vedl na osobu {k_} ({jm[k_]}), teď vede na jmenovce {ted} – oprav ho na "
+                  f"/osoba/{nova}/. Má-li vést na osobu {ted}, smaž řádek „{a}“ z pracovni/.adresy_osob.json")
     v_pristupu = bool(pristup) and bool(pristup["koren"])
     # cíl ve webu správce existuje (osoba, zápis) → jde o jinou větev / skrytou osobu, ne o překlep
     adr_p, adr_r = adresy_osob(ns_spravce["P"], ns_spravce["SAME"], ns_spravce["RODINA"])
