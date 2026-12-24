@@ -34,7 +34,7 @@ CACHE = os.path.join(ROOT, "pracovni", ".cache_aron")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 from obraz import magick   # společný hledač ImageMagicku (tools/obraz.py)
-from soubory import presun, zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
+from soubory import opakuj, presun, zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
 
 
 def get(url, binary=False, tries=4):
@@ -189,7 +189,10 @@ def fetch_sken(url, level_offset=1, out="page.jpg", crop=None):
         return None
     finally:
         if os.path.exists(tmp):
-            os.remove(tmp)
+            try:
+                opakuj(os.remove, tmp)   # Windows: soubor chvíli drží antivirus nebo doznívající magick
+            except OSError as e:   # snímek je hotový, kvůli úklidu se práce nezastaví
+                print(f"dočasný soubor {tmp} nejde smazat ({e}), smaž ho později", file=sys.stderr)
     return out, (W, H)
 
 

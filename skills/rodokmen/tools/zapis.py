@@ -12,6 +12,9 @@ Použití (z kořene projektu):
 Položka se stejným klíčem se nahradí, jinak se přidá na konec. Chyběla-li by v náhradě pole, která položka měla,
 nástroj nic nezmění a vypíše je (pak --sloucit, nebo --prepsat). Python skripty ani `sed -i` na data nepoužívej.
 
+  zapis.py prepisy <klíč zápisu> --nahrad "staré" "nové"
+    Oprava slova v přepisu: nahradí text v „orig“ i „cs“ (kde je); „nové“ smí být prázdné. Když text chybí nebo je v poli
+    víckrát, nic nezmění (dej delší úsek).
   zapis.py --smazat <klíč zápisu>
     smaže zápis, který se ukázal jako omyl (cizí rodina): položku v zaznamy, prepisy a zvyrazneni (zbytek souborů beze
     změny) a výřezy vyrezy/<klíč>.jpg a zdroje/<klíč>.jpg přesune do pracovni/smazano_<datum>/ (jdou vrátit).
@@ -333,6 +336,10 @@ def main():
         if len(sys.argv) < 4:
             sys.exit(__doc__)
         return odkaz(sys.argv[2], sys.argv[3:])
+    if "--nahrad" in sys.argv:
+        if len(sys.argv) != 6 or sys.argv[1] != "prepisy" or sys.argv[3] != "--nahrad":
+            sys.exit('Použití: zapis.py prepisy <klíč zápisu> --nahrad "staré" "nové"')
+        return nahrad_v_prepisu(sys.argv[2], *sys.argv[4:])
     args = [a for a in sys.argv[1:] if a not in ("--sloucit", "--prepsat")]
     sloucit, prepsat = "--sloucit" in sys.argv, "--prepsat" in sys.argv
     if sloucit and prepsat:
@@ -349,6 +356,28 @@ def main():
     except (OSError, ValueError) as e:
         sys.exit(f"Vstup {vstup} není platný JSON: {e}")
     zapis(nazev, klic, obj, sloucit, prepsat)
+
+
+def nahrad_v_prepisu(klic, stare, nove):
+    """Nahradí úsek textu v přepisu i překladu; nejednoznačnou nebo nenalezenou náhradu odmítne celou."""
+    try:
+        with open(os.path.join(ROOT, "data", "prepisy.json"), encoding="utf-8-sig") as f:
+            p = json.load(f).get(klic)
+    except (OSError, ValueError) as e:
+        sys.exit(f"data/prepisy.json nejde přečíst ({e}).")
+    if not isinstance(p, dict):
+        sys.exit(f"Přepis „{klic}“ v data/prepisy.json není.")
+    if not stare or stare == nove:
+        sys.exit("Není co nahradit: „staré“ je prázdné nebo stejné jako „nové“.")
+    pocty = {pole: str(p.get(pole) or "").count(stare) for pole in ("orig", "cs")}
+    if not any(pocty.values()):
+        sys.exit(f"Text „{stare}“ v přepisu „{klic}“ není – nic jsem nezměnil.")
+    if max(pocty.values()) > 1:
+        sys.exit(f"Text „{stare}“ je v přepisu „{klic}“ víckrát ({', '.join(f'{a} {n}×' for a, n in pocty.items() if n)}) – nic jsem "
+                 "nezměnil, dej delší úsek, který je v poli jen jednou.")
+    zmeny = {pole: p[pole].replace(stare, nove) for pole, n in pocty.items() if n}
+    zapis("prepisy", klic, zmeny, sloucit=True)
+    print("nahrazeno v: " + ", ".join(zmeny) + ("" if len(zmeny) == 2 else " (v druhém poli text není – zkontroluj, jestli tam nepatří jiná oprava)"))
 
 
 def zapis(nazev, klic, obj, sloucit=False, prepsat=False):

@@ -42,6 +42,15 @@ def preview(key, boxes, src=None):
     return out
 
 
+def velky_vyrez(boxes):
+    """Upozornění, když je výřez aspoň desetkrát vyšší než rámečky dohromady (nejspíš zůstala celá stránka), jinak None."""
+    vyska = max(b[3] for b in boxes) - min(b[1] for b in boxes) if boxes else 1
+    if vyska < 0.1:
+        return (f"POZOR: rámeček zabírá jen {max(1, round(vyska * 100))} % výšky výřezu – výřez je nejspíš celá stránka. "
+                "Udělej ho znovu s oblastí zápisu (vyrez.py … x0,y0,x1,y1) a pak rámeček.")
+    return None
+
+
 def volba(args, name):
     """Vyjme z args volbu s hodnotou (--pozn "text") a vrátí hodnotu, nebo None."""
     if name not in args:
@@ -118,6 +127,8 @@ def main():
     data[key] = dict(boxes=boxes, status="ok", note=note)
     zapis_json(PATH, data)
     print("zapsáno; zkontrolujte:", preview(key, boxes))
+    if velky := velky_vyrez(boxes):
+        print(velky)
     if not stranka:
         print("(souřadnice byly brány jako zlomky výřezu vyrezy/" + key + ".jpg; měl-li jsi je na celé stránce, "
               "zopakuj příkaz s --stranka)")

@@ -123,6 +123,33 @@ def osoby_ns():
         return {}
 
 
+def adresy(ns):
+    """{osoba: adresa její stránky} podle exportu webu; {} když ho nejde načíst (upozornění na odkazy se pak vynechá)."""
+    try:
+        from export_web import adresy_osob
+        slugs, rslug = adresy_osob(ns.get("P") or {}, ns.get("SAME") or {}, ns.get("RODINA") or {})
+        return {**slugs, **rslug}
+    except (Exception, SystemExit):   # noqa: BLE001 – místně upravený export nebo data: oprava kvůli tomu nespadne
+        return {}
+
+
+def stare_odkazy(pred, po):
+    """Texty v data/ (*.md, *.json), které po změně adresy osoby odkazují na starou: [věta]."""
+    zmeny = {a: po[k] for k, a in pred.items() if po.get(k) not in (None, a)}
+    out = []
+    data = os.path.join(ROOT, "data")
+    for jmeno in sorted(os.listdir(data)) if zmeny else []:
+        if not jmeno.endswith((".md", ".json")):
+            continue
+        with open(os.path.join(data, jmeno), encoding="utf-8-sig") as f:
+            text = f.read()
+        for stara, nova in zmeny.items():
+            n = len(re.findall(rf"/osoba/{re.escape(stara)}(?![\w-])", text))
+            if n:
+                out.append(f"data/{jmeno}: {n}× odkaz /osoba/{stara}/, stránka má teď adresu /osoba/{nova}/ – oprav ho")
+    return out
+
+
 def _seznam_textu(v, n=500):
     return isinstance(v, list) and all(isinstance(x, str) and x.strip() and len(x) <= n for x in v)
 
@@ -457,6 +484,7 @@ def main(argv=None):
             print(f"vráceno, nic se nezměnilo: {duvod}")
         return 1
 
+    adresy_pred = adresy(osoby_ns()) if any(z["soubor"] == "osoby" for z in plan) else {}
     pred = chyby_kontroly()
     try:
         proved(plan)
@@ -475,6 +503,8 @@ def main(argv=None):
     if presun:   # povýšení mohlo přepsat i další soubory s odkazy
         soubory = sorted(rel for rel, p in ((r, os.path.join(ROOT, r)) for r in osoby_presun.SOUBORY)
                          if os.path.exists(p) and open(p, "rb").read() != zaloha.get(p))
+    if adresy_pred:
+        poznamky += stare_odkazy(adresy_pred, adresy(osoby_ns()))
     for x in poznamky:
         print("  pozor: " + x)
     print(f"opraveno ({sum(len(z['pole']) for z in plan)} polí), kontrola dat bez nové chyby; historie {HISTORIE}")

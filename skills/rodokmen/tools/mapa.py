@@ -7,8 +7,9 @@ Obsahuje jen navigační údaje o stránce (typ, od–do, kvalita, kdo a čím �
 na počítači: `rodokmen_mapy/<portál>/<svazek>.jsonl` vedle mezipaměti snímků (mimo její úklid; jen přidávání, poslední čtení snímku platí).
 
 Použití (z kořene projektu):
-  mapa.py hledej <portál> <svazek> (--pismeno F | --rok 1856 | --cislo 107) [--celkem N]
-      -> JSON {stav: zname | odhad | mezera | nesouhlas | nezname, snimek, zdola, shora, precti, poznamka}; kód 1 = mapa o svazku nic neví
+  mapa.py hledej <portál> <svazek> [--pismeno F | --rok 1856 | --cislo 107] [--celkem N]
+      -> bez filtru přehled popsaných snímků (stav prehled); s filtrem
+         JSON {stav: zname | odhad | mezera | nesouhlas | nezname, snimek, zdola, shora, precti, poznamka}; kód 1 = mapa o svazku nic neví
   mapa.py zapis <vysledek.json>      údaje o stránkách z výsledkového souboru čtenáře: {"model": …, "stranky": [{portal, svazek, snimek, typ, od, do, …}]}
   mapa.py stav <portál> <svazek>     kolik snímků mapa zná a kolik má popsaných
   mapa.py snimek <portál> <svazek> <n> [--zdroj cache|pracovni|prohlizec]    identita snímku (že ho máme), bez popisu obsahu
@@ -217,6 +218,16 @@ def hledej(portal, svazek, pismeno=None, rok=None, cislo=None, celkem=None):
             "poznamka": "mapa o svazku nic neví: začni titulem (snímek 1) nebo půlením svazku a výsledek zapiš (mapa.py zapis)"}
 
 
+def prehled(portal, svazek, celkem=None):
+    """Všechny popsané snímky svazku a kolik dalších známe jen podle čísla."""
+    m = nacti(portal, svazek)
+    popsane = [{"snimek": sn, **{k: d[k] for k in ("typ", "od", "do", "kvalita") if d.get(k)}} for sn, d in sorted(m.items()) if d.get("typ")]
+    if not m:
+        return hledej(portal, svazek, cislo=0, celkem=celkem)   # „nezname“ s radou, kde začít
+    return {"stav": "prehled", "celkem": celkem, "bez_popisu": len(m) - len(popsane), "stranky": popsane,
+            "poznamka": "hledat jde i --pismeno, --rok nebo --cislo; snímky, které tu nejsou, mapa nezná (neznamená to, že nic neobsahují)"}
+
+
 def stav(portal, svazek):
     m = nacti(portal, svazek)
     return {"portal": portal, "svazek": svazek, "snimku": len(m), "popsano": len([d for d in m.values() if d.get("typ")]),
@@ -270,7 +281,7 @@ def main(argv=None):
     if not a or a[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    tvar = {"hledej": "hledej <portál> <svazek> (--pismeno F | --rok 1856 | --cislo 107)", "zapis": "zapis <vysledek.json>",
+    tvar = {"hledej": "hledej <portál> <svazek> [--pismeno F | --rok 1856 | --cislo 107]", "zapis": "zapis <vysledek.json>",
             "stav": "stav <portál> <svazek>", "snimek": "snimek <portál> <svazek> <n> [--zdroj …]"}
     povinne = {"hledej": 2, "zapis": 1, "stav": 2, "snimek": 3}   # kolik poziční argumentů příkaz potřebuje
     if len(a) <= povinne.get(a[0], 0):
@@ -285,8 +296,9 @@ def main(argv=None):
             if _arg(a, "--cislo"):
                 kw["cislo"] = int(_arg(a, "--cislo"))
             if kw["pismeno"] is None and "rok" not in kw and "cislo" not in kw:
-                print("hledej: --pismeno, --rok nebo --cislo", file=sys.stderr)
-                return 2
+                r = prehled(portal, svazek, int(_arg(a, "--celkem") or 0) or _celkem(svazek))
+                print(json.dumps(r, ensure_ascii=False))
+                return 1 if r["stav"] == "nezname" else 0
             kw["celkem"] = int(_arg(a, "--celkem") or 0) or _celkem(svazek)
             r = hledej(portal, svazek, **kw)
             print(json.dumps(r, ensure_ascii=False))

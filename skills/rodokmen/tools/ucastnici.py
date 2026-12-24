@@ -24,7 +24,7 @@ import time
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROLE = ("křtěnec", "otec", "matka", "ženich", "nevěsta", "zemřelý", "kmotr", "svědek", "jiné")
+ROLE = ("křtěnec", "otec", "matka", "ženich", "nevěsta", "zemřelý", "kmotr", "svědek", "prarodič", "jiné")
 HLAVNI = {"N": ("křtěnec",), "Z": ("zemřelý",), "O": ("ženich", "nevěsta")}   # hlavní role podle druhu zápisu
 
 

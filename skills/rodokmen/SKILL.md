@@ -132,7 +132,7 @@ Pravidla, která chrání kvalitu:
 
 - **Než něco ohlásíš jako nové, prohledej data** – `rejstrik.py osoba <číslo|zkratka|"jméno">`, `rejstrik.py hledej "…"`.
 - **Zápis do dat jen nástroji:** nález `nalez.py`, jednotlivé položky `zapis.py <soubor> <klíč> pracovni/x.json`
-  (`--sloucit` jen uvedená pole), osoby, dokumenty, místa a otázky `oprava.py` (s důvodem a dokladem, historie v `opravy.jsonl`),
+  (`--sloucit` jen uvedená pole; slovo v přepisu `prepisy <klíč> --nahrad "staré" "nové"`), osoby, dokumenty, místa a otázky `oprava.py` (s důvodem a dokladem, historie v `opravy.jsonl`),
   deník `denik.py`. Nikdy `sed -i` ani skript, který soubor přepíše celý. Do zápisů ani na web nepatří údaje o procesu
   („pomocník zapsal“, „ověřeno na snímku“, jména modelů) – `reference/zapisy.md`, hlídá `kontrola.py`.
 - **`doc` jen ověřené čtení.** Zápis přečtený na snímku ověří **kontrolní čtení stejných pevných polí** (`reference/zapisy.md`,

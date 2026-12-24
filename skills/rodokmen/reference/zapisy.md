@@ -49,7 +49,7 @@ z ověřených polí jako `doc`, řádek deníku s `--overeno` (`cteni.py` po sh
 - **Naslepo:** seznam zápisů pro kontrolní čtení nesestavuj výpisem záznamů ani deníku. `cteni.py davka <klíče>` nebo
   `cteni.py davka --od <commit>` dá čtenáři jen očíslované výřezy (se záhlavím stránky, je-li uložený celý snímek),
   druh, svazek, snímek a rámeček a prázdné formuláře. První čtení opiš z uloženého přepisu do polí až po kontrolním
-  čtení (`cteni_dNN_1.json`).
+  čtení (`cteni_dNN_1.json`, s `"z_prepisu": true`; pole, která přepis nevede, vynech – budou neověřená, ne sporná).
 - Pole, které na výřezu není (měsíc v záhlaví, rok na předchozí straně), uveď v `mimo_vyrez`: je neověřené, ne sporné.
 - Shodná pole jsou ověřená i tehdy, když jiná zůstala sporná: fakta z nich smí být `doc`, zápis ale dostane `overeno`
   až po rozhodnutí všech sporů. Nerozhodnuté spory vypíše `cteni.py spory`.
@@ -57,7 +57,8 @@ z ověřených polí jako `doc`, řádek deníku s `--overeno` (`cteni.py` po sh
   `cteni.py vzor N|O|Z`). Shoda pole po běžné normalizaci (mezery, „č.“ = „čp.“, měsíc slovem = číslem, w = v,
   „80 let“ = „80“, latinské a německé tvary křestních jmen, pořadí slov a kmotrů) = ověřeno; spory nástroj připíše do
   `pracovni/sporna_cteni.json`. Jiné písmeno v příjmení nebo obci je spor: obec piš v tvaru ze zápisu.
-- Po dávce `cteni.py porovnej-davku --denik <datum>` porovná všechny zápisy a zapíše deník. Aby nebylo co opisovat, dej
+- Po dávce `cteni.py porovnej-davku --denik <datum>` porovná všechny zápisy a zapíše deník; nejdřív
+  ho pusť s `--nanecisto` a rozdíly jen ve formě sjednoť. Aby nebylo co opisovat, dej
   první čtení po polích rovnou do vstupu `nalez.py` (`cteni`).
 - Nejasné datum před sporem srovnej s dalšími zápisy téže ruky (`matriky.md` → Nejasné datum).
 - Jména lišící se jen háčky a čárkami jsou „shoda, nejisté“: v datech zůstanou s „(?)“.

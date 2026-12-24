@@ -13,12 +13,16 @@ Použití (z kořene projektu):
       --od <commit> = zápisy od toho commitu nové nebo změněné a zatím neověřené
   python3 -I tools/cteni.py porovnej pracovni/cteni_<klic>_1.json pracovni/cteni_<klic>_2.json
       kód 0 = všechna pole se shodují (zápis smí být ověřený), 1 = spor nebo neověřené pole, 2 = chybný vstup
-  python3 -I tools/cteni.py porovnej-davku [--denik RRRR-MM-DD]
+  python3 -I tools/cteni.py porovnej-davku [--denik RRRR-MM-DD | --nanecisto]
       porovná všechny vyplněné cteni_dNN_2.json poslední dávky; první čtení vezme z cteni_dNN_1.json, jinak
       z pracovni/cteni_prvni/<klíč>.json (nalez.py, pole „cteni“). --denik zapíše řádek deníku za každý zápis.
+      --nanecisto nic nezapíše a u sporů vypíše obě hodnoty: rozdíly jen ve formě sjednoť ve formulářích a porovnej znovu.
   python3 -I tools/cteni.py spory                              přehled nerozhodnutých sporů po zápisech
 Vstup: {"klic": "<klíč zápisu>", "druh": "N", "vyrez": "vyrezy/<klíč>.jpg", "pole": {"datum_krtu": "…", …}, "necitelne": ["kmotri"],
         "mimo_vyrez": ["datum_krtu"]}      mimo_vyrez = pole, které na výřezu není (měsíc v záhlaví): neověřené, ne spor
+
+První čtení opsané ze staršího přepisu: přidej "z_prepisu": true a pole, která přepis nevede, vynech – vyjdou jako neověřená,
+ne jako spor.
 
 Normalizace: mezery a interpunkce, malá písmena, w = v, „č.“ = „čp.“; v datu měsíc slovem = číslem (i starý pravopis);
 věk s jednotkou let = bez jednotky. Ve jménech platí latinské a německé tvary křestních jmen za české (jmena.py),
@@ -158,6 +162,8 @@ def nacti(cesta):
 
 SHODA = ("shoda", "shoda, nejisté", "nevede se")
 MIMO = "neověřeno (mimo výřez)"   # není shoda ani spor
+BEZ_PRVNIHO = "neověřeno (starší přepis údaj nevede)"   # první čtení se "z_prepisu": true a bez pole
+NEOVERENE = (MIMO, BEZ_PRVNIHO)
 
 
 def bez_jistoty(t):
@@ -187,6 +193,8 @@ def porovnej(a, b):
             vysl = "nečitelné"
         elif prazdne(va) and prazdne(vb):
             vysl = "nevede se"                      # zápis údaj nevede (obě čtení prázdná) – shoda, ne spor
+        elif p not in pa and a.get("z_prepisu") is True:
+            vysl = BEZ_PRVNIHO
         elif prazdne(va):
             vysl = "první čtení neuvádí"
         elif prazdne(vb):
@@ -221,7 +229,7 @@ def zapis_spory(a, radky):
     znam = {(s.get("klic"), s.get("pole")): s for s in d}
     nove = vedene = 0
     for p, vysl, va, vb in radky:
-        if vysl in SHODA or vysl == MIMO:
+        if vysl in SHODA or vysl in NEOVERENE:
             continue
         moznosti = [x for x in (va, vb) if x is not None]
         if (a["klic"], p) in znam:
@@ -338,7 +346,7 @@ def plne_rozliseni(klic, cislo):
     return n
 
 
-def porovnej_davku(datum=None):
+def porovnej_davku(datum=None, nanecisto=False):
     """Porovná vyplněná kontrolní čtení poslední dávky; s datem zapíše řádky deníku (jednou). Kód 0 = všechno shodné."""
     mapa, zaznamy = klice_davky(), {z.get("klic"): z for z in _data("zaznamy.json", [])}
     formulare = sorted(f for f in (os.listdir(DAVKA) if os.path.isdir(DAVKA) else []) if re.fullmatch(r"cteni_d\d+_2\.json", f))
@@ -369,16 +377,22 @@ def porovnej_davku(datum=None):
             print(f"{cislo} {klic}: přeskočeno – {e}")
             kod = 1
             continue
-        zapis_spory(x, radky)
+        if not nanecisto:
+            zapis_spory(x, radky)
         shodna = [p for p, v, _, _ in radky if v in SHODA]
         nejista = [p for p, v, _, _ in radky if v == "shoda, nejisté"]
-        sporna = [p for p, v, _, _ in radky if v not in SHODA and v != MIMO]
+        sporna = [p for p, v, _, _ in radky if v not in SHODA and v not in NEOVERENE]
+        bez_prvniho = [p for p, v, _, _ in radky if v == BEZ_PRVNIHO]
         mimo = [p for p, v, _, _ in radky if v == MIMO]
         cele = len(shodna) == len(radky) and not (x.get("neurcite") or y.get("neurcite"))
         kod = kod if cele else 1
         print(f"{cislo} {klic}: " + ("ověřený" if cele else "neověřený") + f" | shoda: {', '.join(shodna) or '–'}"
               + (f" | nejisté (?): {', '.join(nejista)}" if nejista else "")
-              + (f" | spor: {', '.join(sporna)}" if sporna else "") + (f" | mimo výřez: {', '.join(mimo)}" if mimo else ""))
+              + (f" | spor: {', '.join(sporna)}" if sporna else "") + (f" | mimo výřez: {', '.join(mimo)}" if mimo else "")
+              + (f" | starší přepis nevede: {', '.join(bez_prvniho)}" if bez_prvniho else ""))
+        for p, v, va, vb in radky if nanecisto else []:
+            if p in sporna:
+                print(f"  {p}: {v} | první: {va} | kontrolní: {vb}")
         for v in x["varovani"] + y["varovani"]:
             print(f"  VAROVÁNÍ: {v}")
         if datum and klic not in hotove:
@@ -388,7 +402,8 @@ def porovnej_davku(datum=None):
                  "Kontrolní čtení zápisu po polích.", "--odkaz", klic, "--rozsah", kde]
             a += (["--vysledek", "nalezeno", "--overeno", "--nalez", "Kontrolní čtení se shoduje ve všech polích."] if cele else
                   ["--vysledek", "částečně", "--nalez",
-                   f"Kontrolní čtení: shoda v {len(shodna)} polích, spor v {len(sporna)}, mimo výřez {len(mimo)}."])
+                   f"Kontrolní čtení: shoda v {len(shodna)} polích, spor v {len(sporna)}, mimo výřez {len(mimo)}"
+                   + (f", bez prvního čtení {len(bez_prvniho)}." if bez_prvniho else ".")])
             r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(ROOT, "tools", "denik.py"), *a], cwd=ROOT,
                                capture_output=True, text=True, encoding="utf-8")
             if r.returncode:
@@ -397,6 +412,9 @@ def porovnej_davku(datum=None):
             else:
                 hotove.add(klic)
                 uloz_json(zapsane, sorted(hotove))
+    if nanecisto:
+        print("(nanečisto: spory ani deník se nezapsaly)")
+        return kod
     print("Plně shodné zapiš přes oprava.py (zaznamy → overeno: kontrolni-cteni); spory: cteni.py spory")
     return kod
 
@@ -465,6 +483,8 @@ def main(argv=None):
         return 0
     if a[:1] == ["porovnej-davku"] and (len(a) == 1 or len(a) == 3 and a[1] == "--denik"):
         return porovnej_davku(a[2] if len(a) == 3 else None)
+    if a == ["porovnej-davku", "--nanecisto"]:
+        return porovnej_davku(nanecisto=True)
     if a[:1] != ["porovnej"] or len(a) != 3:
         print(__doc__)
         return 2
@@ -494,12 +514,15 @@ def main(argv=None):
     nove, vedene = zapis_spory(x, radky)
     overena = [p for p, v, _, _ in radky if v in SHODA and v != "nevede se"]
     mimo = [p for p, v, _, _ in radky if v == MIMO]
-    sporna = len(radky) - sum(v in SHODA for _, v, _, _ in radky) - len(mimo)
+    bez_prvniho = [p for p, v, _, _ in radky if v == BEZ_PRVNIHO]
+    sporna = len(radky) - sum(v in SHODA for _, v, _, _ in radky) - len(mimo) - len(bez_prvniho)
     if sporna:
         print(f"{x['klic']}: spor v {sporna} polích, do pracovni/sporna_cteni.json přidáno {nove}, už vedeno {vedene} – "
               "rozhodne uživatel (SKILL.md → Spornou věc), do té doby prob (přehled: cteni.py spory)")
     if mimo:
         print(f"{x['klic']}: neověřeno, mimo výřez: {', '.join(mimo)} – udělej širší výřez (nebo záhlaví), jinak zůstane prob")
+    if bez_prvniho:
+        print(f"{x['klic']}: neověřeno, starší přepis nevede: {', '.join(bez_prvniho)} – zůstane prob, dokud je nepřečte i druhé čtení")
     if overena:
         print(f"Ověřená pole (částečně ověřený zápis): {', '.join(overena)} – fakta z nich smí být doc (oprava.py fakta_nahrad); "
               "u zápisu zatím žádné „overeno“, deník --vysledek částečně")

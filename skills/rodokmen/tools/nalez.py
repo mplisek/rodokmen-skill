@@ -15,7 +15,7 @@ Použití (z kořene projektu):
                   nájemník); po zapsání doplň jeho klíč do `r` u položky stavby (reference/stavby.md)
 
 Povolené hodnoty: zaznam.druh N, O, Z, B, S, J; role účastníka křtěnec, otec, matka, ženich, nevěsta, zemřelý, kmotr,
-svědek, jiné (i u ženy „zemřelý“; manžel, prarodič apod. = jiné); denik.zdroj_typ archiv, stopa, rodina, jiné;
+svědek, prarodič, jiné (i u ženy „zemřelý“; manžel, sourozenec apod. = jiné); denik.zdroj_typ archiv, stopa, rodina, jiné;
 denik.vysledek nalezeno, vyvráceno, nenalezeno, částečně, nečitelné (u posledních čtyř je povinný rozsah).
 
 Vstup (napiš ho nástrojem Write do pracovni/; jména a čísla jsou smyšlená):
@@ -59,6 +59,7 @@ sys.path.insert(0, TOOLS)   # -I nepřidává složku skriptu
 import cteni  # noqa: E402
 import denik  # noqa: E402
 from obraz import magick  # noqa: E402
+import ramecek  # noqa: E402
 import soubory  # noqa: E402 – zápis, který počká na zamčený soubor (tools/soubory.py)
 import ucastnici  # noqa: E402
 import zaznamy_store as store  # noqa: E402
@@ -248,6 +249,8 @@ def obrazky(v, zapis):
         args = ["ramecek.py", klic, *ramecky, "--obraz", nahled]
     print("3/3 rámeček …")
     nastroj(*args, vystup=True)
+    if velky := ramecek.velky_vyrez(v["ramecek"]):
+        print("  " + velky)
     return os.path.join(ROOT, "pracovni", f"ramecek_{klic}.jpg")
 
 
