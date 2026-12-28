@@ -1,5 +1,8 @@
 # Co je nového na webu od posledního ostrého nasazení
 
+> **Stav 28. 12. 2026:** hotové jsou štítky, porovnání a stránka `/novinky/` (`tools/vydani.py`, `reference/web.md`). Proti návrhu
+> uživatel vypustil úvod vydání, výběr na titulní stránce a „nové od poslední návštěvy“; u vyřešených otázek je jen otázka.
+
 Návrh z 28. 12. 2026, nic z něj není hotové. Cíl: rodina na webu uvidí, co přibylo, a uživatel před nasazením ví, co jde ven.
 Nikdo nesmí novinky průběžně zapisovat, poznají se samy porovnáním dat.
 

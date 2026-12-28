@@ -163,7 +163,7 @@ def stranky_s_daty(site, generovane, texty):
         zapisy=bool(site["records"]), dokumenty=bool(site["docs"]),
         hledame=bool([i for i in site["issues"] if i.get("stav") != "vyřešeno"]) or generovane.get("otazky.md", False)
         or generovane.get("dotazy.md", False),
-        denik=generovane.get("denik.md", False), poznamky=bool(site["config"].get("poznamky")))
+        novinky=bool(site.get("novinky")), denik=generovane.get("denik.md", False), poznamky=bool(site["config"].get("poznamky")))
 
 
 def text_pro_misto(text):
@@ -177,6 +177,51 @@ def text_pro_misto(text):
     if re.match(r"\s*rodiče\b", text):   # „rodiče podle schématu: … ze Stružince“ – obec rodičů, ne osoby
         return ""
     return re.sub(r"\b(?:okres|okr\.|okresu|okresní)\s+\w+(?:\s+(?:Brod|Hora|Mýto|Králové|Labem|Boleslav|Kostelec|Město|Ves))?", " ", text)
+
+
+def novinky_pro_web(vydani, site, adresa, rody, nadpisy, spravce):
+    """„Co je nového“: soupisy z tools/vydani.py (klíče z rodokmenu správce) převedené na to, co je v této verzi webu.
+    Co přístup nevidí, vypadne; žijící jen správci. adresa(klíč) → stránka osoby nebo None, rody(klíč) → čísla rodů 8–15."""
+    people, zapisy = site["people"], {r["key"]: r for r in site["records"]}
+    dokumenty, pribehy = {d["img"] for d in site["docs"]}, site["pribehy"]
+    otazky = {i["title"]: i for i in site["issues"] if i["stav"] == "vyřešeno"}
+    slug_rodu = {l["k"]: s for s, l in site["lines"].items()}
+
+    def rod(klic):   # osoba s víc rody (rodiče, prarodiče) = společný oddíl
+        r = [slug_rodu[x] for x in rody(klic) if x in slug_rodu]
+        return r[0] if len(r) == 1 else None
+
+    def vidi(slug):
+        p = people.get(slug)
+        return bool(p) and (spravce or not (p.get("skryto") or zijici(p["y"], p["note"], p["facts"])))
+    out = []
+    for jmeno, v in vydani:
+        oddily = {}
+        oddil = lambda r: oddily.setdefault(r, dict(rod=r, osoby=[], dolozeno=[], zapisy=[]))   # noqa: E731
+        rod_osoby = {}
+        for k in dict.fromkeys([*v.get("osoby", []), *v.get("dolozeno", {})]):
+            s = adresa(k)
+            if not vidi(s):
+                continue
+            rod_osoby[s] = rod(k)
+            if k in v.get("osoby", []):
+                oddil(rod_osoby[s])["osoby"].append(s)
+            elif co := [d for d in v["dolozeno"][k] if (people[s].get("doklady") or {}).get(d) == "ano"]:
+                oddil(rod_osoby[s])["dolozeno"].append(dict(slug=s, co=co))
+        for z in v.get("zapisy", []):
+            if z in zapisy:
+                rr = [site["rody_osob"].get(s) for s in zapisy[z]["people"]]
+                oddil(next((r for r in rr if r), None))["zapisy"].append(z)
+        poradi = {s: l["k"] for s, l in site["lines"].items()}
+        nove = dict(jmeno=jmeno, oddily=sorted(oddily.values(), key=lambda o: poradi.get(o["rod"], 99)),
+                    dokumenty=[d for d in v.get("dokumenty", []) if d in dokumenty],
+                    pribehy=[dict(slug=p, title=pribehy[p]) for p in v.get("pribehy", []) if p in pribehy],
+                    zajimavosti=[n for n in v.get("zajimavosti", []) if n in nadpisy],
+                    # bez odpovědi: psala se s tím, že na web nejde
+                    otazky=[dict(title=o, person=otazky[o]["person"]) for o in v.get("otazky", []) if o in otazky])
+        if any(nove[x] for x in ("oddily", "dokumenty", "pribehy", "zajimavosti", "otazky")):
+            out.append(nove)
+    return out
 
 
 def issue_rows(issues, slug_of, rod_of):
@@ -1909,7 +1954,8 @@ def main():
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
                 timeline=timeline_data(P, SAME, slugs, people, line_of, {k for k in skryti_p if k in slugs}))
 
-    generovane, hledame_md = {}, {}
+    import vydani
+    generovane, hledame_md, nadpisy_zajimavosti = {}, {}, set()
     # Zdroje textů pro web (ADR 0002, 0003): deník z data/denik.jsonl a veřejné otázky z data/verejne_otazky.json; dokud nejsou,
     # platí dosavadní soubory (archivni_dotazy.md, otazky_pro_rodinu.md, research_log.md). Plán bádání (data/ukoly.md) se sem NIKDY nečte.
     import denik as denik_mod
@@ -1948,10 +1994,29 @@ def main():
             text = ""
         if dst in ("otazky.md", "dotazy.md"):
             hledame_md[dst] = text   # filtrovaný podle přístupu, ještě s komentáři <!-- rody --> a <!-- ceka -->
+        if dst == "zajimavosti.md":
+            nadpisy_zajimavosti = set(vydani.nadpisy(text))
         text = data_na_zacatku(hvezdicky_narozeni(strip_comments(prepis_odkazy_rodu(text))))
         write(os.path.join(gen_dir, dst), text)
         generovane[dst] = bool(text.strip())
     site["hledame"] = hledame_struktura(hledame_md.get("otazky.md", ""), hledame_md.get("dotazy.md", ""), site["issues"])
+    # „Co je nového“: klíče vydání jsou z rodokmenu správce → osoba v této verzi webu
+    def osoba_vydani(klic):
+        k = klic if klic in R_spravce else int(klic) if klic.isdigit() else klic
+        k = puvodni_same.get(k, k)
+        return k if prevod is None else prevod.get(k)
+
+    def adresa_vydani(klic):
+        k = osoba_vydani(klic)
+        return slugs.get(k) if isinstance(k, int) else rslug.get(k)
+    slug_rodu = {l["k"]: s_ for s_, l in lines.items()}
+    rody_osob = {}
+    for ref_, s_ in [*slugs.items(), *rslug.items()]:
+        r_ = [slug_rodu[x] for x in rody_osoby(SAME.get(ref_, ref_), R) if x in slug_rodu]
+        if len(r_) == 1:
+            rody_osob[s_] = r_[0]
+    site["novinky"] = novinky_pro_web(vydani.pro_web(), dict(site, rody_osob=rody_osob, pribehy={s["slug"]: s["title"] for s in stories}),
+                                      adresa_vydani, lambda k: rody_osoby(osoba_vydani(k), R), nadpisy_zajimavosti, spravce)
     site["stranky"] = stranky_s_daty(site, generovane, texty)
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(site, ensure_ascii=False, indent=1))
     shutil.rmtree(os.path.join(gen_dir, "pribehy"), ignore_errors=True)

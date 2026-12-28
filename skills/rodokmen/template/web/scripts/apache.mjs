@@ -17,4 +17,5 @@ console.log([
   "je potřeba zapnout zobrazení skrytých souborů, jinak se nenahraje a web bude otevřený všem).",
   "Nahraj celý obsah dist/ do kořene domény nebo subdomény (ne do podsložky) a pak ověř:",
   "  npm run overit -- --url https://adresa-webu",
+  "Až bude nahraný, označ vydání (stránka „Co je nového“): npm run vydano",
 ].join("\n"));

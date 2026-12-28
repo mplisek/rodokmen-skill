@@ -1,0 +1,88 @@
+---
+// „Co je nového“: /novinky/ = nejnovější vydání, /novinky/<vydání>/ = předchozí. Data skládá export při každém sestavení znovu
+// (tools/vydani.py, novinky_pro_web v export_web.py) – jen to, co přístup vidí.
+import Base from '../../layouts/Base.astro';
+import PersonLink from '../../components/PersonLink.astro';
+import RodBox from '../../components/RodBox.astro';
+import { novinky, records, docs, href } from '../../lib/data.js';
+
+export function getStaticPaths() {
+  if (!novinky.length) return [{ params: { vydani: undefined }, props: { i: -1 } }];
+  return novinky.map((v, i) => ({ params: { vydani: i ? v.jmeno : undefined }, props: { i } }));
+}
+const { i } = Astro.props;
+const v = novinky[i];
+const datum = (x) => {
+  if (!x.jmeno) return 'připravované vydání';
+  const [r, m, d] = x.jmeno.split('-').map(Number);
+  return `${d}. ${m}. ${r}`;
+};
+const adresa = (j) => (j ? `/novinky/${novinky[j].jmeno}/` : '/novinky/');
+const UDALOST = { N: 'narození', O: 'sňatek', Z: 'úmrtí' };
+const sklon = (n, jeden, dva, pet) => `${n} ${n === 1 ? jeden : n < 5 ? dva : pet}`;
+const secti = (klic) => v.oddily.reduce((s, o) => s + o[klic].length, 0);
+const souhrn = v ? [
+  [secti('osoby'), 'nová osoba', 'nové osoby', 'nových osob'],
+  [secti('dolozeno'), 'osoba s nově doloženým údajem', 'osoby s nově doloženým údajem', 'osob s nově doloženým údajem'],
+  [secti('zapisy'), 'zápis', 'zápisy', 'zápisů'],
+  [v.dokumenty.length, 'dokument', 'dokumenty', 'dokumentů'],
+  [v.pribehy.length, 'příběh', 'příběhy', 'příběhů'],
+  [v.zajimavosti.length, 'zajímavost', 'zajímavosti', 'zajímavostí'],
+  [v.otazky.length, 'vyřešená otázka', 'vyřešené otázky', 'vyřešených otázek'],
+].filter(([n]) => n) : [];
+const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
+---
+<Base title="Co je nového">
+  <div data-pagefind-ignore="all">
+  <h1>Co je nového</h1>
+  {!v && <p>Zatím tu nic není. Přehled se naplní s příštím vydáním webu.</p>}
+  {v && <>
+    <p class="lead">{v.jmeno ? `Co na webu přibylo ve vydání z ${datum(v)}.` : 'Co přibylo od posledního vydání (ještě není zveřejněné).'}</p>
+    <p class="chips">{souhrn.map(([n, ...tvary]) => <span class="chip">{sklon(n, ...tvary)}</span>)}</p>
+
+    {(v.pribehy.length > 0 || v.zajimavosti.length > 0) && <>
+      <h2>Ke čtení</h2>
+      <ul>
+        {v.pribehy.map((p) => <li><a href={p.slug ? `/pribehy/${p.slug}/` : '/pribehy/'}>{p.title}</a></li>)}
+        {v.zajimavosti.map((n) => <li><a href="/zajimavosti/">{n}</a></li>)}
+      </ul>
+    </>}
+
+    {v.otazky.length > 0 && <>
+      <h2>Vyřešené otázky</h2>
+      <ul>{v.otazky.map((o) => <li>{o.title}{o.person && <> – <PersonLink slug={o.person} /></>}</li>)}</ul>
+    </>}
+
+    {v.oddily.length > 0 && <>
+      <h2>Osoby a zápisy podle rodů</h2>
+      <div class="kontejnery">
+        {v.oddily.map((o) => (
+          <RodBox rod={o.rod} nadpis="Společné a další příbuzní" tag="div">
+            {o.osoby.length > 0 && <details><summary>{sklon(o.osoby.length, 'nová osoba', 'nové osoby', 'nových osob')}</summary>
+              <ul>{o.osoby.map((s) => <li><PersonLink slug={s} /></li>)}</ul></details>}
+            {o.dolozeno.length > 0 && <details><summary>Nově doložené údaje: {sklon(o.dolozeno.length, 'osoba', 'osoby', 'osob')}</summary>
+              <ul>{o.dolozeno.map((d) => <li><PersonLink slug={d.slug} /> – {d.co.map((x) => UDALOST[x]).join(', ')}</li>)}</ul></details>}
+            {o.zapisy.length > 0 && <details><summary>{sklon(o.zapisy.length, 'nový zápis', 'nové zápisy', 'nových zápisů')}</summary>
+              <ul>{o.zapisy.map((k) => <li><a href={href.record(k)}>{records[k].title}</a> <span class="small muted">{records[k].date}</span></li>)}</ul></details>}
+          </RodBox>
+        ))}
+      </div>
+    </>}
+
+    {obrazky.length > 0 && <>
+      <h2>Dokumenty a fotografie</h2>
+      <div class="docs">
+        {obrazky.map((d) => <figure><a href={`/img/${d.img}.jpg`} target="_blank" rel="noopener"><img src={`/img/${d.img}.jpg`} alt={d.caption} loading="lazy" /></a><figcaption>{d.caption}</figcaption></figure>)}
+      </div>
+    </>}
+
+    {novinky.length > 1 && <>
+      <h2>Další vydání</h2>
+      <ul>{novinky.map((x, j) => j !== i && <li><a href={adresa(j)}>{datum(x)}</a></li>)}</ul>
+    </>}
+  </>}
+  </div>
+</Base>
+<style>
+  .kontejnery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+</style>

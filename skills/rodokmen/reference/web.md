@@ -39,6 +39,19 @@ ještě jednou `sudo loginctl enable-linger <uživatel>` (pustí uživatel). Po 
 server obnovu pozná sám. Úvod i patička ukazují „Poslední aktualizace“, ať rodina vidí, že se web obnovuje.
 Pozor: takový web nemá přihlášení – je vidět z celé domácí sítě. Vzhled si ověř sám (snímek obrazovky přes prohlížeč, je-li k dispozici).
 
+## Stránka „Co je nového“
+
+`/novinky/` ukazuje, co přibylo od posledního ostrého nasazení (osoby, nově doložené údaje, zápisy, dokumenty, příběhy, zajímavosti,
+vyřešené otázky), a odkazy na dvě předchozí vydání. Plní se sama při každém sestavení, každý přístup vidí jen své, žijící jen
+správce. Opírá se o git projektu: ostré nasazení vyžaduje uložená data, soupis klíčů uloží do `data/vydani/` (sám ho
+commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu nasadí dál, jen bez novinek.
+
+- **Před nasazením** ukaž uživateli `python3 -I tools/vydani.py prehled`.
+- **Oprava** (novinky se nemají měnit): před nasazením `vydani.py oprava`; co mezitím přibylo, ukáže až další vydání.
+- **Web už je zveřejněný a štítek nemá:** `vydani.py stitek --commit <commit posledního nasazení> --datum RRRR-MM-DD`, jinak se
+  počítá až od příštího nasazení. Commit potvrdí uživatel.
+- **Apache:** po nahrání spusť `npm run vydano`. **Druhý počítač:** štítky přenes (`git push --tags`, `git fetch --tags`).
+
 ## `data/web.json`
 
 ```json

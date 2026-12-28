@@ -13,13 +13,14 @@
     "preview": "astro preview",
     "test": "node --test src/lib/*.test.ts",
     "nahled": "node scripts/build.mjs --nahled",
-    "nasadit": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit.mjs && node scripts/overit.mjs",
-    "nasadit-cloudflare": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit_cloudflare.mjs",
+    "nasadit": "node scripts/vydani.mjs pred && npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit.mjs && node scripts/vydani.mjs stitek && node scripts/overit.mjs",
+    "nasadit-cloudflare": "node scripts/vydani.mjs pred && npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/nasadit_cloudflare.mjs",
     "overit": "node scripts/overit.mjs",
-    "pripravit-apache": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/apache.mjs",
+    "pripravit-apache": "node scripts/vydani.mjs pred && npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && node scripts/apache.mjs",
+    "vydano": "node scripts/vydani.mjs stitek",
     "poznamky": "node scripts/poznamky.mjs",
     "pack": "tar -czf ../rodokmen-web.tar.gz Dockerfile captain-definition nginx.conf dist",
-    "deploy-caprover": "npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && npm run pack && caprover deploy -t ../rodokmen-web.tar.gz"
+    "deploy-caprover": "node scripts/vydani.mjs pred && npm run data -- --nasazeni && npm run build && node scripts/over_css.mjs && npm run pack && caprover deploy -t ../rodokmen-web.tar.gz && node scripts/vydani.mjs stitek"
   },
   "dependencies": {
     "@netlify/blobs": "^10.7.13",

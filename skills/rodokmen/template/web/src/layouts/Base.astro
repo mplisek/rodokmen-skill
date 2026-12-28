@@ -10,7 +10,7 @@ const storyMenu = config.pribeh?.menu || (config.maVicePribehu ? 'Příběhy' : 
 // položka menu jen u stránky, která má v této verzi webu data (site.stranky z export_web.py; starší data bez něj = vše)
 const ma = (k, vychozi = true) => (stranky ? !!stranky[k] : vychozi);
 const groups = [
-  [['/', 'Úvod'], ...(ma('pribeh', config.maPribeh) ? [['/pribehy/', storyMenu]] : []), ...(ma('zajimavosti') ? [['/zajimavosti/', 'Zajímavosti']] : []),
+  [['/', 'Úvod'], ...(ma('novinky', false) ? [['/novinky/', 'Co je nového']] : []), ...(ma('pribeh', config.maPribeh) ? [['/pribehy/', storyMenu]] : []), ...(ma('zajimavosti') ? [['/zajimavosti/', 'Zajímavosti']] : []),
    ...(ma('statistiky') ? [['/statistiky/', 'Statistiky']] : []), ...(ma('osobnosti') ? [['/osobnosti/', 'Osobnosti']] : [])],
   [...(ma('rody') ? [['/rody/', 'Rody']] : []), ...(ma('mapa') ? [['/mapa/', 'Mapa']] : []), ...(domyData.domy.length > 0 ? [['/domy/', 'Domy']] : []),
    ...(ma('vejir') ? [['/vejir/', 'Vějíř']] : []), ...(ma('osa') ? [['/osa/', 'Časová osa']] : []),

@@ -79,6 +79,13 @@ def main(tmp, cast):
             "--rozsah", "sn. 1–5", "--hledano", f"křest v rodu {n}", "--vysledek", "nalezeno", "--nalez", f"Rod {n} v Holicích.")
     nastroj("otazky.py", "pridej", "--druh", "rodina", "--rod", rod["k"], "--otazka", f"Je doma oddací list rodu {n}?", "--proc", "Pomohl by.")
     nastroj("otazky.py", "potvrd", "1", "--kdo", "správce webu")
+    # „Co je nového“: dvě vydání se vším, co v ukázce je (projekt bez gitu ukáže uložené soupisy)
+    soupis = json.loads(beh(*PY, "-c", "import sys, json; sys.path.insert(0, 'tools'); import vydani; s = vydani.stav('data'); "
+                            "print(json.dumps(vydani.rozdil(dict(s, osoby={}, zapisy=set(), dokumenty=set(), otazky=set()), s)))", cwd=projekt))
+    os.makedirs(os.path.join(projekt, "data", "vydani"))
+    for den in ("2026-01-02", "2026-02-03"):
+        with open(os.path.join(projekt, "data", "vydani", den + ".json"), "w", encoding="utf-8") as f:
+            json.dump(dict(soupis, datum=den, druh="vydani"), f)
     beh(NPM, "run", "build", cwd=web)
     over(os.path.isfile(os.path.join(dist, "prihlaseni.html")), "přihlašovací stránka")
     verze = sorted(os.listdir(os.path.join(dist, "_p")))
@@ -105,6 +112,11 @@ def main(tmp, cast):
     over("Dolní Lhota, sign. 1" in cti(dist, "_p", "vse", "denik", "index.html") and "Dolní Lhota, sign. 1" not in html
          and "Deník v této verzi webu není" in html and "/denik/" not in cti(dist, "_p", "marie", "hledame", "index.html"),
          "deník vidí jen správce, přístup bez práva denik ani odkaz na něj")
+    nove = {v: cti(dist, "_p", v, "novinky", "index.html") for v in verze}
+    zapisu = {v: nove[v].count('href="/zdroj/') for v in verze}
+    over("3. 2. 2026" in nove["vse"] and 'href="/novinky/2026-01-02/"' in nove["vse"] and 'href="/novinky/"' in cti(dist, "_p", "vse", "index.html")
+         and "2. 1. 2026" in cti(dist, "_p", "vse", "novinky", "2026-01-02", "index.html"), "Co je nového: nejnovější vydání, odkaz na předchozí a menu")
+    over(0 < zapisu["matcina-rodina"] < zapisu["vse"], f"Co je nového: přístup vidí jen své zápisy ({zapisu})")
     over(os.path.isdir(os.path.join(dist, "_p", "vse", "pagefind")), "vyhledávání (pagefind)")
 
 

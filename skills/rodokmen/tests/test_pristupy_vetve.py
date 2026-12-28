@@ -74,7 +74,7 @@ ID = {"petr": "petrova-rodina", "stary": "stary-zapis", "nova": "nova-prava", "d
       "dva_obracene": "dva-koreny-obracene", "va": "vetev-a", "vb": "vetev-b"}
 
 STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa",
-           "predci", "jmena", "zapisy", "dokumenty", "hledame", "denik", "poznamky"}
+           "predci", "jmena", "zapisy", "dokumenty", "hledame", "novinky", "denik", "poznamky"}
 
 
 def sha(klic):

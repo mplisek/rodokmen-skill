@@ -151,6 +151,7 @@ if (vystup.kod !== 0) {
   process.exit(vystup.kod ?? 1);
 }
 
+spawnSync("node", ["scripts/vydani.mjs", "stitek"], { stdio: "inherit" });   // web je venku: štítek pro „Co je nového“
 const adresa = (vystup.text.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i) || [])[0];
 if (!adresa) {
   console.log("Nahráno. Adresu webu jsem ve výstupu nenašel – zkontroluj ji: node scripts/overit.mjs --url <adresa>");
