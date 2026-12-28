@@ -10,6 +10,41 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.3 – 28. 12. 2026
+
+Formát dat se nemění. **Po aktualizaci projektu se na webu změní dvě věci:**
+
+- **Výzkumný deník** vidí jen správce a přístupy s novým právem `denik`. Dřív stačilo právo `texty`; komu má deník zůstat, tomu
+  doplňte v `data/web.json` do `prava` `"denik": true`.
+- **Stránka Strom je zrušená.** Aktualizace nic nemaže, soubor `web/src/pages/strom.astro` v projektu smažte sami.
+
+### Nové
+
+- Stránka „Co je nového“: co na webu přibylo od posledního ostrého nasazení, a dvě předchozí vydání. Každý přístup vidí jen své,
+  nové žijící jen správce. Ostré nasazení teď vyžaduje data uložená v gitu a samo je označí štítkem `web-RRRR-MM-DD`. Už
+  zveřejněný web se označí zpětně (`vydani.py stitek`), jinak se novinky počítají až od příštího nasazení.
+- Značky * × † u osob ukazují, co je doložené zápisem a co zbývá dohledat (originál #349).
+- Ze stránky výchozí osoby a přímých předků vede odkaz na jejich řádek na časové ose.
+- Část příběhu může být jen pro některé rody (`<!-- rody: N -->`).
+- `ucastnici.py navrh` odvodí v zápisu rodiče a prarodiče; `rejstrik.py ukoly XS,S` vybere úkoly podle velikosti;
+  `zapis.py prepisy --nahrad` opraví slovo v přepisu i překladu; `mapa.py hledej` bez filtru ukáže přehled knihy.
+
+### Opravy
+
+- Soukromí: žijící osobu v GEDCOM ani na webu neprozradí poznámka, sňatek ani nepřesný rok (originál #343, #348).
+- Brzda dotazů na archivy snese poškozený stav a vrácené hodiny (originál #346).
+- Založení a aktualizace projektu snesou přerušení a nechají cizí hooky (originál #344).
+- Zápis dat počká na soubor krátce zamčený OneDrivem; když změna selže, vrátí se celá.
+- Po nepovedeném otevření se neuloží předchozí snímek pod novým číslem; přerušené stahování z ARON se zopakuje.
+- `matricula.py knihy` projde všechny stránky výpisu; snímky s barevným profilem skeneru jdou číst.
+- `mista.py pridej` odmítne prázdný název, `portafontium.py` upozorní na posunuté číslo domu (originál #333, #329).
+- Nalezené jméno ve vějíři je po přiblížení čitelné (originál #338). Export webu kreslí vějíře rychleji.
+- Nápovědy na Windows radí příkaz, který tam funguje.
+
+### Návody
+
+- Postup pro prohlížeč filmů FamilySearch (na živém portálu zatím neověřený) a doplňky z praxe k dalším portálům.
+
 ## 0.13.1-fork.2 – 24. 12. 2026
 
 Formát dat se nemění, přibyl jen nepovinný údaj `"dum"` v `mista.json`. **Web teď potřebuje Node.js 22.23.4 nebo novější**
