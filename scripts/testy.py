@@ -3,6 +3,7 @@
 
   python -X utf8 scripts/testy.py               všechno
   python -X utf8 scripts/testy.py --zmenene     jen testy dotčené neodeslanými změnami (rychlá kontrola, ne místo celé sady)
+  python -X utf8 scripts/testy.py --od=COMMIT   (GitHub) od otestovaného commitu změny jen v návodech = jen testy, které je čtou; jinak vše
   python -X utf8 scripts/testy.py mapa zapis    jen části, které mají v názvu některé ze slov
       --postupne     po jednom (hledání chyby, která závisí na souběhu)
       --vlaken N     kolik částí najednou (výchozí polovina jader, nejvýš 8; na GitHubu všechna jádra)
@@ -39,6 +40,8 @@ BEZ_I = ("chronologie/test_chronologie",)
 WEB = {"web/ukazkovy_web zaklad": "zaklad", "web/ukazkovy_web pristupy": "pristupy"}   # npm ci a sestavení, minuty
 MAGICK = ("web/test_ramecky", "vyrez/test_kontrast")   # skripty, které bez ImageMagicku nejdou (unittesty se přeskočí samy)
 NA_CAS = ("brzda/test_brzda", "brzda/test_stav", "test_slusne")
+NAVODY = ("test_agenti", "test_kompatibilita", "test_prohlizec", "test_reference_metodika", "test_skill_md")   # čtou návody repozitáře
+NAVOD_RE = re.compile(rf"[^/]+\.md|(analyza|docs|agents|{S}/reference|tests/[^/]+)/[^/]+\.md|{S}/SKILL\.md")   # ne template/: to je obsah projektu
 DLOUHE = (*WEB, "test_pristupy", "brzda/test_hlidac", "test_oprava", "test_brana_zapojeni", "test_brana")   # první, než jsou změřené časy
 CASY = os.path.join(tempfile.gettempdir(), "rodokmen_testy_casy.json")
 LIMIT = 900   # s na jednu část
@@ -92,6 +95,15 @@ def zmenene(vse):
     return out
 
 
+def jen_navody(commit):
+    """Změnily se od otestovaného commitu jen návody? Neznámý commit (nebo žádný) = ne, ať běží všechno."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        return False
+    r = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", commit, "HEAD"],
+                       capture_output=True, text=True, encoding="utf-8")
+    return r.returncode == 0 and all(NAVOD_RE.fullmatch(p) for p in r.stdout.splitlines())
+
+
 def ukonci(p):
     """Zastaví část i s procesy, které spustila."""
     if os.name == "nt":
@@ -106,8 +118,8 @@ def ukonci(p):
 def pust(nazev, prikaz, env):
     """(název, v pořádku, výstup, sekundy)"""
     kw = {"start_new_session": True} if os.name != "nt" else {}
-    if os.name == "nt" and not os.environ.get("CI") and nazev not in WEB:
-        kw["creationflags"] = subprocess.BELOW_NORMAL_PRIORITY_CLASS   # počítač zůstane použitelný
+    if os.name == "nt" and not os.environ.get("CI") and nazev not in NA_CAS:
+        kw["creationflags"] = subprocess.BELOW_NORMAL_PRIORITY_CLASS   # počítač zůstane použitelný; měření času má přednost před sestavením webu vedle něj
     t = time.time()
     p = subprocess.Popen(prikaz, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env, **kw)
     try:
@@ -142,11 +154,19 @@ def main(a):
         i = a.index("--vlaken")
         vlaken, a = max(1, int(a[i + 1])), a[:i] + a[i + 2:]
     postupne = "--postupne" in a
+    od = next((x[5:] for x in a if x.startswith("--od=")), None)
+    a = [x for x in a if not x.startswith("--od=")]
     neznam = [x for x in a if x.startswith("-") and x not in ("--postupne", "--zmenene", "--seznam")]
     if neznam:
         sys.exit(f"neznámá volba {' '.join(neznam)} (--help)")
     vse = casti()
     vyber = zmenene(vse) if "--zmenene" in a else set(vse)
+    if od is not None:
+        if jen_navody(od):
+            print(f"od otestovaného {od[:7]} se změnily jen návody: běží testy, které je čtou")
+            vyber &= set(NAVODY)
+        else:
+            print("běží všechno" + (f" (od {od[:7]} se změnily i nástroje, šablona nebo testy)" if od else ""))
     if slova := [x for x in a if not x.startswith("-")]:
         vyber = {n for n in vyber if any(s in n for s in slova)}
     preskocene = [n for n in MAGICK if n in vyber] if not magick() else []

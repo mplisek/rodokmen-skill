@@ -1,21 +1,30 @@
-# Testy skillu při každém pushi a pull requestu: markdown a scripts/testy.py (testy nástrojů bez sítě a ukázkový web
-# od založení po sestavení). Linux i Windows.
+# Testy skillu: markdown a scripts/testy.py (testy nástrojů bez sítě a ukázkový web od založení po sestavení).
+# Push a pull request: Linux; když se od posledního úspěšného běhu změnily jen návody, stačí testy, které je čtou.
+# Ruční spuštění (před vydáním): vždy celá sada na Linuxu i Windows –
+#   gh workflow run testy.yml -R <fork> --ref main
 name: Testy
 
 on:
   push:
+    branches: ["**"]   # ne značky: stejný commit už prošel při pushi větve
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read   # najít poslední úspěšný běh
+
+# nový push zruší nedokončený běh téže větve; ruční běh před vydáním má vlastní skupinu
+concurrency:
+  group: testy-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   testy:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -40,4 +49,16 @@ jobs:
         run: npx -y markdownlint-cli2@0.18.1 "**/*.md" "!**/node_modules/**"
 
       - name: Testy nástrojů a ukázkový web (seznam a souběh řídí scripts/testy.py)
-        run: python -X utf8 scripts/testy.py
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UDALOST: ${{ github.event_name }}
+          VETEV: ${{ github.head_ref || github.ref_name }}
+        # porovnává se s posledním úspěšným během, ne s minulým pushem: jeho běh mohl selhat nebo být zrušený
+        run: |
+          zaklad=""
+          if [ "$UDALOST" != workflow_dispatch ]; then
+            zaklad=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow testy.yml --branch "$VETEV" --event "$UDALOST" \
+              --status success --limit 1 --json headSha --jq '.[0].headSha // ""' || true)
+          fi
+          python -X utf8 scripts/testy.py "--od=$zaklad"

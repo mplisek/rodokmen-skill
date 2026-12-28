@@ -25,9 +25,10 @@ Mění-li se formát mezi `tools/` a `template/web/`, otestuj i aktualizaci proj
 (`novy_projekt.py` na stejnou složku, `npm install`, `npm run data`, `npm run build`).
 
 Testy (bez sítě) pouští `python -X utf8 scripts/testy.py`, všechny a paralelně, včetně ukázkového webu; `--zmenene` jen dotčené
-změnami, `--postupne` po jednom. Stejný příkaz běží při každém pushi v GitHub Actions na Linuxu i Windows. Nový nebo převzatý
+změnami, `--postupne` po jednom. Stejný příkaz běží při pushi v GitHub Actions na Linuxu (změny
+jen v návodech: jen testy, které je čtou). Nový nebo převzatý
 nástroj = test v `skills/rodokmen/tests/` (najde se sám), nebo skript v `tests/<oblast>/` a řádek v `SKRIPTY` spouštěče.
-Před vydáním navíc `python -X utf8 skills/rodokmen/tools/smoke_test.py` proti živým portálům – z domácí sítě, ne z firemní
+Před vydáním spusť celou sadu i na Windows (`gh workflow run testy.yml -R <fork> --ref main`) a navíc `python -X utf8 skills/rodokmen/tools/smoke_test.py` proti živým portálům – z domácí sítě, ne z firemní
 (blokace, certifikáty).
 
 Veřejný repozitář nesmí obsahovat údaje z projektu (jména, čísla osob a úkolů – ani v příkladech, testech a zprávách commitů):
