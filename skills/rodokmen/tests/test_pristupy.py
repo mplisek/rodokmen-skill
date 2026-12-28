@@ -58,6 +58,7 @@ class Nastaveni(unittest.TestCase):
                                             {"nazev": "Kmotři", "odpoved": "x"}]})
         self.assertEqual([x["id"] for x in p], ["vse", "matcina-rodina", "kmotri"])
         self.assertEqual([x["texty"] for x in p], [True, False, True])   # bez kořene = vidí všechno i texty
+        self.assertEqual([x["prava"]["denik"] for x in p], [True, False, False])   # deník jen správce, dokud ho přístup nemá povolený
 
     def test_chyby(self):
         for cfg in ({"pristupy": [{"nazev": "A", "odpoved": "Kovář"}, {"nazev": "B", "odpoved": "kovar"}]},   # stejná odpověď

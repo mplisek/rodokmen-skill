@@ -163,7 +163,7 @@ def stranky_s_daty(site, generovane, texty):
         zapisy=bool(site["records"]), dokumenty=bool(site["docs"]),
         hledame=bool([i for i in site["issues"] if i.get("stav") != "vyřešeno"]) or generovane.get("otazky.md", False)
         or generovane.get("dotazy.md", False),
-        poznamky=bool(site["config"].get("poznamky")))
+        denik=generovane.get("denik.md", False), poznamky=bool(site["config"].get("poznamky")))
 
 
 def text_pro_misto(text):
@@ -1066,7 +1066,8 @@ def main():
         pristup = next((p for p in pristupy or [] if p["id"] == pid), None)
         if not pristup:
             sys.exit(f"CHYBA: přístup „{pid}“ není ve web.json → pristupy (jsou: {', '.join(p['id'] for p in pristupy or []) or 'žádné'}).")
-    texty = not pristup or pristup["texty"]   # příběh, zajímavosti, deník, „Co hledáme“ (píšou o celé rodině)
+    texty = not pristup or pristup["texty"]   # příběh, zajímavosti, „Co hledáme“ (píšou o celé rodině)
+    vidi_denik = not pristup or pristup["prava"]["denik"]   # deník jmenuje osoby ze všech větví: vlastní právo
     puvodni_same = ns["SAME"]
     R_spravce = ns["RODINA"]   # původní RODINA (před pohledem přístupu): rody dokumentů mimo přímé předky
     lines_spravce = dict(ns["LINES"])   # rody v rodokmenu správce: na ně (zakladatelé, adresy /rod/…) odkazují texty
@@ -1888,7 +1889,7 @@ def main():
         p_["linie"] = (linie_ns or {}).get(ref_, "rozsirena" if p_.get("extra") else "prima") if linie_ns is not None \
             else ("rozsirena" if p_.get("extra") else "prima")
         p_["vlastni"] = (ref_ in vlastni_ns) if vlastni_ns is not None else True
-    prava_pristupu = dict(pristup["prava"]) if pristup else dict(soukrome=True, texty=True, poznamky=bool(public_cfg.get("poznamky")))
+    prava_pristupu = dict(pristup["prava"]) if pristup else dict(soukrome=True, texty=True, denik=True, poznamky=bool(public_cfg.get("poznamky")))
     koreny_slugy = [slugs[1]]
     if pristup and prevod is not None:
         for k_ in pristup["koren"][1:]:
@@ -1943,7 +1944,7 @@ def main():
             text = filtr_zajimavosti(text)
         elif dst in ("otazky.md", "dotazy.md"):   # otázky podle rodů (8–15), obecné nahoře
             text = filtr_oddilu(text, dst == "otazky.md")
-        elif not texty:
+        elif not vidi_denik:   # zbývá denik.md
             text = ""
         if dst in ("otazky.md", "dotazy.md"):
             hledame_md[dst] = text   # filtrovaný podle přístupu, ještě s komentáři <!-- rody --> a <!-- ceka -->

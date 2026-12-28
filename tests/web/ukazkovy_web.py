@@ -101,6 +101,10 @@ def main(tmp, cast):
         over(f'<a href="/rod/{rod["slug"]}/">{n}</a>' in html, f"{stranka}: název rodu je značka")
         over(not re.search(rf"rodu\s+{re.escape(n)}\b(?![^<]*</a>)", html), f"{stranka}: holý název rodu nikde")
     over(f'style="background:{rod["color"]}"' in cti(dist, "_p", "vse", "denik", "index.html"), "značka má barvu rodu")
+    html = cti(dist, "_p", "marie", "denik", "index.html")
+    over("Dolní Lhota, sign. 1" in cti(dist, "_p", "vse", "denik", "index.html") and "Dolní Lhota, sign. 1" not in html
+         and "Deník v této verzi webu není" in html and "/denik/" not in cti(dist, "_p", "marie", "hledame", "index.html"),
+         "deník vidí jen správce, přístup bez práva denik ani odkaz na něj")
     over(os.path.isdir(os.path.join(dist, "_p", "vse", "pagefind")), "vyhledávání (pagefind)")
 
 

@@ -26,7 +26,7 @@
   upozorní na doklad (rodný, oddací, úmrtní list…) bez `rc`. Doklad s osobou z jiné větve přístup nevidí, ledaže ho
   správce přidělí (`pristupy`).
 - **Volné texty** (příběh, zajímavosti, deník, „Co hledáme“, hypotézy) se podle osob nefiltrují a značka
-  `(soukromé)` v nich neplatí – řídí je jen právo `texty`. O žijících v nich nepiš nic nad jméno.
+  `(soukromé)` v nich neplatí – řídí je jen právo `texty`, deník právo `denik`. O žijících v nich nepiš nic nad jméno.
 - Citlivé věci z nedávné minulosti (sebevraždy, věznění, nemoci) – zeptej se uživatele, jestli a jak je zmínit.
 - Matriční údaje starší než lhůty jsou veřejné, ale ohleduplnost platí i pro ně (zbytečně nezesměšňovat).
 

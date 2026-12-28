@@ -68,13 +68,13 @@ PRISTUPY = [
     {"nazev": "Dva kořeny", "koren": [1, "va-koren"], "odpoved": "odp4"},
     {"nazev": "Dva kořeny obráceně", "koren": ["va-koren", 1], "odpoved": "odp5"},
     {"nazev": "Větev A", "koren": ["va-koren"], "odpoved": "odp6"},
-    {"nazev": "Větev B", "koren": ["vb-koren"], "odpoved": "odp7"},
+    {"nazev": "Větev B", "koren": ["vb-koren"], "odpoved": "odp7", "prava": {"denik": True}},
 ]
 ID = {"petr": "petrova-rodina", "stary": "stary-zapis", "nova": "nova-prava", "dva": "dva-koreny",
       "dva_obracene": "dva-koreny-obracene", "va": "vetev-a", "vb": "vetev-b"}
 
 STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa",
-           "predci", "jmena", "zapisy", "dokumenty", "hledame", "poznamky"}
+           "predci", "jmena", "zapisy", "dokumenty", "hledame", "denik", "poznamky"}
 
 
 def sha(klic):
@@ -101,10 +101,11 @@ class PristupyVetve(unittest.TestCase):
         # správce vidí všechno (plný export), pak každý přístup zvlášť
         spust(cls.p, "export_web.py")
         cls.vse = cls.nacti_site()
-        cls.site = {}
+        cls.site, cls.denik = {}, {"vse": cls.nacti_denik()}
         for klic, pid in ID.items():
             spust(cls.p, "export_web.py", "--pristup", pid)
             cls.site[klic] = cls.nacti_site()
+            cls.denik[klic] = cls.nacti_denik()
 
     @classmethod
     def tearDownClass(cls):
@@ -117,6 +118,10 @@ class PristupyVetve(unittest.TestCase):
     @classmethod
     def nacti_site(cls):
         return json.loads((cls.p / "web" / "src" / "data" / "site.json").read_text(encoding="utf-8"))
+
+    @classmethod
+    def nacti_denik(cls):
+        return (cls.p / "web" / "src" / "generated" / "denik.md").read_text(encoding="utf-8")
 
     @staticmethod
     def podle_jmena(site):
@@ -247,7 +252,7 @@ class PristupyVetve(unittest.TestCase):
     # --- 9. práva ---
     def test_bez_prav_jsou_vsechna_false(self):
         self.assertEqual(self.site["petr"]["pristup"]["prava"],
-                         {"soukrome": False, "texty": False, "poznamky": False})
+                         {"soukrome": False, "texty": False, "denik": False, "poznamky": False})
 
     def test_starsi_zapis_prav_plati_jako_prava(self):
         prava = self.site["stary"]["pristup"]["prava"]
@@ -257,7 +262,16 @@ class PristupyVetve(unittest.TestCase):
 
     def test_prava_objekt_a_nevyplnene_je_false(self):
         self.assertEqual(self.site["nova"]["pristup"]["prava"],
-                         {"soukrome": True, "texty": False, "poznamky": True})
+                         {"soukrome": True, "texty": False, "denik": False, "poznamky": True})
+
+    def test_denik_jen_spravce_nebo_s_pravem(self):
+        """Deník jmenuje osoby ze všech větví: právo texty ho neotevře."""
+        self.assertIn("|", self.denik["vse"])
+        self.assertTrue(self.vse["stranky"]["denik"])
+        self.assertTrue(self.site["stary"]["pristup"]["prava"]["texty"])
+        self.assertEqual({k for k, t in self.denik.items() if t.strip()}, {"vse", "vb"})
+        self.assertEqual(self.denik["vb"], self.denik["vse"])
+        self.assertEqual({k for k, s in self.site.items() if s["stranky"]["denik"]}, {"vb"})
 
     # --- 10. stránky ---
     def test_stranky_ukazka_bez_domu(self):

@@ -285,9 +285,10 @@ rodokmenu. Ve `web.json`:
   (`pridej "Jméno" --pristup <id>`), ve `web.json` je u nich jen otisk klíče. Starší `data/pozvanky.json` převede
   `pozvanky.py prevest`; odkazy na celý web (bez přístupu) zůstávají v `data/pozvanky.json`.
 - **Práva** (`prava`, nevyplněné = `false`): `texty` = texty bez vazby na osobu nebo rod (příběh, zajímavosti,
-  deník, „Co hledáme“, hypotézy, úvod), `poznamky` = tlačítko Připomínka a přehled poznámek, `soukrome` = plné údaje
+  „Co hledáme“, hypotézy, úvod), `denik` = celý výzkumný deník, i s hledáním v cizích větvích (správce ho vidí vždy,
+  nikdo jiný bez tohoto práva), `poznamky` = tlačítko Připomínka a přehled poznámek, `soukrome` = plné údaje
   žijících z vlastní větve, kteří mají zapsaný souhlas, a údaje označené jako soukromé (`soukromi.md`). Starší `"texty": true` / `"poznamky": true` přímo v přístupu platí jako v `prava`.
-  Přístup bez `koren` vidí všechno včetně textů.
+  Přístup bez `koren` vidí všechno včetně textů, deník jen s právem `denik`.
 - **`koren`** = výchozí osoby (čísla z `P` nebo zkratky z `RODINA`); víc osob = sjednocení. První určuje číslování:
   úvod, vějíř, rody, Předci a Statistiky jsou od ní.
 - **Kdo je ve verzi webu přístupu:**
@@ -310,7 +311,7 @@ rodokmenu. Ve `web.json`:
   - příběh: frontmatter `rod: 8` / `rody: 8, 10`; bez rodu jen přístupy s právem `texty`; jen část příběhu
     (třeba odkaz na příběh jiného rodu) omezí `<!-- rody: 8 -->` v odstavci, v odrážce nebo na řádku nadpisu `##` (celá kapitola);
   - otázky pro rodinu a prameny: oddíl `## <název rodu>` nebo odrážka s `<!-- rody: 8 -->`; ostatní jen s právem `texty`;
-  - deník, hypotézy a ostatní texty jen s právem `texty`.
+  - hypotézy a ostatní texty jen s právem `texty`.
 - **Odkaz na osobu, zápis nebo rodinu, kterou přístup nevidí**, v textu, který přístup vidí, zastaví sestavení
   (CHYBA – text by prozradil jméno z jiné větve). Oprav: přidej zajímavosti / příběhu rod, odrážce nebo odstavci příběhu `<!-- rody: N -->`.
   Odkazy na rody (`/rod/<slug>/`) se přepíšou na rody přístupu samy.

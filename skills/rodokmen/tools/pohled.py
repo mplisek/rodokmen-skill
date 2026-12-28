@@ -15,7 +15,8 @@ sestaví zvlášť, takže ostatní větve na serveru vůbec nejsou (export_web.
       {"nazev": "Rodina Jany", "koren": ["jana-nova"], "odkazy": [{"id": "p1", "jmeno": "Jana", "otisk": "<sha256>"}]}
     ]
 koren: čísla předků z P nebo zkratky z RODINA; první určuje číslování (vějíř, rody, předci, statistiky), další se
-přidají (sjednocení). prava (nevyplněné = false): texty = i texty bez vazby na osobu nebo rod (příběh, deník…),
+přidají (sjednocení). prava (nevyplněné = false): texty = i texty bez vazby na osobu nebo rod (příběh, hypotézy…),
+denik = celý výzkumný deník (všechny větve; správce ho vidí vždy, ostatní jen s tímhle právem, i když nemají koren),
 poznamky = tlačítko „Připomínka“ a přehled /poznamky/ (jen Netlify), soukrome = soukromé údaje vlastní větve.
 Starší zápis „texty“ / „poznamky“ přímo v přístupu platí jako v prava. odkazy = osobní odkazy (tools/pozvanky.py). Volitelně „nazev_webu“ a „uvod“ (jako ve web.json) jen pro tento přístup a „rody“ – názvy rodů
 nového stromu {"8": ["Dvořákové", "popis"], …}; bez nich se vezmou z LINES, nebo z příjmení pradědečka / prababičky.
@@ -39,7 +40,7 @@ def norm_odpoved(text):
     return re.sub(r"[^a-z0-9]", "", t)
 
 
-PRAVA = ("soukrome", "texty", "poznamky")
+PRAVA = ("soukrome", "texty", "denik", "poznamky")
 
 
 def _prava(p, vse=False):
@@ -95,7 +96,7 @@ def nacti_pristupy(cfg):
         if not isinstance(koren, list) or not all(isinstance(k, (int, str)) and not isinstance(k, bool) for k in koren):
             raise SystemExit(f"CHYBA: web.json → pristupy „{p.get('nazev', pid)}“: koren musí být seznam čísel předků nebo zkratek z RODINA.")
         prava = _prava(p)
-        if not koren:   # přístup bez kořene vidí všechno, i texty (jako dosud)
+        if not koren:   # přístup bez kořene vidí všechno, i texty (jako dosud); deník jen s právem denik
             prava["texty"] = True
         out.append(dict(p, id=pid, koren=koren, odkazy=odkazy, prava=prava, texty=prava["texty"], poznamky=prava["poznamky"]))
     otisky = [o["otisk"] for p in out for o in p.get("odkazy") or []]

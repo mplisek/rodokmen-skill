@@ -1,9 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import { Content } from '../generated/denik.md';
+import { stranky } from '../lib/data.js';
+const je = !stranky || stranky.denik;   // přístup bez práva denik (nebo prázdný deník)
 ---
 <Base title="Výzkumný deník" wide>
   <h1>Výzkumný deník</h1>
+  {!je && <p>Deník v této verzi webu není. Co zatím nevíme, najdete na stránce <a href="/hledame/">Co hledáme</a>.</p>}
+  {je && <>
   <p class="lead">Každé hledání v matrikách – kde, co, s jakým výsledkem. I neúspěšná hledání jsou důležitá: říkají, kde už hledat nemusíme.</p>
   <div class="denik-nastroje">
     <input type="search" id="denik-hledat" placeholder="Hledat v deníku (jméno, obec, kniha, rok…)" aria-label="Hledat v deníku" />
@@ -11,6 +15,7 @@ import { Content } from '../generated/denik.md';
     <span id="denik-pocet" class="small muted"></span>
   </div>
   <div class="table-box small" id="denik-tabulka"><Content /></div>
+  </>}
   <style>
     .denik-nastroje { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 1rem; }
     .denik-nastroje input { flex: 1 1 18rem; max-width: 32rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
