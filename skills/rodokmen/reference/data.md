@@ -80,8 +80,8 @@ P = {
 - `RODINA` – osoby mimo přímou linii (sourozenci předků, jejich partneři a děti, děti výchozí osoby, předci partnerů):
   `"zkratka": dict(n="Marie Nováková", y="1892–1970", sex="F", otec=16, matka=17, partner=[...], st="doc", f=[...], r=[...], note="…")`.
   `otec`/`matka` = číslo přímého předka (děti výchozí osoby: `otec=1`) nebo zkratka jiné osoby z RODINA; sourozenec předka 8 má `otec=16, matka=17`
-  i když 16/17 ještě neznáme. `partner` jen pro partnery bez společného dítěte. Stromový graf (`/strom/`) z nich skládá
-  rozklikávací větve – od sourozence předka třeba až do 20. století. Každá osoba z RODINA má **vlastní stránku**
+  i když 16/17 ještě neznáme. `partner` jen pro partnery bez společného dítěte. Zapsat jde
+  i celá větev od sourozence předka až do 20. století. Každá osoba z RODINA má **vlastní stránku**
   (adresa: jméno a první rok z `y`) a u všech osob – předků i příbuzných – web stejně počítá **Děti**, **Sourozence**
   (i nevlastní) a **Manželství** z toho, kdo je čí otec a matka. Volitelné `v="manželka Václava Culka"` = vztah na
   stránce osoby (jinak ho web odvodí: „sestra osoby Jan Novák“). Žijící jen jménem a rokem narození (web to vynutí sám;

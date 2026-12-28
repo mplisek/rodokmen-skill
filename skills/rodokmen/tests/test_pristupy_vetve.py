@@ -73,7 +73,7 @@ PRISTUPY = [
 ID = {"petr": "petrova-rodina", "stary": "stary-zapis", "nova": "nova-prava", "dva": "dva-koreny",
       "dva_obracene": "dva-koreny-obracene", "va": "vetev-a", "vb": "vetev-b"}
 
-STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa", "strom",
+STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa",
            "predci", "jmena", "zapisy", "dokumenty", "hledame", "poznamky"}
 
 

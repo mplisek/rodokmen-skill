@@ -14,7 +14,7 @@ Vznikl při skutečném hledání předků jedné rodiny.
 > **Tohle je fork** – [mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skill). Vychází z originálu, přebírá
 > jeho novinky (naposledy verzi 0.13.1) a navíc obsahuje příspěvky, které v originále zatím nejsou (jsou tam jako otevřené
 > pull requesty): další archivy a nástroje (SOA Litoměřice, židovské matriky, oběti a vězni 2. sv. války, Encyklopedie
-> Brna, hledání v MZA Brno…), stromový graf, stránky Statistiky, Domy, Osobnosti, Časová osa a stránky míst, víc příběhů rodu,
+> Brna, hledání v MZA Brno…), stránky Statistiky, Domy, Osobnosti, Časová osa a stránky míst, víc příběhů rodu,
 > vlastní stránky příbuzných mimo přímou linii, vějíř předků pro libovolnou osobu, vynucené soukromí žijících na webu,
 > přístupy k webu pro jednotlivé větve rodiny a poznámky ke stránkám. Bádání vede stejně jako originál jedno sezení
 > s člověkem; fork přidává zápis nálezu jedním příkazem, deník jako data, kontrolní čtení po pevných polích se spory

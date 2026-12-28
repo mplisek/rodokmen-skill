@@ -290,7 +290,7 @@ rodokmenu. Ve `web.json`:
 - **`koren`** = výchozí osoby (čísla z `P` nebo zkratky z `RODINA`); víc osob = sjednocení. První určuje číslování:
   úvod, vějíř, rody, Předci a Statistiky jsou od ní.
 - **Kdo je ve verzi webu přístupu:**
-  - **přímá linie** – výchozí osoby a jejich předci; jen z nich jsou Statistiky, Rody, Mapa, Časová osa, Strom a Předci;
+  - **přímá linie** – výchozí osoby a jejich předci; jen z nich jsou Statistiky, Rody, Mapa, Časová osa a Předci;
   - **rozšířená linie** – navíc sourozenci výchozích osob i všech předků s větvemi až k žijícím, u každé osoby partner
     a **rodiče partnera** (sourozenci a další předci partnera ne); ostatní stránky (osoby, zápisy, dokumenty…);
   - **vlastní větev** – výchozí osoby, jejich potomci a partneři (rozsah práva `soukrome`).

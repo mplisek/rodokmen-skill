@@ -4,7 +4,8 @@ import stories from '../generated/pribehy.json';
 
 export const { people, families, lines, stats, issues, hypotheses, docs, config, timeline } = site;
 export { stories };
-/** Osoby mimo přímou linii (data/osoby.py RODINA) pro stromový graf. */
+/** Osoby mimo přímou linii (data/osoby.py RODINA). Šablona je nepoužívá; zůstává pro stránku strom.astro, kterou si projekt
+    ze starší verze mohl nechat (aktualizace nic nemaže) – bez exportu by se web nesestavil. */
 export const others = site.others ?? [];
 // přístup (export_web.py): id, název, výchozí osoby, práva; stránky s daty (menu ukáže jen je)
 export const pristup = site.pristup ?? { id: 'vse', koreny: [site.root], prava: { soukrome: true, texty: true, poznamky: !!config.poznamky } };
@@ -31,6 +32,9 @@ export function rodiceSlotu({ k, p }) {
 }
 export const hloubka = (sl) => { const [a, b] = rodiceSlotu(sl); return a.p || b.p ? 1 + Math.max(hloubka(a), hloubka(b)) : 0; };
 export const znamych = (sl) => { if (!sl.p) return 0; const [a, b] = rodiceSlotu(sl); return 1 + znamych(a) + znamych(b); };
+
+/** Osoby, které mají řádek na časové ose (/osa/#<slug>). */
+export const naOse = new Set((timeline?.rows ?? []).map((r) => r.slug));
 
 export const href = {
   person: (slug) => `/osoba/${slug}/`,

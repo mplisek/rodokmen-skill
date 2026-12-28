@@ -52,6 +52,12 @@ def main(tmp, cast):
         beh("node", "scripts/over_css.mjs", cwd=web)
         odkazy()
         kontrola_webu("dist", "--site", site)   # jednotná značka rodu, žádný procesní text
+        data = json.loads(cti(site))
+        na_ose, osa = {r["slug"] for r in data["timeline"]["rows"]}, cti(dist, "osa", "index.html")
+        over(all(osa.count(f'id="{s}"') == 1 for s in na_ose), f"časová osa: kotva u každé osoby ({len(na_ose)})")
+        zle = [s for s in data["people"] if (f'href="/osa/#{s}"' in cti(dist, "osoba", s, "index.html")) != (s in na_ose)]
+        over(na_ose and not zle, f"odkaz na časovou osu mají právě osoby, které na ní jsou {zle[:3]}")
+        over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 
     # více přístupů a texty, ve kterých autor napsal název rodu holý

@@ -4,7 +4,7 @@ import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
-import { people, families, lineByK, records, dateKey, href, statusClass, root } from '../../lib/data.js';
+import { people, families, lineByK, records, dateKey, href, statusClass, root, naOse } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
 export function getStaticPaths() {
@@ -100,7 +100,9 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
   )}
 
   <h2>Předci</h2>
-  <p class="small">{p.fan && <><a href={p.fan}>Vějíř předků{p.slug === root.slug ? '' : ` – ${p.name}`} →</a> · </>}<a href={`/strom/#f=${p.tree}`}>Stromový graf od této osoby →</a></p>
+  {(p.fan || naOse.has(p.slug)) && <p class="small">
+    {p.fan && <a href={p.fan}>Vějíř předků{p.slug === root.slug ? '' : ` – ${p.name}`} →</a>}{p.fan && naOse.has(p.slug) && ' · '}{naOse.has(p.slug) && <a href={`/osa/#${p.slug}`}>Na časové ose →</a>}
+  </p>}
   <div class="only-desktop">{p.extra ? <Pedigree slug={p.slug} /> : <Pedigree k={p.k} />}</div>
   <div class="only-mobile">{p.extra ? <MobileTree slug={p.slug} /> : <MobileTree k={p.k} />}</div>
 

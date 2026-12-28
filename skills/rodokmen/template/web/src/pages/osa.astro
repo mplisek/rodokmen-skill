@@ -65,7 +65,8 @@ const rows = T.rows.map((r, i) => {
     r.death && `† ${r.death.text}${vek(r.death, r.birth)}`,
     r.living && 'žije'].filter(Boolean).join('\n');
   const parents = [idx[2 * r.k], idx[2 * r.k + 1]];
-  return { r, i, g, lx, tip, y: cy(i), c: color(r), op: r.uncertain ? 0.3 : 0.55, parents };
+  const id = T.rows.findIndex((o) => o.slug === r.slug) === i ? r.slug : undefined;   // předek na víc místech: kotva u prvního
+  return { r, i, id, g, lx, tip, y: cy(i), c: color(r), op: r.uncertain ? 0.3 : 0.55, parents };
 });
 const decades = [];
 for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
@@ -96,9 +97,10 @@ for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
         {rows.filter((o) => o.g && o.parents.some((p) => p != null)).map(({ i, g, parents }) => (
           <line class="osa-birth" x1={x(g.s)} x2={x(g.s)} y1={cy(parents[0] ?? i)} y2={cy(parents[1] ?? i)} />
         ))}
-        {rows.map(({ r, i, g, lx, tip, y, c }) => (
-          <a href={href.person(r.slug)}>
+        {rows.map(({ r, i, id, g, lx, tip, y, c }) => (
+          <a id={id} href={href.person(r.slug)}>
             <title>{tip}</title>
+            <rect class="osa-hit" x="0" y={y - RH / 2} width={W} height={RH} />
             {g && <rect x={x(g.s)} y={y - 6} width={(g.e - g.s) * PX} height="12" rx="3" fill={`url(#og${i})`}
               stroke={r.living ? c : 'none'} stroke-dasharray={r.living ? '4 3' : undefined} />}
             {g && r.marriage && <circle class="osa-wed" cx={x(r.marriage.from != null && r.marriage.to != null
@@ -129,4 +131,15 @@ for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
   ) : (
     <p class="muted">Kontrola nenašla nic, co by časově nesedělo.</p>
   )}
+  <script>
+    // odkaz ze stránky osoby (/osa/#<osoba>): její řádek doprostřed; prohlížeč sám by začátek pruhu nechal pod lištou s roky
+    function ukaz() {
+      const radek = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.querySelector('.osa-name');
+      if (!radek) return;
+      radek.scrollIntoView({ block: 'center', inline: 'center' });
+      radek.closest('.osa-wrap')!.scrollIntoView({ block: 'start', inline: 'nearest' });   // i s lištou s roky, pod hlavičkou webu
+    }
+    addEventListener('hashchange', ukaz);
+    addEventListener('load', ukaz);
+  </script>
 </Base>
