@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pomocne import novy_projekt  # noqa: E402
+from pomocne import novy_projekt_primo as novy_projekt  # noqa: E402
 
 NASAZENI = ["npm run nasadit", "npm run nasadit-cloudflare", "cd web && npm run nasadit", "npx netlify deploy --alias test",
             "npx -y netlify-cli deploy --prod", "npx -y wrangler@4 deploy", "node scripts/nasadit.mjs", "npm run deploy-caprover"]

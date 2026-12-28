@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pomocne import SKILL, novy_projekt  # noqa: E402
+from pomocne import SKILL, novy_projekt_primo as novy_projekt  # noqa: E402
 
 
 class NovyProjekt(unittest.TestCase):

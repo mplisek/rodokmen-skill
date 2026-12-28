@@ -1833,13 +1833,21 @@ def main():
             fh.write("\n".join(f"{x} = {ns[x]!r}" for x in ("P", "RODINA", "LINES", "SAME")) + "\n")
         env = dict(os.environ, RODOKMEN_OSOBY=osoby_pohled)
 
-    def vejir(ukol):
-        out, koren = ukol
-        subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "fan_chart.py"), out, "--web", hrefs]
-                       + (["--root", str(koren)] if koren is not None else []), check=True, capture_output=True, env=env)
+    def vejire(davka):
+        fd, soubor = tempfile.mkstemp(prefix="rodokmen_vejire_", suffix=".json")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(davka, fh)
+            r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "fan_chart.py"), "--davka", soubor, "--web", hrefs],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        finally:
+            os.remove(soubor)
+        if r.returncode:
+            sys.exit(f"CHYBA: vějíře předků se nevykreslily (tools/fan_chart.py): {r.stderr.strip()[-1500:]}")
+    procesu = max(1, min(4, os.cpu_count() or 1, len(ukoly) // 150))   # jeden proces kreslí mnoho vějířů, velký rodokmen až čtyři
     try:
-        with cf.ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as ex:   # každý vějíř je samostatný proces
-            list(ex.map(vejir, ukoly))
+        with cf.ThreadPoolExecutor(procesu) as ex:
+            list(ex.map(vejire, [ukoly[i::procesu] for i in range(procesu)]))
     finally:
         if env:
             os.remove(env["RODOKMEN_OSOBY"])

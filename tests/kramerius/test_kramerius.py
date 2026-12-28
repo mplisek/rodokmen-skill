@@ -8,7 +8,7 @@ import contextlib, io, json, os, runpy, sys, tempfile, urllib.parse, urllib.requ
 SKILL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "skills/rodokmen")
 NASTROJ = os.path.join(SKILL, "tools", "kramerius.py")
 os.environ["SLUSNE_STAV"] = tempfile.mkdtemp(prefix="kram_stav_")   # brzda nesmí sahat na skutečný stav
-V = []
+V, ADRESY = [], []
 
 
 def check(nazev, ok, detail=""):
@@ -24,10 +24,12 @@ class Odpoved(io.BytesIO):
 def spust(*argv):
     """Vrátí (výstup, odeslané dotazy q, kód ukončení); numFound je 7 u veřejných a 10 bez filtru."""
     dotazy = []
+    ADRESY.clear()
 
     def urlopen(url, timeout=None):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["q"][0]
         dotazy.append(q)
+        ADRESY.append(url)
         n = 7 if "dostupnost:public" in q else 10
         doc = {"PID": "uuid:1", "root_title": "Kniha", "datum_str": "1907", "details": ["1"], "dostupnost": "public"}
         docs = [doc] if n == 7 else [doc, dict(doc, PID="uuid:2", dostupnost="private")]
@@ -55,4 +57,13 @@ check("výchozí: jen veřejná díla, jediný dotaz", len(dotazy) == 1 and dota
       and "found 7" in vystup and "private" not in vystup, (dotazy, vystup))
 vystup, dotazy, kod = spust('text_ocr:"Holice"', "--veřejná")
 check("neznámá volba ukončí program s použitím a nic nehledá", kod != 0 and not dotazy and "Neznámá volba" in vystup, (kod, dotazy, vystup))
+JEN, VSE = '(text_ocr:"Novák") AND fedora.model:page AND dostupnost:public', '(text_ocr:"Novák") AND fedora.model:page'
+for argv, q, radku in (([], JEN, "30"), (["50"], JEN, "50"), (["--vse"], VSE, "30"), (["50", "--vse"], VSE, "50"), (["--vse", "50"], VSE, "50")):
+    vystup, dotazy, kod = spust('text_ocr:"Novák"', *argv)
+    check(f"dotaz a počet: {argv}", dotazy == [q] and f"rows={radku}" in ADRESY[0], (dotazy, ADRESY))
+vystup, dotazy, kod = spust("--vse", 'text_ocr:"Novák"', "10", "--server", "https://kramerius5.nkp.cz")
+check("--vse před dotazem ho nepřepíše a --server zůstane", dotazy == [VSE] and
+      ADRESY[0].startswith("https://kramerius5.nkp.cz/search/api/v5.0/search?"), (dotazy, ADRESY))
+vystup, dotazy, kod = spust("--help")
+check("nápověda zmiňuje --vse a dostupnost:public", "--vse" in vystup and "dostupnost:public" in vystup and not dotazy, vystup)
 sys.exit(0 if all(V) else 1)

@@ -1,0 +1,103 @@
+"""Ukázkový web od založení po sestavení: bez přístupů a s více přístupy (samostatná verze pro každý). Potřebuje Node a npm.
+
+Z kořene repozitáře: python -X utf8 tests/web/ukazkovy_web.py zaklad|pristupy
+Pouští ho scripts/testy.py (i na GitHubu), obě části souběžně, každou ve vlastním projektu. Část „pristupy“ zároveň hlídá jednotnost webu (ADR 0004): název rodu v textech
+deníku a otázek je vždy značka a vztahy jsou vidět z obou stran.
+"""
+import json, os, re, shutil, subprocess, sys, tempfile, time
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SKILL = os.path.join(REPO, "skills", "rodokmen")
+NPM = shutil.which("npm.cmd" if os.name == "nt" else "npm") or sys.exit("chybí npm (Node ≥ 22)")
+PY = [sys.executable, "-X", "utf8"]
+START = time.time()
+
+
+def beh(*cmd, cwd, tise=False):
+    r = subprocess.run([str(c) for c in cmd], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env=dict(os.environ, PYTHONUTF8="1"))
+    popis = " ".join(os.path.basename(str(c)) for c in cmd if c not in PY)[:90]
+    if r.returncode:
+        sys.exit(f"CHYBA {popis}\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+    if not tise:
+        print(f"[{time.time() - START:4.0f} s] OK {popis}", flush=True)
+    return r.stdout
+
+
+def over(podminka, veta):
+    if not podminka:
+        sys.exit("CHYBA " + veta)
+    print("OK", veta)
+
+
+def cti(*cesta):
+    with open(os.path.join(*cesta), encoding="utf-8") as f:
+        return f.read()
+
+
+def main(tmp, cast):
+    projekt = os.path.join(tmp, "ukazka")
+    web, dist = os.path.join(projekt, "web"), os.path.join(projekt, "web", "dist")
+    site = os.path.join(web, "src", "data", "site.json")
+    nastroj = lambda n, *a: beh(*PY, os.path.join(projekt, "tools", n), *a, cwd=projekt)
+    kontrola_webu = lambda slozka, *a: beh(*PY, os.path.join(projekt, "tools", "kontrola_webu.py"), slozka, *a, cwd=web)
+    odkazy = lambda: beh(*PY, os.path.join(SKILL, "tests", "over_odkazy.py"), "dist", cwd=web)
+
+    beh(*PY, os.path.join(SKILL, "tools", "novy_projekt.py"), projekt, "--ukazka", cwd=REPO)
+    nastroj("kontrola.py")
+    beh(NPM, "ci", "--no-audit", "--no-fund", cwd=web)
+    if cast == "zaklad":
+        for prikaz in ("test", "data", "build"):
+            beh(NPM, "run", prikaz, cwd=web)
+        beh("node", "scripts/over_css.mjs", cwd=web)
+        odkazy()
+        kontrola_webu("dist", "--site", site)   # jednotná značka rodu, žádný procesní text
+        return
+
+    # více přístupů a texty, ve kterých autor napsal název rodu holý
+    cesta = os.path.join(projekt, "data", "web.json")
+    cfg = json.loads(cti(cesta))
+    cfg["pristupy"] = [{"nazev": "Matčina rodina", "odpoved": "eva-ci", "koren": [3]},
+                       {"nazev": "Marie", "odpoved": "marie-ci", "koren": ["marie-novakova"]}]
+    with open(cesta, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False)
+    beh(NPM, "run", "data", cwd=web)
+    rod = sorted(json.loads(cti(site))["lines"].values(), key=lambda l: l["k"])[0]
+    n = rod["name"]
+    nastroj("denik.py", "pridej", "--datum", "2026-11-14", "--zdroj-typ", "archiv", "--zdroj", "ARON, Dolní Lhota, sign. 1",
+            "--rozsah", "sn. 1–5", "--hledano", f"křest v rodu {n}", "--vysledek", "nalezeno", "--nalez", f"Rod {n} v Holicích.")
+    nastroj("otazky.py", "pridej", "--druh", "rodina", "--rod", rod["k"], "--otazka", f"Je doma oddací list rodu {n}?", "--proc", "Pomohl by.")
+    nastroj("otazky.py", "potvrd", "1", "--kdo", "správce webu")
+    beh(NPM, "run", "build", cwd=web)
+    over(os.path.isfile(os.path.join(dist, "prihlaseni.html")), "přihlašovací stránka")
+    verze = sorted(os.listdir(os.path.join(dist, "_p")))
+    over({"vse", "matcina-rodina", "marie"} <= set(verze), f"verze přístupů: {', '.join(verze)}")
+    for v in ("vse", "matcina-rodina", "marie"):
+        over(os.path.isfile(os.path.join(dist, "_p", v, "index.html")), f"{v}: úvodní stránka")
+    beh("node", "scripts/over_css.mjs", cwd=web)
+    odkazy()
+    cizi = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(dist, "_p", "matcina-rodina")) for f in fs
+            if f.endswith(".html") and "Václav Novák" in cti(d, f)]
+    over(not cizi, "otcova větev ve verzi matky není")
+    for v in verze:   # názvy rodů přístupu mají jiná data, proto jim --site chybí
+        out = kontrola_webu(os.path.join(dist, "_p", v), "--site", site if v == "vse" else os.path.join(tmp, "neni.json"),
+                            "--data", os.path.join(projekt, "data"))
+        if v == "vse":
+            m = re.search(r"(\d+) vztahů a účastí v zápisech ověřeno z obou stran", out)
+            over(m and int(m[1]) > 50, "vztahy a účasti v zápisech jsou na webu z obou stran")
+    for stranka in ("denik", "hledame"):
+        html = cti(dist, "_p", "vse", stranka, "index.html")
+        over(f'<a href="/rod/{rod["slug"]}/">{n}</a>' in html, f"{stranka}: název rodu je značka")
+        over(not re.search(rf"rodu\s+{re.escape(n)}\b(?![^<]*</a>)", html), f"{stranka}: holý název rodu nikde")
+    over(f'style="background:{rod["color"]}"' in cti(dist, "_p", "vse", "denik", "index.html"), "značka má barvu rodu")
+    over(os.path.isdir(os.path.join(dist, "_p", "vse", "pagefind")), "vyhledávání (pagefind)")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] not in (["zaklad"], ["pristupy"]):
+        sys.exit(__doc__)
+    tmp = tempfile.mkdtemp(prefix="ukazkovy_web_")
+    try:
+        main(tmp, sys.argv[1])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

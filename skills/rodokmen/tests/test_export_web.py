@@ -96,6 +96,15 @@ class ExportUkazky(unittest.TestCase):
         self.assertEqual(len(hit), 1, f"{jmeno}: {hit}")
         return hit[0]
 
+    def test_davka_vejiru_stejna_jako_po_jednom(self):
+        gen = self.projekt / "web" / "src" / "generated"
+        vejire = {"fan.svg": None, f"fan_{self.podle_k[2]['slug']}.svg": "2"}
+        self.assertGreater(len(list(gen.glob("fan_*.svg"))), 10)
+        for soubor, koren in vejire.items():
+            out = self.projekt / "jeden.svg"
+            spust(self.projekt, "fan_chart.py", out, "--web", gen / "fan_hrefs.json", *(["--root", koren] if koren else []))
+            self.assertEqual(out.read_bytes(), (gen / soubor).read_bytes(), soubor)
+
     # --- soukromí ---
     def test_zijici_predci_jen_zakladni_udaje(self):
         for k in (1, 2, 3):   # ukázka: výchozí osoba a rodiče jsou žijící

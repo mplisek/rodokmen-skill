@@ -56,7 +56,7 @@ class Brana(unittest.TestCase):
         self.assertEqual(self.marker()["vysledek"], "cervena")
 
     def test_site_json_se_pouzije_jen_pro_vse_ne_pro_pristupy(self):
-        """Rody a barvy ze site.json (poslední export) platí jen pro verzi „vse“; přístup má vlastní rody (jako test_jednotnost_web)."""
+        """Rody a barvy ze site.json (poslední export) platí jen pro verzi „vse“; přístup má vlastní rody (jako tests/web/ukazkovy_web.py)."""
         site = self.p / "web" / "src" / "data" / "site.json"
         site.parent.mkdir(parents=True, exist_ok=True)
         site.write_text(json.dumps({"lines": {"rod-a": {"k": 8, "slug": "rod-a", "name": "Rodové A", "color": "#111111"}}}), encoding="utf-8")

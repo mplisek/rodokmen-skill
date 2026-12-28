@@ -154,7 +154,7 @@ def main(argv=None):
     weby = verze_webu()
     site = os.path.join(ROOT, "web", "src", "data", "site.json")
     for cesta in weby:
-        # site.json je z posledního exportu = celý rodokmen; názvy a barvy rodů v přístupu mají jiná data (jako test_jednotnost_web),
+        # site.json je z posledního exportu = celý rodokmen; názvy a barvy rodů v přístupu mají jiná data,
         # proto se podle něj kontroluje jen verze „vse“ (nebo jediný dist); přístup se kontroluje bez dat rodů
         pristup = os.path.basename(os.path.dirname(cesta)) == "_p" and os.path.basename(cesta) != "vse"
         arg = [cesta] + (["--site", os.path.join(os.path.dirname(site), "neexistuje.json")] if pristup

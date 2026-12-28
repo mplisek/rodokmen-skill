@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pomocne import novy_projekt, spust  # noqa: E402
+from pomocne import novy_projekt_primo as novy_projekt, spust  # noqa: E402
 
 
 class SablonaFormy(unittest.TestCase):

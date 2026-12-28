@@ -1,6 +1,5 @@
-# Testy skillu při každém pushi a pull requestu: markdown, skriptové testy nástrojů (bez sítě), kontrola anonymity
-# a ukázkový web (novy_projekt.py --ukazka → kontrola → data → build). Linux i Windows.
-# Přechod na originál (analyza/zjednoduseni-badani.md, oddíl 10): kroky přenosu sem přidávají své testy.
+# Testy skillu při každém pushi a pull requestu: markdown a scripts/testy.py (testy nástrojů bez sítě a ukázkový web
+# od založení po sestavení). Linux i Windows.
 name: Testy
 
 on:
@@ -40,102 +39,5 @@ jobs:
         if: runner.os == 'Linux'
         run: npx -y markdownlint-cli2@0.18.1 "**/*.md" "!**/node_modules/**"
 
-      - name: Testy nástrojů forku (unittest)
-        run: python -X utf8 -m unittest discover -s skills/rodokmen/tests -v
-
-      - name: Skriptové testy nástrojů
-        shell: bash
-        run: |
-          T=skills/rodokmen/tools
-          python -X utf8 tests/chronologie/test_chronologie.py
-          python -X utf8 -I tests/datumy/test_datumy.py
-          python -X utf8 -I tests/web/test_uvod.py
-          python -X utf8 -I tests/web/test_chrono.py $T/export_web.py
-          python -X utf8 -I tests/rodiny/test_rodiny.py $T/rodiny.py
-          python -X utf8 -I tests/rejstrik/test_rejstrik.py
-          python -X utf8 -I tests/kontrola/test_cisla.py $T/kontrola.py
-          python -X utf8 -I tests/kontrola/test_pohlavi.py $T/kontrola.py
-          python -X utf8 -I tests/mista/test_mista.py $T
-          python -X utf8 -I $T/slusne.py tests/brzda/test_brzda.py $T/slusne.py
-          python -X utf8 -I $T/slusne.py tests/brzda/test_mezipamet.py $T
-          python -X utf8 -I $T/slusne.py tests/brzda/test_hlidac.py skills/rodokmen
-          python -X utf8 -I tests/brzda/test_hook_windows.py skills/rodokmen
-          python -X utf8 -I tests/brzda/test_prohlizec.py $T
-          python -X utf8 -I tests/aktualizace/test_aktualizace.py skills/rodokmen
-          python -X utf8 -I tests/anno/test_ztraty.py $T
-          python -X utf8 -I tests/portafontium/test_obec.py $T
-          python -X utf8 -I tests/portafontium/test_scitani.py $T
-          python -X utf8 -I tests/mapa/test_sloupce.py $T
-          python -X utf8 -I tests/verze/test_verze.py skills/rodokmen
-          python -X utf8 -I tests/folio/test_folio.py $T
-          python -X utf8 -I tests/gedcom/test_ged_export.py $T
-          python -X utf8 -I tests/gedcom/test_ged_vazba.py $T
-          python -X utf8 -I tests/web/test_overit.py skills/rodokmen
-          python -X utf8 -I tests/web/test_apache.py skills/rodokmen
-          python -X utf8 -I tests/web/test_cloudflare.py skills/rodokmen
-          python -X utf8 -I tests/web/test_nginx.py skills/rodokmen
-          python -X utf8 -I tests/graf/test_graf.py $T/graf.py
-          python -X utf8 -I tests/drobne/test_drobne.py
-          python -X utf8 -I tests/ahmp_odkaz/test_ahmp_odkaz.py
-          python -X utf8 -I tests/aron/test_aron_link.py skills/rodokmen
-          python -X utf8 -I tests/cintoriny/test_cintoriny.py
-          python -X utf8 -I tests/ebadatelna/test_ebadatelna.py
-          python -X utf8 -I tests/fary/test_fary.py
-          python -X utf8 -I tests/ged_import/test_ged_import.py
-          python -X utf8 -I tests/knihy/test_knihy.py
-          python -X utf8 -I tests/kontrola/test_denik.py
-          python -X utf8 -I tests/kontrola/test_retez.py $T/kontrola.py
-          python -X utf8 -I tests/kramerius/test_kramerius.py
-          python -X utf8 -I tests/portafontium/test_amtsbuch.py $T
-          python -X utf8 -I tests/roky/test_roky.py
-          if [ "$RUNNER_OS" = Linux ]; then python -X utf8 -I tests/web/test_ramecky.py; fi   # ImageMagick jen na Linuxu
-          python -X utf8 -I tests/zayt/test_zayt.py
-          python -X utf8 -I tests/mapa/test_mapa.py
-          python -X utf8 -I tests/pozvanky/test_pozvanky.py
-          python -X utf8 -I tests/pozvanky/test_prihlaseni.py
-          node --test tests/pozvanky/brana.test.mjs tests/pozvanky/brana_pristupy.test.mjs
-          for t in brno/test_brno_encyklopedie mauthausen/test_mauthausen obeti/test_obeti souhlas/test_souhlas arolsen/test_arolsen smoke/test_smoke_test zapis/test_svazek zadosti/test_mailto; do
-            python -X utf8 -I tests/$t.py $T
-          done
-          python -X utf8 -I tests/brzda/test_curl.py $T/slusne.py
-          if [ "$RUNNER_OS" = Linux ]; then python -X utf8 -I tests/vyrez/test_kontrast.py $T; fi   # ImageMagick jen na Linuxu
-
-      - name: Ukázkový web – založení a kontrola dat
-        shell: bash
-        run: |
-          python -X utf8 skills/rodokmen/tools/novy_projekt.py "$RUNNER_TEMP/ukazka" --ukazka
-          cd "$RUNNER_TEMP/ukazka"
-          python -X utf8 tools/kontrola.py
-
-      - name: Ukázkový web – testy, data a build
-        shell: bash
-        working-directory: ${{ runner.temp }}/ukazka/web
-        run: |
-          npm ci --no-audit --no-fund
-          npm test
-          npm run data
-          npm run build
-          node scripts/over_css.mjs
-          python -X utf8 "$GITHUB_WORKSPACE/skills/rodokmen/tests/over_odkazy.py" dist
-          python -X utf8 ../tools/kontrola_webu.py dist --site src/data/site.json   # jednotná značka rodu, žádný procesní text
-
-      - name: Ukázkový web s více přístupy – samostatná verze pro každý přístup
-        shell: bash
-        working-directory: ${{ runner.temp }}/ukazka/web
-        run: |
-          python -X utf8 - <<'PY'
-          import json
-          p = "../data/web.json"
-          cfg = json.load(open(p, encoding="utf-8"))
-          cfg["pristupy"] = [{"nazev": "Matčina rodina", "odpoved": "eva-ci", "koren": [3]},
-                             {"nazev": "Marie", "odpoved": "marie-ci", "koren": ["marie-novakova"]}]
-          json.dump(cfg, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-          PY
-          npm run build
-          test -f dist/prihlaseni.html
-          for id in vse matcina-rodina marie; do test -f "dist/_p/$id/index.html"; done
-          node scripts/over_css.mjs
-          python -X utf8 "$GITHUB_WORKSPACE/skills/rodokmen/tests/over_odkazy.py" dist
-          ! grep -rq "Václav Novák" dist/_p/matcina-rodina --include=*.html   # otcova větev ve verzi matky není
-          python -X utf8 ../tools/kontrola_webu.py dist/_p/vse --site src/data/site.json
-          for id in matcina-rodina marie; do python -X utf8 ../tools/kontrola_webu.py "dist/_p/$id" --site /nonexistent; done
+      - name: Testy nástrojů a ukázkový web (seznam a souběh řídí scripts/testy.py)
+        run: python -X utf8 scripts/testy.py
