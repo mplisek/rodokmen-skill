@@ -92,8 +92,7 @@ const choices = Object.values(people).filter((p) => p.fan)
     if (!hits.length) return;
     hits.forEach((a) => a.classList.add('hit'));
     const bb = (hits[0].lastElementChild as SVGGraphicsElement).getBBox();
-    const w = Math.max(bb.width, bb.height) * 7;
-    fan.show({ x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - w / 2, w, h: w });
+    fan.showSegment({ x: bb.x, y: bb.y, w: bb.width, h: bb.height }, Number(hits[0].dataset.f));
   });
 
   // výběr osoby: přejde na její vějíř (jméno s roky z nabídky, nebo aspoň jednoznačná část jména)

@@ -43,6 +43,15 @@ export function zoomed(v: Box, home: Box, area: Size, f: number, px: number, py:
   return { x: p.x - (p.x - v.x) * k, y: p.y - (p.y - v.y) * k, w, h: v.h * k };
 }
 
+/** Výřez kolem nalezeného políčka: sedmkrát větší než políčko, ale jméno (velikost písma font v jednotkách SVG) má
+ *  na obrazovce aspoň MIN_NAME_PX, pokud to dovolí největší přiblížení. */
+export const MIN_NAME_PX = 15;
+export function aroundSegment(b: Box, font: number, home: Box, area: Size): Box {
+  const readable = font > 0 ? (font / MIN_NAME_PX) * Math.min(area.width, area.height) : Infinity;
+  const w = Math.max(home.w / MAX_ZOOM, Math.min(Math.max(b.w, b.h) * 7, readable));
+  return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - w / 2, w, h: w };
+}
+
 /** Výřez posunutý o dx, dy px plochy. */
 export function panned(v: Box, area: Size, dx: number, dy: number): Box {
   const { s } = fit(v, area);

@@ -55,6 +55,16 @@ main.wide :is(.lead, .prose, .next-step) { max-width: none; }
 .st-prob, .st-mh { background: #f8ecd2; color: var(--prob); }
 .st-fam { background: #e6eef6; color: #3e6488; }
 .st-unk { background: #eeeae3; color: var(--unk); }
+/* co je doložené zápisem a co zbývá (components/Doklady.astro) */
+.doklady { display: inline-flex; align-items: center; gap: 0.25rem; }
+.dk { display: inline-flex; align-items: center; justify-content: center; width: 1.3rem; height: 1.3rem; border: 1px solid; border-radius: 4px; font-size: 0.85rem; line-height: 1; }
+.dk-ano { background: var(--doc); border-color: var(--doc); color: #fff; }
+.dk-hledat { background: #fdeed2; color: #8f5c07; }
+.dk-nezname { border-style: dotted; border-width: 2px; color: #8f5c07; }
+.dk-pozadat { background: #e2ecf8; color: #2f5d8f; }
+.dk-neni { color: var(--unk); text-decoration: line-through; }
+.dk-legenda { list-style: none; padding: 0; }
+.dk-legenda li { margin: 0.3rem 0; }
 
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; }

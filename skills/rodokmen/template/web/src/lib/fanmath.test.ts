@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  accelerationEnabled, AUTO_MIN_TEXTS, bitmapTransform, clampSource, fit, MAX_ZOOM, MIN_ZOOM, panned, tileSource, tileTransform,
+  accelerationEnabled, aroundSegment, AUTO_MIN_TEXTS, bitmapTransform, clampSource, fit, MAX_ZOOM, MIN_NAME_PX, MIN_ZOOM, panned, tileSource, tileTransform,
   toSvg, wheelFactor, zoomed,
 } from './fanmath.ts';
 
@@ -53,6 +53,16 @@ test('přiblížení a oddálení jsou omezené', () => {
   close(v.w, home.w / MAX_ZOOM);
   for (let i = 0; i < 100; i++) v = zoomed(v, home, wide, 0.5, 800, 400);
   close(v.w, home.w / MIN_ZOOM);
+});
+
+test('nalezené políčko: jméno je čitelné, políčko uprostřed', () => {
+  const b = { x: 1000, y: 500, w: 170, h: 60 }, px = (v: { w: number; h: number }, f: number) => f / fit({ x: 0, y: 0, ...v }, wide).s;
+  const drobne = aroundSegment(b, 9, home, wide);
+  close(px(drobne, 9), MIN_NAME_PX);
+  close(drobne.x + drobne.w / 2, 1085); close(drobne.y + drobne.h / 2, 530);
+  close(aroundSegment(b, 40, home, wide).w, 170 * 7);             // velké jméno: jako dřív, i s okolím
+  close(aroundSegment(b, 0.01, home, wide).w, home.w / MAX_ZOOM);  // víc než největší přiblížení nejde
+  close(aroundSegment(b, NaN, home, wide).w, 170 * 7);             // vějíř ze starší verze bez data-f
 });
 
 test('posun o N px posune výřez o N px v měřítku', () => {

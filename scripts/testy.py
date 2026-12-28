@@ -22,7 +22,7 @@ SKRIPTY = {   # skript → argumenty
     "rodiny/test_rodiny": [f"{T}/rodiny.py"], "rejstrik/test_rejstrik": [], "kontrola/test_cisla": [f"{T}/kontrola.py"],
     "kontrola/test_pohlavi": [f"{T}/kontrola.py"], "mista/test_mista": [T], "brzda/test_brzda": [f"{T}/slusne.py"],
     "brzda/test_mezipamet": [T], "brzda/test_hlidac": [S], "brzda/test_hook_windows": [S], "brzda/test_prohlizec": [T],
-    "brzda/test_curl": [f"{T}/slusne.py"], "aktualizace/test_aktualizace": [S], "anno/test_ztraty": [T], "portafontium/test_obec": [T],
+    "brzda/test_curl": [f"{T}/slusne.py"], "brzda/test_stav": [T], "aktualizace/test_aktualizace": [S], "anno/test_ztraty": [T], "portafontium/test_obec": [T],
     "portafontium/test_scitani": [T], "portafontium/test_amtsbuch": [T], "mapa/test_sloupce": [T], "mapa/test_mapa": [],
     "verze/test_verze": [S], "folio/test_folio": [T], "gedcom/test_ged_export": [T], "gedcom/test_ged_vazba": [T],
     "web/test_overit": [S], "web/test_apache": [S], "web/test_cloudflare": [S], "web/test_nginx": [S], "web/test_ramecky": [],
@@ -38,7 +38,7 @@ PRES_BRZDU = ("brzda/test_brzda", "brzda/test_mezipamet", "brzda/test_hlidac")  
 BEZ_I = ("chronologie/test_chronologie",)
 WEB = {"web/ukazkovy_web zaklad": "zaklad", "web/ukazkovy_web pristupy": "pristupy"}   # npm ci a sestavení, minuty
 MAGICK = ("web/test_ramecky", "vyrez/test_kontrast")   # skripty, které bez ImageMagicku nejdou (unittesty se přeskočí samy)
-NA_CAS = ("brzda/test_brzda", "test_slusne")
+NA_CAS = ("brzda/test_brzda", "brzda/test_stav", "test_slusne")
 DLOUHE = (*WEB, "test_pristupy", "brzda/test_hlidac", "test_oprava", "test_brana_zapojeni", "test_brana")   # první, než jsou změřené časy
 CASY = os.path.join(tempfile.gettempdir(), "rodokmen_testy_casy.json")
 LIMIT = 900   # s na jednu část

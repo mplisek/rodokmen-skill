@@ -222,6 +222,8 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   celý název (`.ui-menu-item`, „Obec - obec X - okres Y“), Vyhledat. Seznam knih jedním `browser_evaluate`:
   `[...document.querySelectorAll('table tr')].map(r => [...r.cells].map(c => c.innerText.trim()).join(' | ') + ' | ' + (r.querySelector('a')?.getAttribute('href') ?? ''))`
   (kniha | původce | okres | lokality | roky N, O, Z, indexy | snímků | `/pages/MatrikaPage/matrikaId/<id>`).
+- Claude in Chrome: čitelný výřez bez dalšího načtení uloží `computer` `zoom` se `save_to_disk: true`; snímek, který zůstal na
+  „Načítám…“, obvykle spraví jedno obnovení stránky (podle zkušenosti uživatelů).
 - Popis knihy: `https://ebadatelna.soapraha.cz/pages/MatrikaPage/matrikaId/<id>` (archiválie
   `…/pages/ArchivaliePage/archivalieId/<id>`) – `document.body.innerText`. „Obecný popis matriky“ uvádí u knih psaných
   po vsích **rozvržení stran** („1–48 Ves A, 49–82 Ves B …“, každá ves může mít vlastní stránkování) – neodhaduj snímek
@@ -745,7 +747,13 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
 
 ## FamilySearch (přes uživatelův přihlášený prohlížeč)
 
-- Přihlášení je potřeba i na hledání v indexech. České matriky tam skoro zindexované nejsou (Slovensko ano, hlavně křty).
+- Přihlášení je potřeba i na hledání v indexech. Slovensko je zindexované hodně (hlavně křty), české matriky jen zčásti:
+  podle zkušenosti uživatelů má sbírka „Czech Republic, Church Books, 1552–1981“ (1804263) snímky i neúplný jmenný rejstřík
+  z oblastí archivů Litoměřice, Zámrsk, Opava a Třeboň. Knihy se dají i listovat: vyznání → okres → fara → kniha.
+  Některá fara stojí v seznamu okresů samostatně a má tam jiné svazky než pod okresem – než napíšeš „není“, projdi ho celý.
+- **Náhrada, když archiv neodpovídá:** signatury jsou jiné, knihu poznáš podle druhu zápisů a let. U knih z ARONu (SOA Zámrsk)
+  sedělo i číslo snímku, u Opavy ne – ověř ho na známém zápisu. Jedna kniha bývá ve dvou svazcích se stejnými lety v názvu:
+  zkontroluj počet snímků a první a poslední stranu.
 - **Podmínky** (verze 1. 9. 2023): prohlížet a stahovat pro osobní nekomerční potřebu se smí, hromadné stahování
   a vytěžování obsahu bez písemného svolení ne. Čti jen to, co potřebuješ, po jedné stránce.
 - **Bez Playwright MCP vlastní prohlížeč:** `python3 tools/prohlizec.py start`, `otevri https://www.familysearch.org/`,
@@ -757,7 +765,8 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
   `klik 'role=button[name=/stáhnout|download/i] >> nth=0' --stahni …`. Změna `?i=` v adrese `ark:` snímek nezmění.
 - Jen když ho má uživatel otevřený a sám nabídne. Z kontextu stránky lze volat JSON API
   `https://www.familysearch.org/service/search/hr/v2/personas?q.surname=…&q.givenName=…&q.fatherGivenName=…&count=20`
-  (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`.
+  (`fetch(…, {credentials:'include'})`); výsledky v `entries[].content.gedcomx`. Rozsah let: `q.birthLikeDate.from=…&q.birthLikeDate.to=…`
+  (stejně `marriageLikeDate`, `deathLikeDate`), přesná shoda přípona `.exact=on`; `q.isPrincipal=true` vynechá nevěsty.
 - Užitečné na indexy matrik a hroby (BillionGraves, Find a Grave). Výsledek je vodítko – ověř v matrice.
 - Neměň uživateli otevřené karty (po hledání vrať původní adresu). Stránky za Cloudflare neobcházej – ať je uživatel
   otevře sám a pošle snímek obrazovky.

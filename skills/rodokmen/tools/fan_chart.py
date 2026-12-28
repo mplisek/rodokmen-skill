@@ -198,6 +198,7 @@ def fit(text, avail, fmax, fmin):
 
 
 paths, defs, texts, links = [], [], [], []
+pismo = {}   # velikost jména v políčku: hledání na webu podle ní přiblíží, aby šlo jméno přečíst
 slots = sorted({k for k in P if gen(k) < len(RINGS)} |   # starší předky než poslední prstenec vynech
                {c for k in P for c in (2 * k, 2 * k + 1) if gen(c) < len(RINGS) and k in P})
 for k in slots:
@@ -215,10 +216,11 @@ for k in slots:
     yrs, st = years(p.get("y")), p.get("st")
     if k in HREFS:
         shape = (f'<circle cx="{CX}" cy="{CY}" r="{r1}"/>' if g == 0 else f'<path d="{sector(r0, r1, a0, a1)}"/>')
-        links.append(f'<a href="{HREFS[k]}"><title>{html.escape(name)} {html.escape(yrs)}</title>{shape}</a>')
+        links.append((k, f'<title>{html.escape(name)} {html.escape(yrs)}</title>{shape}'))
     unknown = st == "unk"
     style = 'font-style="italic" fill="#8A8278"' if unknown else ('font-style="italic" fill="#2B2620"' if st in ("prob", "mh") else 'fill="#1F1A15"')
     if g == 0:
+        pismo[k] = 44
         texts.append(f'<text x="{CX}" y="{CY - 8}" text-anchor="middle" font-size="44" font-weight="700" fill="#FFF8EE">{html.escape(name)}</text>')
         texts.append(f'<text x="{CX}" y="{CY + 46}" text-anchor="middle" font-size="34" fill="#F1E3CF">{html.escape(yrs)}</text>')
         continue
@@ -249,6 +251,8 @@ for k in slots:
             b0, b1 = a0 + pad, a1 - pad
             arc_len = math.radians(b1 - b0) * r
             s = min(s, arc_len / (0.56 * max(len(t), 1)))
+            if t == name:
+                pismo[k] = s
             if bottom:
                 xa, ya = pt(r, b1); xb, yb = pt(r, b0)
                 d = f"M{xa:.1f},{ya:.1f} A{r:.1f},{r:.1f} 0 {1 if b1 - b0 > 180 else 0} 0 {xb:.1f},{yb:.1f}"
@@ -266,6 +270,7 @@ for k in slots:
         two = yrs and arc >= (f1 + f2) * 1.15
         if not two:
             f1 = min(f1, arc / 1.25)
+        pismo[k] = f1
         rot = am - 90 if (am % 360) < 180 else am + 90
         x, y = pt(rm, am)
         tw = f'transform="translate({x:.1f},{y:.1f}) rotate({rot:.2f})"'
@@ -326,13 +331,14 @@ legend.append(f'<rect x="{lx}" y="{sy - 34}" width="44" height="44" rx="6" fill=
 footer = (f'<text x="{W / 2}" y="{H - 50}" text-anchor="middle" font-size="36" fill="#7A6B5B">'
           f'{html.escape(WEBCFG.get("zapati", ""))}</text>')
 
+odkazy = "".join(f'<a href="{HREFS[k]}" data-f="{pismo[k]:.2f}">{telo}</a>' for k, telo in links)
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">'
        f'<rect width="{W}" height="{H}" fill="#FBF8F2"/><defs>{"".join(defs)}</defs>'
        f'{title}{"".join(paths)}{"".join(texts)}{"".join(legend)}{footer}</svg>')
 if WEB:
     open(OUT, "w", encoding="utf-8", newline="\n").write(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="{FONT}" class="fan">'
-        f'<defs>{"".join(defs)}</defs>{"".join(paths)}{"".join(texts)}<g class="fan-links">{"".join(links)}</g></svg>')
+        f'<defs>{"".join(defs)}</defs>{"".join(paths)}{"".join(texts)}<g class="fan-links">{odkazy}</g></svg>')
     print(OUT, len(links), "odkazů")
     sys.exit(0)
 os.makedirs(OUT, exist_ok=True)

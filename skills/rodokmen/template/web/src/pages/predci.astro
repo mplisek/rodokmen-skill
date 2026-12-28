@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import PersonLink from '../components/PersonLink.astro';
 import Rod from '../components/Rod.astro';
-import { people, genName, statusClass } from '../lib/data.js';
+import Doklady from '../components/Doklady.astro';
+import { people, genName, DOKLADY } from '../lib/data.js';
 const list = Object.values(people).filter((p) => !p.extra).sort((a, b) => a.k - b.k);
 const gens = [...new Set(list.map((p) => p.gen))];
 ---
@@ -32,7 +33,7 @@ const gens = [...new Set(list.map((p) => p.gen))];
               </td>
               <td class="small">{p.rel}</td>
               <td class="small">{p.line && <Rod k={p.line} />}</td>
-              <td class="nowrap"><span class={`chip ${statusClass(p.st)}`}>{p.status}</span></td>
+              <td class="nowrap"><Doklady p={p} /></td>
             </tr>
           ))}
         </tbody>
@@ -40,6 +41,9 @@ const gens = [...new Set(list.map((p) => p.gen))];
     </>
   ))}
   </div>
+  <h2 id="legenda">Co znamenají značky</h2>
+  <p class="small">U předka, kterému ještě něco chybí, ukazují značky <b>*</b> narození, <b>×</b> sňatek a <b>†</b> úmrtí:</p>
+  <ul class="small dk-legenda">{Object.entries(DOKLADY).map(([s, popis]) => <li><span class={`dk dk-${s}`} aria-hidden="true">*</span> {popis}</li>)}</ul>
 </Base>
 
 <script>
@@ -61,12 +65,12 @@ const gens = [...new Set(list.map((p) => p.gen))];
 <style>
   .nowrap { white-space: nowrap; }
   /* všechny generace mají stejně široké sloupce, aby při posouvání zůstaly pod sebou */
-  .predci table { table-layout: fixed; width: 100%; min-width: 56rem; }   /* i na mobilu zbyde sloupci Vztah ~12 rem; tabulka se posouvá vodorovně (.table-box) */
+  .predci table { table-layout: fixed; width: 100%; min-width: 61rem; }   /* i na mobilu zbyde sloupci Vztah ~12 rem; tabulka se posouvá vodorovně (.table-box) */
   .predci col.c-k { width: 4rem; }
   .predci col.c-jmeno { width: 21%; }
   .predci col.c-zivot { width: 8.5rem; }
   .predci col.c-rod { width: 11rem; }
-  .predci col.c-stav { width: 9.5rem; }
+  .predci col.c-stav { width: 14.5rem; }
   .predci td { overflow-wrap: break-word; }
   .predci td.c-k { overflow-wrap: normal; }   /* číslo předka se nezalamuje */
   .predci .d-cast { display: block; }   /* celá data: narození a úmrtí pod sebou */

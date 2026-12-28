@@ -4,7 +4,8 @@ import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
-import { people, families, lineByK, records, dateKey, href, statusClass, root, naOse } from '../../lib/data.js';
+import Doklady from '../../components/Doklady.astro';
+import { people, families, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
 export function getStaticPaths() {
@@ -32,7 +33,7 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
     {p.years && <span class="chip">{p.years}</span>}
     <span class="chip">{p.rel}</span>
     {line && <a class="chip" href={href.line(line.slug)}><span class="dot" style={`background:${line.color}`}></span>rod {line.name}</a>}
-    <span class={`chip ${statusClass(p.st)}`}>{p.status}</span>
+    <Doklady p={p} />
   </div>
 
   {p.also.length > 0 && (
@@ -40,6 +41,7 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
       Podruhé jako {p.also.map((a) => a.rel).join(', ')}.</p>
   )}
   {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
+  {ukazZnacky(p) && <p class="small muted">Co zbývá – {Object.entries(p.doklady).filter(([, s]) => s !== 'ano').map(([d, s]) => dokladPopis(d, s)).join('; ')}.</p>}
   {p.places?.length > 0 && (
     <p class="small">Místa: {p.places.map((m, i) => <>{i > 0 && ', '}<a href={href.place(m.slug)}>{m.name}</a></>)}</p>
   )}

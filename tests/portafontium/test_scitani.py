@@ -103,6 +103,20 @@ try:
           pf.info("34427048")[1].get("Název") == "Census 1921 Neprochovy (Neprachow, Neprachov), Nr. 1",
           pf.info("34427048")[1])
 
+    # portál má v seznamu domy posunuté o jeden: číslo stránky a číslo v názvu snímků se liší
+    def varovani(uprava=lambda t: t):
+        puvodni, pf.kniha_page = pf.kniha_page, lambda k: (k, uprava(stranka("scitani_dum_34427062.html")))
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                pf.info("34427062")
+        finally:
+            pf.kniha_page = puvodni
+        return err.getvalue()
+    check("info: sedící číslo domu bez varování", varovani() == "", varovani())
+    t = varovani(lambda t: t.replace("-cp012_", "-cp013_"))
+    check("info: posunuté číslo domu varuje", "čp. 12" in t and "čp. 13" in t, t)
+
     k, f, s, l = pf.info("34427062")
     check("info: název a okres", f.get("Název") == "Census 1921 Neprochovy (Neprachow, Neprachov), Nr. 12"
           and f.get("Okres") == "Politický okres: Klatovy, Soudní okres: Plánice", f)

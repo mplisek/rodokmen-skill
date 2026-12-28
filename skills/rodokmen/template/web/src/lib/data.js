@@ -55,4 +55,15 @@ export function dateKey(date) {
 export const genName = (g) =>
   ['výchozí osoba', 'rodiče', 'prarodiče', 'praprarodiče'][g] ?? `${g}. generace (${'pra'.repeat(g - 1)}rodiče)`;
 
+const UDALOST = { N: 'narození', O: 'sňatek', Z: 'úmrtí' };
+/** Stav dokladů (tools/doklady.py): třída značky → co znamená; pořadí platí i pro legendu na stránce Předci. */
+export const DOKLADY = {
+  ano: 'doloženo zápisem', hledat: 'údaj známe, zápis zbývá dohledat', nezname: 'zatím neznáme nebo jen odhadujeme',
+  pozadat: 'údaj známe, zápis není online – o výpis se žádá úřad nebo archiv', neni: 'zápis se nedochoval',
+};
+export const dokladPopis = (d, s) => `${UDALOST[d]}: ${DOKLADY[s]}`;
+export const dokladNazev = (p) => ({ uplne: 'doloženo úplně', 'co-slo': 'doloženo, co šlo', castecne: 'doloženo částečně' })[p.dolozeno] ?? p.status;
+/** Značky jen tam, kde něco zbývá (úplně doložená a skrytá osoba je nemá). */
+export const ukazZnacky = (p) => p.doklady && Object.values(p.doklady).some((s) => s !== 'ano');
+
 export const statusClass = (st) => ({ doc: 'st-doc', prob: 'st-prob', fam: 'st-fam', mh: 'st-mh' })[st] ?? 'st-unk';

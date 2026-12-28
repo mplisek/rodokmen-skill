@@ -191,7 +191,8 @@ pro každý web pro všechny procesy na počítači.
   dlaždice) aspoň 10 s **výslovným krokem** (`browser_batch`: první krok `computer` `wait` 10 s; Playwright
   `browser_wait_for` s `time: 10`); má-li archiv v `portaly.md` delší tempo, platí to. Náhledy celé knihy jen
   výjimečně. Na jednom archivu jen jeden prohlížeč, žádní pomocníci v prohlížeči,
-  žádné souběžné dotazy ani smyčky přes celé svazky. Při 403, 429 nebo 503 hned skonči, zapiš to brzdě
+  žádné souběžné dotazy ani smyčky přes celé svazky. Při 403, 429 nebo 503 (přijde i jen na styly
+  a ikony, stránka má přitom 200 – po každé stránce projdi stavové kódy všech požadavků) hned skonči, zapiš to brzdě
   (`python3 -I tools/slusne.py zastav <web> "HTTP 403 v prohlížeči"`), řekni to uživateli a na tom archivu ten den už
   nepokračuj (ani z jiné sítě). Když nejde ani prohlížeč, ať uživatel snímek uloží sám do `pracovni/` a pošle adresu
   stránky.

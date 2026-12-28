@@ -1,0 +1,10 @@
+---
+// Štítek stavu osoby a značky * × †: co je doložené zápisem a co zbývá (počítá tools/doklady.py při exportu).
+import { statusClass, dokladNazev, dokladPopis, ukazZnacky } from '../lib/data.js';
+const { p } = Astro.props;
+---
+<span class="doklady">
+  <span class={`chip ${statusClass(p.st)}`}>{dokladNazev(p)}</span>
+  {ukazZnacky(p) && Object.entries(p.doklady).map(([d, s]) =>
+    <span class={`dk dk-${s}`} role="img" title={dokladPopis(d, s)} aria-label={dokladPopis(d, s)}>{{ N: '*', O: '×', Z: '†' }[d]}</span>)}
+</span>

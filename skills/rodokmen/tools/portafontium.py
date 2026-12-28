@@ -177,6 +177,11 @@ def info(kniha):
         if m:
             fields["Okres"] = text(m.group(0)).replace(" ,", ",")
     scans = re.findall(r'data-iip-path="([^"]+)"', page)
+    if kniha.isdigit() and scans:   # seznam domů na portálu bývá posunutý o dům; číslo v názvu snímku sedí
+        v_souboru, cp = re.search(r"-cp0*(\d+)", scans[0]), re.match(r"\d+", _cislo_domu(page))
+        if v_souboru and cp and int(v_souboru[1]) != int(cp[0]):
+            print(f"POZOR: stránka {kniha} se hlásí jako čp. {cp[0]}, ale snímky mají v názvu čp. {v_souboru[1]} – číslo domu ověř "
+                  "na snímku; seznam domů na portálu bývá posunutý.", file=sys.stderr)
     # odkaz patří ke snímku, jehož náhled obaluje (<a href="/iipimage/…"><img data-iip-path="…">) – ne podle pořadí,
     # jinak by jiný odkaz na stránce posunul párování a citace by vedla na vedlejší snímek
     pary = dict((s, a) for a, s in re.findall(

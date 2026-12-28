@@ -57,6 +57,11 @@ def main(tmp, cast):
         over(all(osa.count(f'id="{s}"') == 1 for s in na_ose), f"časová osa: kotva u každé osoby ({len(na_ose)})")
         zle = [s for s in data["people"] if (f'href="/osa/#{s}"' in cti(dist, "osoba", s, "index.html")) != (s in na_ose)]
         over(na_ose and not zle, f"odkaz na časovou osu mají právě osoby, které na ní jsou {zle[:3]}")
+        lide = data["people"].values()
+        over(any(p.get("dolozeno") for p in lide) and not any("doklady" in p for p in lide if p.get("skryto")),
+             "značky doložení: počítají se a skryté osoby je nemají")
+        predci = cti(dist, "predci", "index.html")
+        over("dk-hledat" in predci and 'id="legenda"' in predci, "Předci: značky doložení s legendou")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 

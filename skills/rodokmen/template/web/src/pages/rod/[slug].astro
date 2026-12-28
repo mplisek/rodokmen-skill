@@ -3,7 +3,8 @@ import Base from '../../layouts/Base.astro';
 import PersonLink from '../../components/PersonLink.astro';
 import Rod from '../../components/Rod.astro';
 import Record from '../../components/Record.astro';
-import { lines, people, hypotheses, href, genName, statusClass, lineByK } from '../../lib/data.js';
+import Doklady from '../../components/Doklady.astro';
+import { lines, people, hypotheses, href, genName, lineByK } from '../../lib/data.js';
 
 export function getStaticPaths() {
   return Object.keys(lines).map((slug) => ({ params: { slug } }));
@@ -56,7 +57,7 @@ const wifeLines = dedecek && root.spouse
                 <span class="v-data">{(p.dates || p.years || '').split(' – ').map((d) => <span class="nowrap d-cast">{d}</span>)}</span>
               </td>
               <td class="small">{p.facts.slice(0, 2).join(' · ')}</td>
-              <td class="nowrap"><span class={`chip ${statusClass(p.st)}`}>{p.status}</span></td>
+              <td class="nowrap"><Doklady p={p} /></td>
             </tr>
           ))}
         </tbody>
@@ -101,7 +102,7 @@ const wifeLines = dedecek && root.spouse
   .rod-tab col.c-k { width: 4rem; }
   .rod-tab col.c-jmeno { width: 22%; }
   .rod-tab col.c-zivot { width: 8.5rem; }
-  .rod-tab col.c-stav { width: 9.5rem; }
+  .rod-tab col.c-stav { width: 14.5rem; }
   .rod-tab td { overflow-wrap: break-word; }
   .rod-tab td.c-k { overflow-wrap: normal; }
   .view-switch { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 1rem; }

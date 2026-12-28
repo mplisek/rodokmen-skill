@@ -84,6 +84,17 @@ vystup, cache, dotazy = spust_mista({"Liberec": {"re": "Libere", "lat": 50.767, 
 ok("main: bez sídla druhý dotaz bez featuretype", len(dotazy) == 2 and "featuretype" not in dotazy[1], dotazy)
 ok("main: bar uložen, ale hlášen jako ne-obec", "lat" in cache["Andělka"] and "není obec" in vystup, vystup)
 
+# main(): přepínač ani prázdný název se neuloží jako místo a geokodéru se na nic neptá (PR originálu #333)
+for argv in (["pridej", "-x"], ["pridej", "--neznamy"], ["pridej", "Andělka", "--dotaz"], ["pridej"], ["pridej", " "], ["pridej", ""]):
+    try:
+        spust_mista({}, argv, {})
+        konec = None
+    except SystemExit as e:
+        konec = str(e)
+    ok(f"main: {argv} skončí hláškou", konec and "nic jsem nezměnil" in konec, konec)
+vystup, cache, dotazy = spust_mista({}, ["pridej", "Chicago", "--souradnice", "41.88,-87.63"], {})
+ok("main: záporná souřadnice není přepínač", cache["Chicago"].get("lon") == -87.63 and not dotazy, cache)
+
 # main(): bod daleko od ostatních → varování se vzdáleností a adresou z OSM
 KORYCANY_KM = {"class": "boundary", "type": "administrative", "addresstype": "town", "place_rank": 16,
                "lat": "49.1063", "lon": "17.1645",

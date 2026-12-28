@@ -39,7 +39,7 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
 
   <div class="stats">
     <div><strong>{stats.ancestors}</strong>známých předků</div>
-    <div><strong>{stats.documented}</strong>doloženo matrikou</div>
+    <div><strong>{stats.documented}</strong>doloženo matrikou{stats.uplne > 0 && <><br /><span class="small">z toho {stats.uplne} úplně</span></>}</div>
     <div><strong>{stats.generations}</strong>generací</div>
     <div><strong>{stats.records}</strong>matričních zápisů</div>
   </div>

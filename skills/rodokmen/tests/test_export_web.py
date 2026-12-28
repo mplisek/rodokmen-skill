@@ -37,6 +37,14 @@ class CistéFunkce(unittest.TestCase):
         self.assertFalse(ew.zijici("† 1990"))
         self.assertFalse(ew.zijici("? – 1960"))
         self.assertFalse(ew.zijici(""))
+        # rozmezí narození není život, rok může být jen ve faktu
+        self.assertTrue(ew.zijici(f"* {h + 20}–{h + 25}"))
+        self.assertTrue(ew.zijici(f"* {h - 2}–{h + 2}"))
+        self.assertFalse(ew.zijici(f"* {h - 9}–{h - 4}"))
+        self.assertFalse(ew.zijici(f"* {h - 40} – po {h + 20}"))
+        self.assertTrue(ew.zijici("", "", [f"* Brno {h + 30}"]))
+        self.assertFalse(ew.zijici("", "", [f"* 14. 2. {h - 60} Brno (zápis opraven {h + 30})"]))
+        self.assertFalse(ew.zijici("", "", [f"* Brno {h + 5}", f"† {h + 70} Brno"]))
 
     def test_slugify(self):
         self.assertEqual(ew.slugify("Marie Nováková 1892"), "marie-novakova-1892")

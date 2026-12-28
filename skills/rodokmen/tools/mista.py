@@ -166,6 +166,11 @@ def main():
         sys.exit(f"Neznámá volba {nezname[0]} – nic jsem nezměnil (mista.py --help).")
     if souradnice and argv[1:2] != ["pridej"]:
         sys.exit('--souradnice jen s „pridej“: mista.py pridej "Název" --souradnice 49.6512,15.2031')
+    if argv[1:2] == ["pridej"]:   # „-x“ ani prázdný název není místo
+        if not argv[2:] or not argv[2].strip():
+            sys.exit('Chybí název obce – nic jsem nezměnil: mista.py pridej "Název"')
+        if argv[2].startswith("-"):
+            sys.exit(f"Neznámá volba {argv[2]} – nic jsem nezměnil (mista.py --help).")
     pridavane = None   # nové místo z tohoto spuštění
     if len(sys.argv) > 2 and sys.argv[1] == "pridej":
         name = sys.argv[2]

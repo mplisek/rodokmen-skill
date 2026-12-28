@@ -19,7 +19,7 @@
 // překresluje rychle sám. Vynutit: v data/web.json  "vejir": { "akcelerace": true | false }, pro vyzkoušení
 // v adrese ?akcelerace=1 / 0 / auto. Bez akcelerace se mění viewBox přímo (nejvýš jednou za snímek obrazovky).
 
-import { type Box, type Size, bitmapTransform, clampSource, panned, tileSource, tileTransform, zoomed } from './fanmath';
+import { type Box, type Size, aroundSegment, bitmapTransform, clampSource, panned, tileSource, tileTransform, zoomed } from './fanmath';
 
 export type { Box } from './fanmath';
 
@@ -97,6 +97,9 @@ export class FanView {
   }
 
   reset() { this.show(this.home); }
+
+  /** Ukázat nalezené políčko tak, aby šlo jméno přečíst. */
+  showSegment(box: Box, font: number) { this.show(aroundSegment(box, font, this.home, this.area)); }
 
   // --- vnitřek ---
 

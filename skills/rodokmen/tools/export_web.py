@@ -18,6 +18,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
         _s.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu do cesty
 import chronologie  # noqa: E402 – data a pravidla časové osy (tools/chronologie.py)
+import doklady  # noqa: E402 – co je doložené a co zbývá (tools/doklady.py)
 import ucastnici  # noqa: E402 – vazba zápis ↔ osoba z účastníků zápisu (tools/ucastnici.py)
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -485,10 +486,12 @@ def zijici(y, note="", facts=()):
     y = (y or "").strip()
     if y.startswith(("?", "†", "–", "-", "po ")) or "†" in y or any(str(f).lstrip().startswith("†") for f in facts):
         return False
-    if re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # rok úmrtí známý („1892–1970“)
+    narozeni = y.startswith("*")   # „* 1950–1955“ = narození mezi roky, ne život; platí pozdější rok
+    if not narozeni and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # rok úmrtí známý („1892–1970“)
         return False
-    ys = re.findall(r"\d{4}", y)
-    return bool(ys) and int(ys[0]) >= HRANICE_ZIJICI
+    ys = [int(r) for r in re.findall(r"\d{4}", re.split(r"\bpo\b", y)[0] if narozeni else y)]
+    rok = max((max(ys) if narozeni else ys[0]) if ys else 0, rok_z_faktu({"f": facts}))   # rok může být jen ve faktu „* …“
+    return rok >= HRANICE_ZIJICI
 
 
 # Na mapu jen obce, kde osoba sama žila. Údaje zmiňují i cizí obce: faru („fara Prčice“), okres, přívlastek
@@ -665,6 +668,7 @@ def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 from obraz import najdi_magick   # společný hledač ImageMagicku (tools/obraz.py)
+from ged_export import rok_z_faktu   # noqa: E402 – rok narození jen ve faktu
 from pohled import nacti_pristupy, pohled, _slug as slug_pristupu   # noqa: E402 – přístupy k webu a pohled od jiné výchozí osoby (tools/pohled.py)
 
 
@@ -1162,6 +1166,7 @@ def main():
         smi_soukrome(prevod.get(puvodni_same.get(o, o) if isinstance(o, int) else o) if prevod is not None else o)
         for o in d.get("osoby", []))]
     recs = {r["key"]: r for r in record_rows()}
+    vsechny_zapisy = recs   # i nezveřejněné: doložený údaj nesmí vypadat, že jeho zápis zbývá dohledat
     if prevod is not None:   # jen zápisy a dokumenty viditelných osob
         recs = {k: v for k, v in recs.items() if k in ns["_zapisy"]}
         docs_cfg = [dict(d, rodiny=[lines_spravce[k][0] for k in sorted(set().union(set(), *(rody_osoby(puvodni_same.get(x, x) if isinstance(x, int) else x, R_spravce)
@@ -1727,7 +1732,18 @@ def main():
                            years=[min(yrs), max(yrs)] if yrs else None, hypothesis=bool(e.get("hypoteza")), house=bool(e.get("dum")), timeline=timeline))
 
     known = [p for p in people.values() if p["k"] > 1]
-    stats = dict(ancestors=len(known), documented=sum(p["st"] == "doc" for p in known), records=len(records),
+    zapisy_osoby = {rslug[oid]: o.get("r", []) for oid, o in R.items()}
+    for k in P:
+        if k in slugs:   # slugs[alias] = stránka hlavní osoby
+            zapisy_osoby[slugs[k]] = zapisy_osoby.get(slugs[k], []) + list(P[k].get("r", []))
+    for s_, p in people.items():   # značky * × †; skrytá (žijící, soukromá) osoba je nemá
+        if not p.get("skryto"):
+            deti = [c for c in [p["child"], *(d["slug"] for d in p["kids"])] if c in people]
+            rodina = bool(p["partners"] or p["spouse"]) or any(not people[c]["fatherUnknown"] for c in deti)   # svobodná matka ne
+            p["doklady"] = doklady.stav({"y": p["y"], "f": p["facts"]}, [vsechny_zapisy[r] for r in zapisy_osoby.get(s_, []) if r in vsechny_zapisy],
+                                        p["recRoles"], rodina=rodina, zijici=zijici(p["y"], p["note"], p["facts"]))
+            p["dolozeno"] = doklady.uplnost(p["st"], p["doklady"])
+    stats = dict(ancestors=len(known), documented=sum(p["st"] == "doc" for p in known), uplne=sum(p.get("dolozeno") == "uplne" for p in known), records=len(records),
                  generations=max(p["gen"] for p in people.values()) + 1,
                  updated=(lambda d: f"{d.day}. {d.month}. {d.year} {d.hour}:{d.minute:02d}")(datetime.datetime.now()))
     hypotheses = [dict(line=h.get("rod"), title=h.get("nadpis", "Hypotéza"), text=h.get("text", ""),
