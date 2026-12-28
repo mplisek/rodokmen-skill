@@ -311,6 +311,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
+    if sys.argv[1] in ("info", "svazek", "link"):   # snadno zaměnitelné pořadí; „Svazek info není“ by mátlo
+        sys.exit(f"Napřed apu_id, pak příkaz: aron_img.py {sys.argv[2]} {sys.argv[1]}" + "".join(" " + x for x in sys.argv[3:]))
     apu = cele_apu(sys.argv[1])
     try:
         vol = volume(apu)

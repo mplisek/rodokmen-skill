@@ -44,6 +44,7 @@ import time
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import obraz  # noqa: E402
 import slusne  # noqa: E402 – stav brzdy (stopky) a seznam portálů, kam skript nesmí; prohlížeč s ní sdílí stopky
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -191,6 +192,15 @@ def vyhodnot_stranku(host, status, text):
         raise Stop(f"{host}: stránka žádá přihlášení – vrať úkol uživateli.", 5)
 
 
+def zbyla_stara(st, page):
+    """Text, když poslední otevření adresy selhalo a v kartě je pořád předchozí stránka (stažení by uložilo jiný snímek)."""
+    n = st.get("neotevreno")
+    if not n or getattr(page, "url", None) != n["zbyla"] or n["zbyla"] == n["url"]:
+        return None
+    return (f"stránka {n['url']} se neotevřela a v prohlížeči zůstala předchozí ({n['zbyla']}) – stažený snímek by byl jiný, "
+            "než čekáš. Otevři adresu znovu (prohlizec.py otevri)")
+
+
 def akce(co, args, page, st, host, ted, spi=time.sleep, karty=None):
     """Provede jednu akci nad stránkou (Playwright `page` nebo náhrada) podle pravidel; vrací výstup. `spi` = čekání (v testech
     náhrada), `karty` = funkce vracející otevřené karty (pro klik, který otevře novou)."""
@@ -204,16 +214,28 @@ def akce(co, args, page, st, host, ted, spi=time.sleep, karty=None):
     status = None
     otevrena = False
     if co == "otevri":
-        odpoved = page.goto(args["url"], wait_until="domcontentloaded", timeout=60000)
+        zbyla = getattr(page, "url", None)
+        try:
+            odpoved = page.goto(args["url"], wait_until="domcontentloaded", timeout=60000)
+        except Exception:   # i nepovedené otevření je dotaz na archiv; v kartě mohl zůstat předchozí snímek
+            po_akci(st, host, ted, otevreni=True)
+            st["neotevreno"] = {"url": args["url"], "zbyla": zbyla}
+            raise
+        st.pop("neotevreno", None)
         status = getattr(odpoved, "status", None)
     elif co == "klik":
         cil = cesta_snimku(args["stahni"], pripony=PRIPONY_STAZENI) if args.get("stahni") else None
         if cil and os.path.exists(cil):
             raise ValueError(f"{args['stahni']} už existuje – dej jiný název")
+        if cil and (stara := zbyla_stara(st, page)):
+            raise Stop(f"nestaženo: {stara}", 2)
         pred_karty = list(karty()) if karty else []
         if cil:
             if klik_se_stazenim(page, args["selektor"], cil):
-                out = f"staženo: {args['stahni']}"
+                out = f"staženo: {args['stahni']}" + (f" ze stránky {page.url}" if getattr(page, "url", None) else "")
+                if kopie := obraz.kopie_ke_cteni(cil):
+                    out += (f"\nsnímek má vložený barevný profil skeneru, se kterým se zobrazuje s kostkami – prohlížej kopii "
+                            f"{os.path.relpath(kopie, ROOT)}, výřez dělej z originálu")
             else:
                 out = (f"STAŽENÍ SE NEPROVEDLO: do {CEKANI_STAZENI // 1000} s po kliknutí se žádné nespustilo – zkontroluj stránku "
                        "(prohlizec.py snimek) a klikni znovu jedním příkazem")

@@ -35,7 +35,7 @@ Propojení textu s osobou: číslo osoby „č. 84“ / „#84“, klíč zápis
 jméno má víc předků a rok u jména rozhodl / nerozhodl, jak='side' zmínka bočního příbuzného z SIDE → jeho předek)
 jsou vodítko, ne jistota; jisté je jen jak='citace'/'stitek'. Jména se hledají ve všech pádech (Pešek/Peška, Karel/Karla).
 """
-import hashlib, json, os, re, runpy, sqlite3, sys, unicodedata
+import hashlib, json, os, re, runpy, sqlite3, sys, time, unicodedata
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -272,12 +272,47 @@ def jen_cist():
     return c
 
 
+def hotovy():
+    """Otisk zdrojů, ze kterých je dnešní rejstřík, nebo None (není, nejde přečíst)."""
+    if not os.path.exists(DB):
+        return None
+    c = None
+    try:
+        c = jen_cist()
+        r = c.execute("SELECT hodnota FROM meta WHERE klic='otisk'").fetchone()
+        return r and r[0]
+    except sqlite3.Error:
+        return None
+    finally:
+        if c:
+            c.close()
+
+
 def postav(otisk_=None):
+    """Postaví rejstřík vedle a vymění ho. Souběžná spuštění mají každé svůj soubor; když databázi zrovna čte jiné (Windows ji
+    pak nedovolí nahradit), chvíli počká a stačí i stejný rejstřík od souběžného spuštění."""
     otisk_ = otisk_ or otisk()
     os.makedirs(os.path.dirname(DB), exist_ok=True)
-    tmp = DB + ".tmp"
-    if os.path.exists(tmp):
-        os.remove(tmp)
+    tmp = f"{DB}.{os.getpid()}.tmp"
+    try:
+        _postav(tmp, otisk_)
+        for pokus in range(20):
+            try:
+                os.replace(tmp, DB)
+                return
+            except PermissionError:
+                if hotovy() == otisk_:
+                    return
+                time.sleep(0.25)
+        sys.exit("Rejstřík právě používá jiný program a nejde nahradit – spusť příkaz za chvíli znovu.")
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:   # běžně už je přesunutý
+            pass
+
+
+def _postav(tmp, otisk_):
     c = sqlite3.connect(tmp)
     c.executescript("""
     CREATE TABLE osoby(cislo INTEGER PRIMARY KEY, jmeno, roky, st, rod INTEGER, generace INTEGER, note, druh);
@@ -493,19 +528,11 @@ def postav(otisk_=None):
     c.execute("INSERT INTO meta VALUES('otisk', ?)", (otisk_,))
     c.commit()
     c.close()
-    os.replace(tmp, DB)
 
 
 def otevri():
-    o, stary = otisk(), None
-    if os.path.exists(DB):
-        try:
-            c = jen_cist()
-            stary = c.execute("SELECT hodnota FROM meta WHERE klic='otisk'").fetchone()
-            c.close()
-        except sqlite3.Error:
-            stary = None
-    if not stary or stary[0] != o:
+    o = otisk()
+    if hotovy() != o:
         postav(o)
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row

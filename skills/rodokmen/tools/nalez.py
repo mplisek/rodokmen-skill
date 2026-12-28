@@ -154,6 +154,18 @@ def over_dum(dum):
                         "založ (reference/stavby.md).")
 
 
+def vady_zaznamu(v):
+    """Pro náhled: co už je ve vstupu vyplněné špatně (druh, účastníci). Chybějící pole nehlásí, doplňují se po náhledu."""
+    z = v.get("zaznam") or {}
+    out = [] if z.get("druh") in (None, "", *DRUHY) else [f"druh „{z['druh']}“ musí být jeden z {', '.join(sorted(DRUHY))}"]
+    if z.get("ucastnici"):
+        try:
+            out += ["zaznam.ucastnici: " + x for x in ucastnici.over({"klic": v["klic"], "ucastnici": z["ucastnici"]}, nacti_osoby())]
+        except Odmitnuto as e:
+            out.append(str(e))
+    return out
+
+
 def over(v, prepsat, zapis, dum=None):
     """Všechno zkontrolovat dřív, než se cokoli stáhne nebo zapíše. Vrací připravený řádek deníku (nebo None)."""
     klic = v.get("klic", "")
@@ -180,6 +192,8 @@ def over(v, prepsat, zapis, dum=None):
     for r in ramecky:
         ctverice(r, "ramecek")
     if not zapis:
+        for veta in vady_zaznamu(v):
+            print(f"POZOR: zapis by nález odmítl – {veta}")
         return None
     z = v.get("zaznam") or {}
     for f in ("druh", "datum", "nazev", "shrnuti"):

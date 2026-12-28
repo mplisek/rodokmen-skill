@@ -192,7 +192,11 @@ def odvod(src, out, crop=None, zmenseni=1):
     M = _magick()
     if not M:
         return False
-    args = [M, src + "[0]"]
+    d = os.path.dirname(os.path.abspath(__file__))
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    from obraz import na_srgb   # profil skeneru se nesmí dostat do náhledu (kostky, falešné barvy)
+    args = [M, src + "[0]", *na_srgb(M, src)]
     if crop:
         r = subprocess.run([M, src + "[0]", "-format", "%w %h", "info:"], capture_output=True, text=True)
         try:

@@ -66,3 +66,36 @@ def na_srgb(m, src):
             f.write(obsah)
         os.replace(tmp, cil)
     return ["-profile", cil]
+
+
+def profil_skeneru(cesta):
+    """Má JPEG vložený velký barevný profil (ICC ve více blocích, skenery Omniscan)? Obraz je v pořádku, ale prohlížeče obrázků
+    s takovým profilem ukážou hrubé kostky a falešné barvy."""
+    with open(cesta, "rb") as f:
+        if f.read(2) != b"\xff\xd8":
+            return False
+        while (h := f.read(4)) and len(h) == 4 and h[0] == 0xFF and h[1] != 0xDA:
+            delka = int.from_bytes(h[2:4], "big") - 2
+            zacatek = f.read(min(delka, 14)) if delka > 0 else b""
+            if h[1] == 0xE2 and zacatek.startswith(b"ICC_PROFILE\0") and len(zacatek) == 14 and zacatek[13] > 1:
+                return True
+            f.seek(max(0, delka - len(zacatek)), 1)
+    return False
+
+
+def kopie_ke_cteni(cesta):
+    """Ke snímku s profilem skeneru uloží vedle <název>_cteni.jpg v běžných barvách sRGB; originál nezmění.
+    Vrátí cestu kopie, None = není potřeba nebo se nepovedla."""
+    m = najdi_magick()
+    if not m or not profil_skeneru(cesta):
+        return None
+    out = os.path.splitext(cesta)[0] + "_cteni.jpg"
+    r = subprocess.run([m, cesta + "[0]", *na_srgb(m, cesta), "-quality", "92", out], capture_output=True)
+    return out if r.returncode == 0 and os.path.exists(out) else None
+
+
+if __name__ == "__main__":   # obraz.py ke-cteni <snimek.jpg> …
+    if sys.argv[1:2] != ["ke-cteni"] or len(sys.argv) < 3:
+        sys.exit("Použití: obraz.py ke-cteni <snimek.jpg> …  (kopie <název>_cteni.jpg, když snímek kazí barevný profil skeneru)")
+    for s in sys.argv[2:]:
+        print(kopie_ke_cteni(s) or f"{s}: kopie není potřeba" if najdi_magick() else "chybí ImageMagick")

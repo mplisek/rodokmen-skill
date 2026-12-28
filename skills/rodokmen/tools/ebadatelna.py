@@ -282,7 +282,7 @@ def radek_matriky(mid, c):
 # ---------- snímky ----------
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
-from obraz import najdi_magick   # společný hledač ImageMagicku (tools/obraz.py)
+from obraz import na_srgb, najdi_magick   # společný hledač ImageMagicku (tools/obraz.py)
 from soubory import zapis_json   # bezpečný zápis dat celého souboru naráz (tools/soubory.py)
 
 
@@ -342,7 +342,7 @@ def snimek(druh, xid, n, out, volby):
             src_f = os.path.join(tmp, "snimek.jpg" if data[:3] == b"\xff\xd8\xff" else "snimek.png")
             with open(src_f, "wb") as f:
                 f.write(data)
-            cmd = [magick(), src_f]
+            cmd = [magick(), src_f, *na_srgb(magick(), src_f)]
             if vyrez:
                 wh = rozmer(src_f)
                 if not re.fullmatch(r"\d+x\d+", wh):

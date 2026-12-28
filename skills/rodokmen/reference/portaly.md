@@ -965,7 +965,7 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
   a purkrechtní knihy, knihy listin). Malá ves se v popisu často neobjeví (jen sousední obce nebo název statku), proto hledej
   i sousední obec, sídlo panství a dřívější statek. Panství a jeho dřívější příslušnost spolehlivě dá Sommer (Das Königreich
   Böhmen, veřejně v Krameriu; text stránky `…/streams/TEXT_OCR` je UTF-16, obrázek `IMG_FULL`) a Archiv český XXII (výtahy
-  z purkrechtních register). Pak `aron_img.py info <svazek>`: „scans 0“ znamená jen badatelnu.
+  z purkrechtních register). Pak `aron_img.py <apu_id> info`: „scans 0“ znamená jen badatelnu.
 - **Berní rula 1654** – jen hospodáři s půdou; edice a rejstříky v knihovnách (Kramerius/DNNT).
 - **Gruntovní (pozemkové) knihy** – převody domů z otce na syna; online jen část: SOA Plzeň téměř vše (`portafontium.py`, viz výše), SOA Praha část,
   **SOA Třeboň** pozemkové knihy velkostatků (jen v prohlížeči: stránka obce → „Pozemkové knihy“; kniha je vidět jen

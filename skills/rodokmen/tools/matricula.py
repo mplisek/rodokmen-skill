@@ -22,11 +22,11 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 BASE = "https://data.matricula-online.eu/en/"
 
 
-def get(cesta):
+def get(cesta, strana=1):
     cesta = cesta.strip("/")
     if not re.fullmatch(r"[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+){0,4}", cesta or "x"):
         sys.exit("Cesta smí obsahovat jen písmena, číslice, pomlčky a lomítka (např. oesterreich/wien/01-am-hof).")
-    url = BASE + (cesta + "/" if cesta else "")
+    url = BASE + (cesta + "/" if cesta else "") + (f"?page={int(strana)}" if strana > 1 else "")
     err = None
     for attempt in range(3):
         try:
@@ -65,19 +65,35 @@ def seznam(cesta, slovo=None):
 
 
 def knihy(cesta):
-    page = get(cesta)
+    n, strana, posledni, videno = 0, 1, 1, set()
+    while strana <= posledni:   # velká fara má knihy na víc stránkách (100 na stránku)
+        page = get(cesta, strana)
+        posledni = max([posledni, *(int(x) for x in re.findall(r'href="\?page=(\d+)"', page))])
+        nove = _knihy_stranky(page, videno)
+        if not nove:
+            break
+        n += nove
+        strana += 1
+    if n == 0:
+        print("Žádné knihy (je to opravdu cesta farnosti?).", file=sys.stderr)
+    elif strana <= posledni:
+        print(f"POZOR: výpis není úplný – stránka {strana} z {posledni} nedala žádnou novou knihu.", file=sys.stderr)
+
+
+def _knihy_stranky(page, videno):
+    """Vypíše knihy jedné stránky, které ještě nebyly; vrátí jejich počet."""
     n = 0
     for tr in re.findall(r"<tr>\s*<td nowrap>.*?</tr>\s*<tr class=\"collapse\".*?</tr>", page, re.S):
         href = re.search(r'href="(/en/[^"]+/)" target="_blank"', tr)
         bunky = [text(c) for c in re.findall(r"<td nowrap>(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>", tr, re.S)[0]] if re.search(r"<td nowrap>.*?</td>\s*<td>", tr, re.S) else []
         ulozeni = re.search(r"<dt>Storage location</dt><dd>(.*?)</dd>", tr, re.S)
         popis = re.search(r"<dt>Description</dt><dd>(.*?)</dd>", tr, re.S)
-        if href and bunky:
+        if href and bunky and href.group(1) not in videno:
+            videno.add(href.group(1))
             print(f"{href.group(1)[len('/en/'):].strip('/')} | {bunky[1]} | {bunky[2]} | {text(ulozeni.group(1)) if ulozeni else '-'}"
                   + (f" | {text(popis.group(1))}" if popis else ""))
             n += 1
-    if n == 0:
-        print("Žádné knihy (je to opravdu cesta farnosti?).", file=sys.stderr)
+    return n
 
 
 def snimky(cesta):
