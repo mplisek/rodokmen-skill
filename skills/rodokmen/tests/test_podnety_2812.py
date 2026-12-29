@@ -63,7 +63,7 @@ class StazeniPoChybe(unittest.TestCase):
 
     def test_stary_snimek_se_neulozi_pod_novym_cislem(self):
         self.page.goto.side_effect = TimeoutError("Timeout 60000ms exceeded")
-        with self.assertRaises(TimeoutError):
+        with self.assertRaises(prohlizec.Stop):   # „neodpověděl“, archiv zatím nezastaví
             self.akce("otevri", 1000, url=A[:-2] + "11")
         self.assertEqual((self.st["posledni"], len(self.st["otevreni"])), (1000, 1))   # i neúspěch se počítá do tempa
         self.st = json.loads(json.dumps(self.st))                                      # stav přežije další spuštění nástroje

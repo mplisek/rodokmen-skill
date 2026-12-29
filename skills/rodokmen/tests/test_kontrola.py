@@ -39,6 +39,42 @@ class KekuleTests(unittest.TestCase):
         P[9] = dict(n="Josef Novák", note="otec Václava (2)")
         self.assertEqual(kekule(P, {4: 9}), [])   # osoba 9 je v rodokmenu i jako 4
 
+    def hlasky(self, k, SAME=None, **pole):
+        P = {**self.P, 3: dict(n="Marie Holá"), 8: dict(n="Karel Novák"), 17: dict(n="Ludmila Novotná"), 40: dict(n="Karel Novák"),
+             k: dict(n="Petra Ukázková" if k % 2 else "Petr Ukázkový", **pole)}
+        return kekule(P, SAME)
+
+    def test_cislo_v_zavorce_pres_same(self):
+        self.assertEqual(len(self.hlasky(12, f=["syn Karla Nováka (40)"])), 1)
+        self.assertEqual(self.hlasky(12, {24: 40}, f=["syn Karla Nováka (40)"]), [])
+
+    def test_veta_o_nekom_jinem(self):
+        for pole in (dict(f=["dcera Karla z Lhoty"], note="Otec Václava (2) zemřel."),   # muž: „dcera“ ani „matka“ není on
+                     dict(note="Že nevěsta je matka Václava (2), je pravděpodobné."),
+                     dict(f=["dcera Kateřina × 1669, Petr, syn Karla (40)"]),             # rodiče zetě
+                     dict(note="Možná týž jako Josef Novák (4), otec Václava (2)."),     # vztah patří osobě 4
+                     dict(f=["syn Karel (40) křtěn 1700"])):                               # 1. pád: jeho syn
+            self.assertEqual([x for x in self.hlasky(16, **pole) if "Otec" not in x], [], pole)
+
+    def test_hlaska_neprekroci_vetu_ani_fakt(self):
+        for pole in (dict(f=["dcera Karla z Lhoty", "kmotr (40)"]), dict(note="Dcera Karla z Lhoty. Kmotr (40).")):
+            self.assertEqual(self.hlasky(17, **pole), [], pole)
+
+    def test_skutecna_chyba_zustane(self):
+        self.assertEqual(len(self.hlasky(17, note="Pravděpodobná matka Václava (2) podle křtu. Matka Václava (2).")), 2)
+        self.assertEqual(len(self.hlasky(16, note="Jan Novák (1) ji zmiňuje, otec Václava (2) je on.")), 1)
+
+    def test_taz_osoba_bez_same(self):
+        P = {4: dict(n="Josef", f=["TÁŽ OSOBA jako 9"]), 6: dict(n="Petr", f=["TÁŽ OSOBA jako 12"]), 9: dict(n="Josef"), 12: dict(n="Petr")}
+        self.assertEqual(kontrola.taz_osoba(P, {4: 9, 6: 12}), [])
+        out = kontrola.taz_osoba(P, {4: 9})
+        self.assertEqual(len(out), 1)
+        self.assertIn("SAME[6] = 12", out[0])
+
+    def test_mari_je_zena(self):
+        self.assertIs(kontrola.vypada_na_zenu("Maří Magdalena"), True)
+        self.assertIs(kontrola.vypada_na_zenu("Jiří"), False)
+
 
 class ResearchLogStatsTests(unittest.TestCase):
     def test_counts_numeric_and_text_identifiers(self):

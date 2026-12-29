@@ -16,13 +16,13 @@ Použití:
       dohledá souřadnice u míst, která je ještě nemají (OpenStreetMap Nominatim, 1 dotaz za sekundu),
       a vypíše seznam. Když bod nesedí, opravte lat/lon v data/mista.json ručně.
 
-Hledá jen sídla (featuretype=settlement); když žádné nenajde, vezme cokoli a pod seznamem napíše „POZOR: není obec“
-(bar, ulice, ostrov, chráněné území). Pod seznamem varuje i u nového bodu dál než VZDALENE_KM od všech ostatních míst – nejspíš jiná obec
+Hledá jen sídla (featuretype=settlement); když najde jen něco jiného (bar, hřbitov, potok), napíše „POZOR: není obec“,
+nic neuloží a vypíše příkaz, kterým to potvrdíš. Po přidání vypíše slova z faktů, která výraz chytá. Pod seznamem varuje i u nového bodu dál než VZDALENE_KM od všech ostatních míst – nejspíš jiná obec
 stejného jména. Vystěhovalci (Chicago, Vídeň) varování dostanou taky, jen jednou při přidání; stačí ověřit adresu.
 
 Položka může mít "hypoteza": true a "rod": <Kekulé 8–15> – pak se na mapě ukáže jako hypotéza bez osob.
 """
-import json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import collections, json, math, os, re, runpy, sys, time, urllib.error, urllib.parse, urllib.request
 if {"-h", "--help"} & set(sys.argv[1:]):   # nápověda kdekoli v příkazu – „pridej --help“ by jinak založilo místo „--help“
     sys.exit(__doc__.strip())
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
@@ -83,17 +83,35 @@ def vyber(res):
     return (obce[0], True) if obce else (res[0], False) if res else None
 
 
+def bod_vsi(r):
+    """Hranice obce, kterou OSM nemá propojenou s bodem vsi (chybí linked_place), má bod uprostřed katastru, i kilometry
+    od vsi. Vrací (výsledek s bodem vsi, True), nebo (r, False), když ho uvnitř hranice nenajde."""
+    if r.get("class") != "boundary" or "extratags" not in r or (r["extratags"] or {}).get("linked_place"):
+        return r, True
+    jih, sever, zapad, vychod = r["boundingbox"]
+    nazev = r["display_name"].split(",")[0]
+    for druh in ("village", "hamlet", "town"):   # samotný název vrátí zase jen hranici
+        for x in nominatim({"q": f"{druh} {nazev}", "format": "json", "limit": 20, "bounded": 1,
+                            "viewbox": f"{zapad},{sever},{vychod},{jih}"}):
+            if x.get("class") == "place" and je_sidlo(x) and x["display_name"].split(",")[0] == nazev:
+                return x, True
+    return r, False
+
+
 def geocode(q, zeme=None):
-    """(lat, lon, adresa z OSM, je_obec); nejdřív jen sídla (featuretype=settlement), když nic, tak cokoli."""
+    """(lat, lon, adresa z OSM, je_obec, bod_je_ve_vsi); nejdřív jen sídla (featuretype=settlement), když nic, tak cokoli."""
     nalez = None
     for sidla in ({"featuretype": "settlement"}, {}):
-        par = {"q": q, "format": "json", "limit": 5} | sidla | ({"countrycodes": zeme} if zeme else {})
+        par = {"q": q, "format": "json", "limit": 5, "extratags": 1} | sidla | ({"countrycodes": zeme} if zeme else {})
         v = vyber(nominatim(par))
         if v and v[1]:
             nalez = v
             break
         nalez = nalez or v
-    return (round(float(nalez[0]["lat"]), 4), round(float(nalez[0]["lon"]), 4), nalez[0]["display_name"], nalez[1]) if nalez else None
+    if not nalez:
+        return None
+    r, ve_vsi = bod_vsi(nalez[0]) if nalez[1] else (nalez[0], True)
+    return round(float(r["lat"]), 4), round(float(r["lon"]), 4), r["display_name"], nalez[1], ve_vsi
 
 
 ZEME_DOTAZU = {"česko", "česká republika", "czechia"}
@@ -117,7 +135,25 @@ def poblizu(dotaz):
     if not dvojice or min(dvojice, key=lambda d: d[:2])[0] > OSADA_KM:
         return None
     r = min(dvojice, key=lambda d: d[:2])[2]
-    return round(float(r["lat"]), 4), round(float(r["lon"]), 4), r["display_name"], True
+    return round(float(r["lat"]), 4), round(float(r["lon"]), 4), r["display_name"], True, True
+
+
+def zachycene_tvary(vyraz):
+    """Slova z faktů osob, která výraz místa chytí, s počtem: cizí obec nebo příjmení je tak vidět hned při přidání."""
+    try:
+        ns = runpy.run_path(os.path.join(os.path.dirname(OUT), "osoby.py"))
+        rx = re.compile(vyraz)
+    except Exception:  # noqa: BLE001 – chybná data i výraz hlásí kontrola.py
+        return []
+    tvary = collections.Counter()
+    for o in [*(ns.get("P") or {}).values(), *(ns.get("RODINA") or {}).values()]:
+        for f in o.get("f") or []:
+            for m in rx.finditer(str(f)):
+                if not m[0]:
+                    continue
+                zac = re.search(r"(?:[A-ZÁ-Ž]\w+ )?\w*$", f[:m.start()])[0]   # „Trhová Kamenice“, ne jen „Kamenice“
+                tvary[zac + m[0] + re.match(r"\w*", f[m.end():])[0]] += 1
+    return tvary.most_common()
 
 
 def vzdalenost_km(a, b):
@@ -171,11 +207,12 @@ def main():
             sys.exit('Chybí název obce – nic jsem nezměnil: mista.py pridej "Název"')
         if argv[2].startswith("-"):
             sys.exit(f"Neznámá volba {argv[2]} – nic jsem nezměnil (mista.py --help).")
-    pridavane = None   # nové místo z tohoto spuštění
+    pridavane, puvodni = None, {}   # nové místo z tohoto spuštění; dosavadní podoba přidávaného místa
     if len(sys.argv) > 2 and sys.argv[1] == "pridej":
         name = sys.argv[2]
         stem = re.escape(name.split()[0][:5]) if len(name.split()) == 1 else re.escape(name)
         stare = cache.get(name, {})
+        puvodni = {name: dict(stare)} if "lat" in stare else {}
         dotaz = sys.argv[4] if len(sys.argv) > 4 else stare.get("dotaz", f"{name}, {zeme}")
         pridavane = None if stare or souradnice else name
         cache[name] = dict(stare, re=sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else stare.get("re", stem),
@@ -203,7 +240,7 @@ def main():
             try:
                 dotaz = e.get("dotaz") or f"{name}, {zeme}"
                 g = geocode(dotaz)
-                if not g and (blizko := poblizu(e.get("dotaz") or "")):
+                if not (g and g[3]) and (blizko := poblizu(e.get("dotaz") or "")):
                     g = blizko
                     pozor.append(f"PODLE SOUSEDNÍ OBCE: {name} → {g[2][:80]} – zkontroluj, že je to ono")
                 tady = next((z for z in ("Česko", "Slovensko") if dotaz == f"{name}, {z}"), None)
@@ -217,11 +254,15 @@ def main():
                 sys.exit(f"Geokodér OpenStreetMap teď neodpovídá{duvod} – místa dohledaná do teď jsem uložil, zbytek "
                          f"zkus za chvíli znovu (od „{name}“). Malou osadu přidáš i bez něj: "
                          f'mista.py pridej "{name}" --souradnice <šířka>,<délka>')
-            if g:
+            if g and g[3]:
                 e["lat"], e["lon"], e["osm"] = g[:3]
-                if not g[3]:
-                    pozor.append(f"POZOR: není obec – zkontrolujte: {name} → {g[2][:80]}")
+                if not g[4]:
+                    pozor.append(f"POZOR: {name} má bod uprostřed katastru, ne ve vsi (tu mapa nezná) – najdi ves na mapy.cz a zadej ji: "
+                                 f'mista.py pridej "{name}" --souradnice <šířka>,<délka>')
                 nove.append(name)
+            elif g:   # hřbitov, bar, potok podobného jména: bez potvrzení neukládat
+                pozor.append(f"POZOR: není obec, souřadnice neukládám: {name} → {g[2][:80]}. Je-li to opravdu ono: "
+                             f'mista.py pridej "{name}" --souradnice {g[0]},{g[1]}')
             else:
                 pozor.append(f"NENALEZENO: {name} – zkuste dotaz „Osada, Sousední obec“, nebo zadejte souřadnice: "
                              f'mista.py pridej "{name}" --souradnice <šířka>,<délka>')
@@ -232,9 +273,16 @@ def main():
     if pridavane and "lat" not in cache.get(pridavane, {"lat": 0}):   # nenalezené nové místo v souboru nenechávat
         del cache[pridavane]
         pozor.append(f"Místo „{pridavane}“ jsem neuložil.")
+    for n, e in puvodni.items():
+        if "lat" not in cache[n]:   # nový dotaz nic použitelného nenašel: dosavadní bod neztratit
+            cache[n] = e
+            pozor.append(f"Místo „{n}“ zůstává, jak bylo.")
     uloz()
     for n, e in cache.items():
         print(f"{n:28} {str(e.get('lat', '?')):>8} {str(e.get('lon', '?')):>8}  hledá „{e.get('re')}“  {e.get('osm', '')[:60]}")
+    if sys.argv[1:2] == ["pridej"] and sys.argv[2] in cache and (tvary := zachycene_tvary(cache[sys.argv[2]].get("re") or "")):
+        print(f"Výraz „{cache[sys.argv[2]]['re']}“ zachytí ve faktech: " + ", ".join(f"{t} {n}×" for t, n in tvary[:40])
+              + (" …" if len(tvary) > 40 else "") + " – je-li mezi nimi jiná obec nebo příjmení, zadej užší výraz (druhý parametr)")
     for p in pozor:
         print(p)
 

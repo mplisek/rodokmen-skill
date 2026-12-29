@@ -17,7 +17,8 @@ a pro FamilySearch, kam bez přihlášení uživatele nic jiného nevidí (JEN_P
 Použití (z kořene projektu):
   prohlizec.py stav                         Playwright, Edge, běžící relace (uživatel nic nespouští ani nenastavuje)
   prohlizec.py start [--port 9222]          spustí vlastní Edge (about:blank); jinak nic
-  prohlizec.py otevri <url> [--listovani]   přejde na adresu portálu (pauza, kontrola stopu)
+  prohlizec.py otevri <url> [--cekani S]    přejde na adresu portálu (pauza, kontrola stopu); čeká nejvýš S sekund (10–60,
+        výchozí 60). Neodpoví-li archiv dvakrát za sebou, zapíše se stop do brzdy.
   prohlizec.py klik <selektor> [--listovani]       klik na prvek stránky; otevře-li klik novou kartu, další příkazy míří na ni
   prohlizec.py klik <selektor> --stahni <pracovni/soubor.jpg>
         klik na tlačítko stažení portálu a uložení staženého souboru do pracovni/ (jeden klik = jeden soubor; nepřijde-li
@@ -59,6 +60,8 @@ STOP_TEXT = re.compile(r"captcha|nejste robot|are you a robot|unusual traffic|to
 KLAVESY = ("Enter", "Tab", "Escape", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End")
 CEKANI_PRVKU = 60000     # ms; portál po startu umí ukazovat prázdnou stránku i 45 s
 CEKANI_STAZENI = 60000   # ms
+MAX_BEZ_ODPOVEDI = 2     # tolikrát za sebou archiv neodpověděl = stop (jedno čekání trvá až minutu)
+BEZ_ODPOVEDI = re.compile(r"timeout|ERR_(?:CONNECTION_(?!ABORTED)|TIMED_OUT|EMPTY_RESPONSE)", re.I)   # ne výpadek vlastní sítě
 PRIPONY_STAZENI = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".jp2", ".pdf")
 PRIHLASENI = re.compile(r"přihlaste se|přihlášení je vyžadováno|please log ?in|sign in to continue", re.I)
 
@@ -192,6 +195,21 @@ def vyhodnot_stranku(host, status, text):
         raise Stop(f"{host}: stránka žádá přihlášení – vrať úkol uživateli.", 5)
 
 
+def bez_odpovedi(st, host, chyba):
+    """Archiv na otevření stránky neodpověděl: napodruhé za sebou stop v brzdě, stejně jako u nástrojů."""
+    if not BEZ_ODPOVEDI.search(f"{type(chyba).__name__} {chyba}"):
+        return
+    st["bez_odpovedi"] = st.get("bez_odpovedi", 0) + 1
+    if st["bez_odpovedi"] < MAX_BEZ_ODPOVEDI:
+        raise Stop(f"{host} neodpověděl. Zkus to nejvýš ještě jednou za pár minut; po dalším takovém pokusu se archiv zastaví.", 2) from chyba
+    st["bez_odpovedi"] = 0
+    try:
+        slusne.zastav(host, f"prohlížeč: {MAX_BEZ_ODPOVEDI}× za sebou bez odpovědi")
+    except SystemExit:
+        pass
+    raise Stop(f"{host} {MAX_BEZ_ODPOVEDI}× za sebou neodpověděl, další akce se na něj odmítají (slusne.py stav). Řekni to uživateli.") from chyba
+
+
 def zbyla_stara(st, page):
     """Text, když poslední otevření adresy selhalo a v kartě je pořád předchozí stránka (stažení by uložilo jiný snímek)."""
     n = st.get("neotevreno")
@@ -216,12 +234,14 @@ def akce(co, args, page, st, host, ted, spi=time.sleep, karty=None):
     if co == "otevri":
         zbyla = getattr(page, "url", None)
         try:
-            odpoved = page.goto(args["url"], wait_until="domcontentloaded", timeout=60000)
-        except Exception:   # i nepovedené otevření je dotaz na archiv; v kartě mohl zůstat předchozí snímek
+            odpoved = page.goto(args["url"], wait_until="domcontentloaded", timeout=args.get("cekani") or 60000)
+        except Exception as e:   # i nepovedené otevření je dotaz na archiv; v kartě mohl zůstat předchozí snímek
             po_akci(st, host, ted, otevreni=True)
             st["neotevreno"] = {"url": args["url"], "zbyla": zbyla}
+            bez_odpovedi(st, host, e)
             raise
         st.pop("neotevreno", None)
+        st.pop("bez_odpovedi", None)
         status = getattr(odpoved, "status", None)
     elif co == "klik":
         cil = cesta_snimku(args["stahni"], pripony=PRIPONY_STAZENI) if args.get("stahni") else None
@@ -381,6 +401,13 @@ def main(argv=None):
     co, rest = a[0], a[1:]
     listovani = "--listovani" in rest
     rest = [x for x in rest if x != "--listovani"]
+    cekani_s = None
+    if "--cekani" in rest:
+        i = rest.index("--cekani")
+        cekani_s, rest = "".join(rest[i + 1:i + 2]), rest[:i] + rest[i + 2:]
+        if co != "otevri" or not cekani_s.isdigit() or not 10 <= int(cekani_s) <= 60:
+            print("--cekani <10–60 s> patří jen k příkazu otevri", file=sys.stderr)
+            return 2
     stahni = None
     if "--stahni" in rest:
         i = rest.index("--stahni")
@@ -419,7 +446,7 @@ def main(argv=None):
                 stav_uloz(st)
                 pw.stop()
             return 0
-        args = {"listovani": listovani, "stahni": stahni}
+        args = {"listovani": listovani, "stahni": stahni, "cekani": int(cekani_s) * 1000 if cekani_s else None}
         if co == "otevri":
             args["url"], host = rest[0], host_z_url(rest[0])
         else:

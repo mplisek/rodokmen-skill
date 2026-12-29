@@ -120,6 +120,38 @@ class Akce(Zaklad):
         self.otevri(st, ted=1100.0, listovani=True)
         self.assertEqual(self.cekani, [9.0])                                # po 100 s už nečeká
 
+    def test_dvakrat_bez_odpovedi_zastavi_archiv(self):
+        class Mlci(Stranka):
+            chyba = "Page.goto: Timeout 60000ms exceeded."
+
+            def goto(self, url, **kw):
+                self.volani.append(kw["timeout"])
+                raise RuntimeError(self.chyba)
+        st = {}
+        with self.assertRaises(prohlizec.Stop) as e:
+            self.otevri(st, stranka=Mlci(), ted=1000.0)
+        self.assertEqual(e.exception.kod, 2)
+        self.assertIsNone(prohlizec.web_zastaven(TREBON))
+        self.otevri(st, ted=1100.0)                                         # odpověď počítání ruší
+        with self.assertRaises(prohlizec.Stop):
+            self.otevri(st, stranka=Mlci(), ted=1200.0)
+        s = Mlci()
+        with self.assertRaises(prohlizec.Stop) as e:
+            self.otevri(st, stranka=s, ted=1300.0, cekani=20000)
+        self.assertEqual((e.exception.kod, s.volani), (4, [20000]))
+        self.assertIn("bez odpovědi", prohlizec.web_zastaven(TREBON))
+        self.assertIn("neotevreno", st)
+
+    def test_vypadek_vlastni_site_archiv_nezastavi(self):
+        class Bez(Stranka):
+            def goto(self, url, **kw):
+                raise RuntimeError("net::ERR_INTERNET_DISCONNECTED")
+        st = {}
+        for i in range(3):
+            with self.assertRaises(RuntimeError):
+                self.otevri(st, stranka=Bez(), ted=1000.0 + 100 * i)
+        self.assertIsNone(prohlizec.web_zastaven(TREBON))
+
     def test_listovani_ceka_stejne(self):
         st = {}
         self.otevri(st)

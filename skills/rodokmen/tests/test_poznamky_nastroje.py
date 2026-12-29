@@ -72,7 +72,7 @@ class Poznamky(unittest.TestCase):
         sys.path.insert(0, str(TOOLS))
         import kontrola
         P = {4: dict(n="Josef Vzorný", f=["syn Jan (2) pokřtěn 1850"]), 2: dict(n="Jan Vzorný", f=[]),
-             9: dict(n="Anna Vzorná", f=["syn Jana (2)"])}
+             9: dict(n="Karel Vzorný", f=["syn Jana (2)"])}
         varovani = kontrola.kekule(P)
         self.assertFalse([w for w in varovani if "osoba 4" in w], varovani)
         self.assertTrue([w for w in varovani if "osoba 9" in w], varovani)   # 2. pád = „je synem“, číslo nesedí

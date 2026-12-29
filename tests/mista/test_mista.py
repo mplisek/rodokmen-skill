@@ -30,11 +30,12 @@ def ok(nazev, podminka, detail=""):
     print(("OK   " if podminka else "CHYBA"), nazev, "" if podminka else detail)
 
 
-def spust_mista(cache, argv, odpovedi):
+def spust_mista(cache, argv, odpovedi, osoby=""):
     """main() v dočasné složce; odpovedi = {dotaz: seznam výsledků Nominatimu (bez featuretype, se settlement)}."""
     d = tempfile.mkdtemp(prefix="mista_")
     out = os.path.join(d, "mista.json")
     json.dump(cache, open(out, "w", encoding="utf-8", newline="\n"), ensure_ascii=False)
+    open(os.path.join(d, "osoby.py"), "w", encoding="utf-8", newline="\n").write(osoby)
     dotazy = []
 
     def nominatim(par):
@@ -78,11 +79,33 @@ ok("main: první dotaz má featuretype=settlement", dotazy and dotazy[0].get("fe
 ok("main: uloží ves, ne bar", cache["Andělka"].get("lat") == 50.989, cache["Andělka"])
 ok("main: ves 25 km od Liberce bez varování", "POZOR" not in vystup, vystup)
 
-# main(): jen bar → zkusí bez omezení, uloží s varováním
+# main(): jen bar → zkusí bez omezení, bez potvrzení neuloží
 vystup, cache, dotazy = spust_mista({"Liberec": {"re": "Libere", "lat": 50.767, "lon": 15.056}},
                                     ["pridej", "Andělka", "Anděl", "Andělka, Liberec"], {"Andělka, Liberec": [BAR]})
-ok("main: bez sídla druhý dotaz bez featuretype", len(dotazy) == 2 and "featuretype" not in dotazy[1], dotazy)
-ok("main: bar uložen, ale hlášen jako ne-obec", "lat" in cache["Andělka"] and "není obec" in vystup, vystup)
+ok("main: bez sídla druhý dotaz bez featuretype", len(dotazy) > 1 and "featuretype" not in dotazy[1], dotazy)
+ok("main: bar neuložen, vypíše příkaz k potvrzení", "Andělka" not in cache and "není obec" in vystup
+   and "--souradnice 50.7741,15.0632" in vystup, vystup)
+LIB = {"Liberec": {"re": "Libere", "dotaz": "Liberec, Česko", "lat": 50.767, "lon": 15.056}}
+vystup, cache, _ = spust_mista(LIB, ["pridej", "Liberec", "", "Liberec, Jinde"], {"Liberec, Jinde": [BAR]})
+ok("main: nový dotaz bez obce nechá dosavadní bod", cache == LIB and "zůstává, jak bylo" in vystup, (cache, vystup))
+
+# hranice bez linked_place (bod uprostřed katastru): bod vsi se dohledá uvnitř hranice
+KATASTR = dict(OBEC, extratags={}, boundingbox=["49.94", "49.98", "13.94", "13.98"])
+BOD = {"class": "place", "type": "village", "lat": "49.9700", "lon": "13.9500", "display_name": "Korycany, okres Beroun, Česko"}
+KOR = {"Korycany, Česko": [KATASTR]}
+vystup, cache, dotazy = spust_mista({}, ["pridej", "Korycany"], {**KOR, "village Korycany": [dict(BOD, display_name="Jiné, Česko"), BOD]})
+ok("hranice bez vsi: vezme bod vsi", cache["Korycany"]["lat"] == 49.97 and "POZOR" not in vystup, (cache, vystup))
+ok("hranice bez vsi: hledá jen uvnitř ní", dotazy[-1].get("viewbox") == "13.94,49.98,13.98,49.94" and dotazy[-1].get("bounded") == 1, dotazy)
+vystup, cache, _ = spust_mista({}, ["pridej", "Korycany"], KOR)
+ok("hranice bez vsi: nenajde-li ji, uloží a upozorní", cache["Korycany"]["lat"] == 49.9606 and "uprostřed katastru" in vystup, vystup)
+_, cache, dotazy = spust_mista({}, ["pridej", "Korycany"], {"Korycany, Česko": [dict(KATASTR, extratags={"linked_place": "village"})]})
+ok("hranice propojená se vsí: bez dalšího dotazu", cache["Korycany"]["lat"] == 49.9606 and len(dotazy) == 1, dotazy)
+
+# po přidání vypíše slova z faktů, která výraz chytá
+vystup, _, _ = spust_mista({}, ["pridej", "Korycany"], {"Korycany, Česko": [OBEC]},
+                           'P = {1: {"f": ["* 1850 Korycany", "† v Korycanech", "* 1820 Horní Korycany"]}}\nRODINA = {"a": {"f": ["× Jan Korycanský", "z Korycan"]}}')
+ok("zachycené tvary: skloňování, jiná obec i příjmení",
+   all(x in vystup for x in ("Korycany 1×", "Korycanech 1×", "Horní Korycany 1×", "Jan Korycanský 1×", "Korycan 1×")), vystup)
 
 # main(): přepínač ani prázdný název se neuloží jako místo a geokodéru se na nic neptá (PR originálu #333)
 for argv in (["pridej", "-x"], ["pridej", "--neznamy"], ["pridej", "Andělka", "--dotaz"], ["pridej"], ["pridej", " "], ["pridej", ""]):

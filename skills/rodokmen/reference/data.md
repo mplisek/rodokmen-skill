@@ -216,7 +216,8 @@ obcí (Lhota × Dolní Lhota) proto vzor zúži, jinak se domy obou obcí slijí
 nebo dotaz s větší obcí či okresem. U **víceznačných názvů** (Podolí, Dub, Lhota) vezme OpenStreetMap kteroukoli ves
 („Podolí, Česko“ = Podolí u Brna) – v posledním sloupci výpisu zkontroluj okres a dej dotaz se sousední obcí
 (`mista.py pridej "Podolí" "Podol" "Podolí, Odlochovice"`). Místopis nejlíp zná rodina – když si nejsi jistý, zeptej se.
-`mista.py` hledá jen sídla a pod seznamem upozorní, když našel něco jiného než obec (bar, ulici) nebo když je nový bod
+`mista.py` ukládá jen sídla: najde-li něco jiného (hřbitov, ulici), vypíše příkaz k potvrzení. Po přidání ukáže slova z faktů,
+která výraz `re` chytá – je-li mezi nimi jiná obec nebo příjmení, výraz zuž. Upozorní i na bod
 víc než 50 km od všech ostatních míst projektu (nejspíš jiná obec stejného jména). Kontrola mapy (`kontrola.py`) u
 předků bez obce vypíše v hranatých závorkách slova z faktů, která vypadají jako obec. Když je obec v `mista.json`,
 jen ji výraz `re` nechytí ve skloňovaném tvaru („v Přesece“ × `Přesek`) – uprav výraz (`Přese?[kc]`).

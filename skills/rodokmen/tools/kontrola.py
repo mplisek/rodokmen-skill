@@ -65,8 +65,10 @@ def dvojite_klice(zdroj):
 
 
 # „otec Václava (72)“ = tato osoba je otcem osoby 72; „syn Jana Nováka (36)“ = je synem osoby 36.
-_RODIC = re.compile(r"\b(otec|matka)\s+(\w+)[^()\"]{0,40}?\((\d+)\)", re.I)
-_DITE = re.compile(r"\b(syn|dcera)\s+(\w+)[^()\"]{0,40}?\((\d+)\)", re.I)
+# Mezi jménem a číslem nesmí končit věta („dcera Václava z Lhoty. Otec Jana (36)“).
+_MEZI = r"(?:(?!\w{3}\.\s+[A-ZÁ-Ž])[^()\";]){0,40}?"
+_RODIC = re.compile(rf"\b((?i:otec|matka))\s+(\w+){_MEZI}\((\d+)\)")
+_DITE = re.compile(rf"\b((?i:syn|dcera))\s+(\w+){_MEZI}\((\d+)\)")
 
 
 def _stejne_jmeno(gen, jmeno):
@@ -79,26 +81,61 @@ def _stejne_jmeno(gen, jmeno):
     return len(a) >= 3 and len(b) >= 3 and a[:3] == b[:3]
 
 
+def _hlavni(k, SAME):
+    """Hlavní číslo osoby, která je v rodokmenu víckrát (SAME, i přes několik kroků)."""
+    videna = set()
+    while k in SAME and k not in videna:
+        videna.add(k)
+        k = SAME[k]
+    return k
+
+
 def kekule(P, SAME=None):
-    """Hlídá Kekulého čísla podle poznámek: rodiče osoby k jsou 2k a 2k+1, dítě je k // 2. Upozorní, když fakta
+    """Hlídá Kekulého čísla podle poznámek: rodiče osoby k jsou 2k a 2k+1, dítě je k // 2. Upozorní, když fakt
     nebo poznámka osoby zmiňují příbuzného s číslem v závorce, které tomu neodpovídá (předek dostal špatné číslo).
     Jen když osoba s tím číslem existuje a jméno sedí – číslo v závorce může být i rok nebo číslo domu.
-    U předka, který je v rodokmenu víckrát (SAME), stačí, když sedí kterékoli z jeho čísel."""
-    warn = []
+    U předka, který je v rodokmenu víckrát (SAME), stačí, když sedí kterékoli z jeho čísel, u obou osob.
+    Mlčí, když věta mluví o někom jiném: „matka“ u muže, vztah patří osobě s číslem dřív v téže větě, rodiče ženicha."""
+    warn, SAME = [], SAME or {}
+    skupiny = {}
+    for a in {*SAME, *SAME.values()}:
+        skupiny.setdefault(_hlavni(a, SAME), set()).add(a)
+    cisla = lambda x: skupiny.get(_hlavni(x, SAME), {x})   # noqa: E731 – všechna čísla téže osoby
+    dite = lambda a, b: any(x // 2 == y for x in cisla(a) for y in cisla(b))   # noqa: E731 – b je dítě a
     for k, p in sorted((k, p) for k, p in P.items() if isinstance(k, int) and k > 1):
-        cisla = [k] + [a for a, c in (SAME or {}).items() if c == k and isinstance(a, int)]
-        text = " ".join(p.get("f", [])) + " " + p.get("note", "")
-        for rx, sedi in ((_RODIC, lambda n: any(c // 2 == n for c in cisla)),
-                         (_DITE, lambda n: any(n // 2 == c for c in cisla))):
-            for m in rx.finditer(text):
-                n = int(m.group(3))
-                if n not in P or sedi(n) or not _stejne_jmeno(m.group(2), P[n].get("n", "")):
-                    continue
-                spravne = (f"dítě má mít číslo {k // 2}" if rx is _RODIC
-                           else f"rodiče mají čísla {2 * k} a {2 * k + 1}")
-                warn.append(f"osoba {k} ({p.get('n')}): v poznámce „{m.group(0)}“, ale podle Kekulého čísla {spravne}"
-                            " – má předek správné číslo? (rodiče osoby k jsou 2k a 2k+1)")
+        nalezy = {}
+        zena = vypada_na_zenu(p.get("n", ""))   # podle jména: špatné číslo může být i sudé místo lichého
+        zena = k % 2 == 1 if zena is None else zena
+        for text in [*p.get("f", []), p.get("note") or ""]:
+            for rx, sedi in ((_RODIC, lambda x, n: dite(x, n)), (_DITE, lambda x, n: dite(n, x))):
+                for m in rx.finditer(text):
+                    n = int(m.group(3))
+                    if n not in P or sedi(k, n) or not _stejne_jmeno(m.group(2), P[n].get("n", "")):
+                        continue
+                    if (m.group(1).lower() in ("matka", "dcera")) != zena:
+                        continue
+                    pred = re.split(r"[.;]\s+(?=[A-ZÁ-Ž])", text[:m.start()])[-1]
+                    if any(int(x) in P and int(x) != n and sedi(int(x), n) for x in re.findall(r"\((\d+)\)", pred)):
+                        continue
+                    if rx is _DITE and ("×" in pred or m.group(2)[-1].lower() not in "aeěiíyýouů"):   # rodiče ženicha; „syn Jiřík (860)“
+                        continue
+                    spravne = (f"dítě má mít číslo {k // 2}" if rx is _RODIC
+                               else f"rodiče mají čísla {2 * k} a {2 * k + 1}")
+                    nalezy[m.group(0)] = (f"osoba {k} ({p.get('n')}): v poznámce „{m.group(0)}“, ale podle Kekulého čísla {spravne}"
+                                          " – má předek správné číslo? (rodiče osoby k jsou 2k a 2k+1)")
+        warn += nalezy.values()
     return warn
+
+
+def taz_osoba(P, SAME):
+    """Fakt „TÁŽ OSOBA jako 140“ bez odpovídajícího SAME: web i export by z jednoho předka udělaly dva."""
+    out = []
+    for k, p in P.items():
+        for f in p.get("f", []):
+            m = re.match(r"\s*TÁŽ OSOBA jako (?:č\.\s*)?(\d+)", str(f), re.I)
+            if m and _hlavni(k, SAME) != _hlavni(int(m[1]), SAME):
+                out.append(f"osoba {k} ({p.get('n')}): „{m[0].strip()}“, ale v SAME to není – doplň SAME[{k}] = {m[1]}, nebo fakt smaž")
+    return out
 
 
 DATUM_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./–?-]+,?|(?:leden|ledna|únor|února|březen|"
@@ -260,7 +297,7 @@ JMENA_MUZ = {"Ilja", "Kuba", "Honza", "Jura", "Míla", "Jirka", "Sáva", "Toma",
 JMENA_ZENA = {"Elisabeth", "Elisabet", "Agnes", "Ruth", "Gertrud", "Edith", "Judith", "Judit", "Miriam", "Ingrid", "Dagmar",
               "Carmen", "Margareth", "Margit", "Hedwig", "Theres", "Hildegard", "Karin", "Ester", "Esther", "Adelheid",
               "Brigitt", "Lisbeth", "Elsbeth", "Irmgard", "Mechthild", "Walburg", "Notburg", "Kriemhild", "Beatrix",
-              "Lilith", "Sibyl"}
+              "Lilith", "Sibyl", "Maří", "Máří"}
 JMENA_OBOJI = {"Nikola", "Andrea", "Saša", "Sasa", "Luca", "Mika", "Kim", "Jona", "Elia", "Noa"}   # rozhodne příjmení
 
 
@@ -470,7 +507,7 @@ def main():
         for v in (pr.get("a"), pr.get("b")):
             if isinstance(v, str) and v not in R or isinstance(v, int) and v not in P and v not in SAME or v is None:
                 err.append(f"PARTNERI {pr.get('a')!r} × {pr.get('b')!r}: osoba {v!r} neexistuje (číslo z P nebo klíč z RODINA)")
-    warn += kekule(P, SAME)
+    warn += kekule(P, SAME) + taz_osoba(P, SAME)
     for a, c in SAME.items():
         if isinstance(a, int) and isinstance(c, int) and (je_predek(a, c) or je_predek(c, a)):
             err.append(f"SAME: {a} -> {c}, ale jedno číslo je předkem druhého – osoba by byla svým vlastním předkem")
