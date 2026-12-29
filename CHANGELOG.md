@@ -10,6 +10,27 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.4 – 29. 12. 2026
+
+Formát dat se nemění. Některé značky * × † po aktualizaci změní barvu a kontrola může v dosavadních datech ukázat nová upozornění.
+
+### Nové
+
+- „Co je nového“: odkaz vede přímo na konkrétní zajímavost (i z úvodní stránky) a zajímavosti jsou u svého rodu. Přímí předci jsou
+  seřazení podle čísla, příbuzní podle narození, zápisy podle data, příběhy a otázky podle české abecedy.
+- Vysvětlivky ke značkám * × † jsou i na stránkách rodů.
+- `kontrola.py` hlásí nefunkční odkazy na osoby v textech pro web i se správnou adresou, osobu „TÁŽ OSOBA jako …“ bez propojení
+  v `SAME`, roli „jiné“ u vlastního křtu, sňatku nebo úmrtí a křtěnce, který je podle data nejspíš rodič.
+- `prohlizec.py otevri --cekani` pro pomalé archivy; dvakrát za sebou bez odpovědi archiv na čas zastaví.
+
+### Opravy
+
+- Slovo „žijící“ v poznámce o někom jiném už neskryje dávno zemřelou osobu; sporné případy vypíše `kontrola.py`.
+- Značka „hledat“ nesvítí tam, kde poznámka osoby nebo rejstřík říká, že kniha není online nebo se nedochovala.
+- Kontrola čísel předků má méně planých poplachů.
+- `mista.py pridej` neuloží bez potvrzení místo, které není obec, u vsi dá bod do vsi místo do středu katastru a vypíše, která slova
+  výraz zachytí.
+
 ## 0.13.1-fork.3 – 28. 12. 2026
 
 Formát dat se nemění. **Po aktualizaci projektu se na webu změní dvě věci:**
