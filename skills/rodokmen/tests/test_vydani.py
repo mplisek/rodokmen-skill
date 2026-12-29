@@ -54,16 +54,40 @@ class ProWeb(unittest.TestCase):
 
     def web(self, vydani_=None, spravce=False):
         adresa = {"1": "a", "2": "zije", "3": "skryta"}.get
-        return export_web.novinky_pro_web(vydani_ or self.v, self.site, adresa, lambda k: {8}, {"Mlýn"}, spravce)
+        return export_web.novinky_pro_web(vydani_ or self.v, self.site, adresa, lambda k: {8}, {"Hrob": [], "Mlýn": ["rod"]}, spravce)
 
     def test_jen_co_pristup_vidi(self):
         v = self.web()[0]
-        self.assertEqual(v["oddily"], [dict(rod="rod", osoby=["a"], dolozeno=[], zapisy=["z1"])])
+        self.assertEqual(v["oddily"], [dict(rod="rod", zajimavosti=[dict(title="Mlýn", i=1)], osoby=["a"], dolozeno=[], zapisy=["z1"])])
         self.assertEqual((v["dokumenty"], v["zajimavosti"], [p["slug"] for p in v["pribehy"]], v["otazky"]),
                          (["d1"], ["Mlýn"], ["p"], [dict(title="Kdo?", person="a")]))
 
     def test_zijici_jen_spravci(self):
-        self.assertEqual(self.web(spravce=True)[0]["oddily"][0]["osoby"], ["a", "zije", "skryta"])
+        self.assertEqual(self.web(spravce=True)[0]["oddily"][0]["osoby"], ["a", "skryta", "zije"])   # podle narození
+
+    def test_razeni(self):
+        o = lambda k, y, n="": dict(k=k, y=y, name=n, note="", facts=[], doklady={"N": "ano"})   # noqa: E731
+        lide = dict(p9=o(9, "1850–1900"), p8=o(8, "1848–1900"), p16=o(16, "asi 1810–1870"), bez=o(0, ""), mladsi=o(0, "1880–1950"),
+                    starsi=o(0, "* asi 1840"))
+        self.site.update(people=lide, rody_osob={s: "rod" for s in lide}, lines={"rod": dict(k=8), "druhy": dict(k=9)},
+                         records=[dict(key=k, people=["p8"], date=d) for k, d in (("a", "1895–1897"), ("b", ""), ("c", "7. 12. 1826"), ("d", "2. 1. 1826"))],
+                         pribehy={"x": "Šafáři", "y": "Zedníci", "z": "Cihláři"}, issues=[])
+        v = export_web.novinky_pro_web(
+            [(None, dict(osoby=["bez", "mladsi", "p16", "starsi", "p9", "p8"], zapisy=["a", "b", "c", "d"], pribehy=["y", "x", "z"],
+                         zajimavosti=["A oba", "Obecná", "Z první"]))],
+            self.site, lambda k: k, lambda k: {8}, {"Z první": ["rod"], "Stará": ["rod"], "A oba": ["druhy", "rod"], "Obecná": []}, True)[0]
+        rod = v["oddily"][0]
+        self.assertEqual(rod["osoby"], ["p8", "p9", "p16", "starsi", "mladsi", "bez"])
+        self.assertEqual(rod["zapisy"], ["d", "c", "a", "b"])
+        self.assertEqual([p["title"] for p in v["pribehy"]], ["Cihláři", "Šafáři", "Zedníci"])
+        self.assertEqual([(x["rod"], [(z["title"], z["i"]) for z in x["zajimavosti"]]) for x in v["oddily"]],
+                         [("rod", [("Z první", 0), ("A oba", 2)]), ("druhy", [("A oba", 2)]), (None, [("Obecná", 3)])])
+        self.assertEqual(v["zajimavosti"], ["Z první", "A oba", "Obecná"])   # počet v souhrnu: každá jednou
+
+    def test_ceska_abeceda(self):
+        slova = ["Čáp", "Cihla", "Chalupa", "Hora", "Ihned", "Šestnáct", "Sto", "Žito", "Zima", "Řeka", "Rak", "Osada 10", "Osada 9", "Ábel", "Adam"]
+        self.assertEqual(sorted(slova, key=export_web.cesky_klic),
+                         ["Ábel", "Adam", "Cihla", "Čáp", "Hora", "Chalupa", "Ihned", "Osada 9", "Osada 10", "Rak", "Řeka", "Sto", "Šestnáct", "Zima", "Žito"])
 
     def test_dolozeny_udaj_ktery_uz_neplati(self):
         v = self.web([("2026-01-02", dict(osoby=[], dolozeno={"1": ["N", "Z"]}))])[0]

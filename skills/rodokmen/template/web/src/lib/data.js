@@ -12,6 +12,11 @@ export const pristup = site.pristup ?? { id: 'vse', koreny: [site.root], prava: 
 export const stranky = site.stranky ?? null;
 /** „Co je nového“: vydání webu od nejnovějšího (tools/vydani.py). */
 export const novinky = site.novinky ?? [];
+/** Adresa zajímavosti: kotva jejího oddílu (podle pořadí `i`, nebo podle nadpisu); bez shody celá stránka. */
+export const zajimavostHref = (h2, { i, title }) => {
+  const h = i === undefined ? h2.find((x) => x.text === title) : h2[i];
+  return h ? `/zajimavosti/#${h.slug}` : '/zajimavosti/';
+};
 export const hledame = site.hledame ?? { rodina: [], prameny: [], otevrene: [] };
 /** Počet rodů slovem pro nadpisy („Osm rodů“). */
 export const linesTitle = (n) => (['Žádný rod', 'Jeden rod', 'Dva rody', 'Tři rody', 'Čtyři rody', 'Pět rodů', 'Šest rodů', 'Sedm rodů', 'Osm rodů'][n] ?? `${n} rodů`);

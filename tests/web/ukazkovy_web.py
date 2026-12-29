@@ -81,7 +81,7 @@ def main(tmp, cast):
     nastroj("otazky.py", "potvrd", "1", "--kdo", "správce webu")
     # „Co je nového“: dvě vydání se vším, co v ukázce je (projekt bez gitu ukáže uložené soupisy)
     soupis = json.loads(beh(*PY, "-c", "import sys, json; sys.path.insert(0, 'tools'); import vydani; s = vydani.stav('data'); "
-                            "print(json.dumps(vydani.rozdil(dict(s, osoby={}, zapisy=set(), dokumenty=set(), otazky=set()), s)))", cwd=projekt))
+                            "print(json.dumps(vydani.rozdil(dict(s, osoby={}, zapisy=set(), dokumenty=set(), otazky=set(), zajimavosti=set()), s)))", cwd=projekt))
     os.makedirs(os.path.join(projekt, "data", "vydani"))
     for den in ("2026-01-02", "2026-02-03"):
         with open(os.path.join(projekt, "data", "vydani", den + ".json"), "w", encoding="utf-8") as f:
@@ -117,6 +117,12 @@ def main(tmp, cast):
     over("3. 2. 2026" in nove["vse"] and 'href="/novinky/2026-01-02/"' in nove["vse"] and 'href="/novinky/"' in cti(dist, "_p", "vse", "index.html")
          and "2. 1. 2026" in cti(dist, "_p", "vse", "novinky", "2026-01-02", "index.html"), "Co je nového: nejnovější vydání, odkaz na předchozí a menu")
     over(0 < zapisu["matcina-rodina"] < zapisu["vse"], f"Co je nového: přístup vidí jen své zápisy ({zapisu})")
+    for v in ("vse", "matcina-rodina"):
+        kotvy = re.findall(r'href="/zajimavosti/#([^"]+)"[^>]*>([^<]+)</a>', nove[v])
+        html = cti(dist, "_p", v, "zajimavosti", "index.html")
+        over(kotvy and "/zajimavosti/\"" not in nove[v].split("<main", 1)[-1].split("</main>")[0]
+             and all(re.search(rf'<h2 id="{re.escape(k)}">{re.escape(t)}', html) for k, t in kotvy),
+             f"Co je nového ({v}): odkaz vede na svou zajímavost ({len(kotvy)})")
     over(os.path.isdir(os.path.join(dist, "_p", "vse", "pagefind")), "vyhledávání (pagefind)")
 
 

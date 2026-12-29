@@ -4,13 +4,15 @@
 import Base from '../../layouts/Base.astro';
 import PersonLink from '../../components/PersonLink.astro';
 import RodBox from '../../components/RodBox.astro';
-import { novinky, records, docs, href } from '../../lib/data.js';
+import { novinky, records, docs, href, zajimavostHref } from '../../lib/data.js';
+import { getHeadings } from '../../generated/zajimavosti.md';
 
 export function getStaticPaths() {
   if (!novinky.length) return [{ params: { vydani: undefined }, props: { i: -1 } }];
   return novinky.map((v, i) => ({ params: { vydani: i ? v.jmeno : undefined }, props: { i } }));
 }
 const { i } = Astro.props;
+const zajimavosti = getHeadings().filter((h) => h.depth === 2);
 const v = novinky[i];
 const datum = (x) => {
   if (!x.jmeno) return 'připravované vydání';
@@ -40,11 +42,10 @@ const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
     <p class="lead">{v.jmeno ? `Co na webu přibylo ve vydání z ${datum(v)}.` : 'Co přibylo od posledního vydání (ještě není zveřejněné).'}</p>
     <p class="chips">{souhrn.map(([n, ...tvary]) => <span class="chip">{sklon(n, ...tvary)}</span>)}</p>
 
-    {(v.pribehy.length > 0 || v.zajimavosti.length > 0) && <>
-      <h2>Ke čtení</h2>
+    {v.pribehy.length > 0 && <>
+      <h2>Příběhy</h2>
       <ul>
         {v.pribehy.map((p) => <li><a href={p.slug ? `/pribehy/${p.slug}/` : '/pribehy/'}>{p.title}</a></li>)}
-        {v.zajimavosti.map((n) => <li><a href="/zajimavosti/">{n}</a></li>)}
       </ul>
     </>}
 
@@ -54,10 +55,13 @@ const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
     </>}
 
     {v.oddily.length > 0 && <>
-      <h2>Osoby a zápisy podle rodů</h2>
+      <h2>Podle rodů</h2>
       <div class="kontejnery">
         {v.oddily.map((o) => (
           <RodBox rod={o.rod} nadpis="Společné a další příbuzní" tag="div">
+            {o.zajimavosti.length > 0 && <>
+              <p class="zajimavosti">{o.zajimavosti.length === 1 ? 'Nová zajímavost' : 'Nové zajímavosti'}</p>
+              <ul>{o.zajimavosti.map((z) => <li><a href={zajimavostHref(zajimavosti, z)}>{zajimavosti[z.i]?.text ?? z.title}</a></li>)}</ul></>}
             {o.osoby.length > 0 && <details><summary>{sklon(o.osoby.length, 'nová osoba', 'nové osoby', 'nových osob')}</summary>
               <ul>{o.osoby.map((s) => <li><PersonLink slug={s} /></li>)}</ul></details>}
             {o.dolozeno.length > 0 && <details><summary>Nově doložené údaje: {sklon(o.dolozeno.length, 'osoba', 'osoby', 'osob')}</summary>
@@ -85,4 +89,6 @@ const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
 </Base>
 <style>
   .kontejnery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .zajimavosti { margin: 0.4rem 0 0; }
+  .zajimavosti + ul { margin-top: 0.2rem; }
 </style>

@@ -47,6 +47,8 @@ správce. Opírá se o git projektu: ostré nasazení vyžaduje uložená data, 
 commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu nasadí dál, jen bez novinek.
 
 - **Před nasazením** ukaž uživateli `python3 -I tools/vydani.py prehled`.
+- **Pořadí** drží export: rody podle čísla, v nich zajímavosti jako na své stránce, přímí předci podle čísla, příbuzní podle
+  narození, zápisy podle data; bez roku na konec.
 - **Oprava** (novinky se nemají měnit): před nasazením `vydani.py oprava`; co mezitím přibylo, ukáže až další vydání.
 - **Web už je zveřejněný a štítek nemá:** `vydani.py stitek --commit <commit posledního nasazení> --datum RRRR-MM-DD`, jinak se
   počítá až od příštího nasazení. Commit potvrdí uživatel.

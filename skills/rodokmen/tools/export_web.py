@@ -17,6 +17,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu do cesty
+import datumy  # noqa: E402 – čtení dat (tools/datumy.py)
 import chronologie  # noqa: E402 – data a pravidla časové osy (tools/chronologie.py)
 import doklady  # noqa: E402 – co je doložené a co zbývá (tools/doklady.py)
 import ucastnici  # noqa: E402 – vazba zápis ↔ osoba z účastníků zápisu (tools/ucastnici.py)
@@ -179,13 +180,44 @@ def text_pro_misto(text):
     return re.sub(r"\b(?:okres|okr\.|okresu|okresní)\s+\w+(?:\s+(?:Brod|Hora|Mýto|Králové|Labem|Boleslav|Kostelec|Město|Ves))?", " ", text)
 
 
+_CESKY = {c: i for i, c in enumerate("a b c č d e f g h ch i j k l m n o p q r ř s š t u v w x y z ž".split(), 1)}
+
+
+def cesky_klic(text):
+    """Klíč pro řazení podle české abecedy: č, ř, š, ž a ch jsou samostatná písmena, čárky a kroužky rozhodnou až při shodě."""
+    t = unicodedata.normalize("NFC", text).lower()
+    out = []
+    for z in re.findall(r"ch|\d+|\w", t):
+        zaklad = z if z in _CESKY else unicodedata.normalize("NFD", z)[0]
+        out.append((1, _CESKY[zaklad]) if zaklad in _CESKY else (2, int(z)) if z.isdecimal() else (3, ord(zaklad)))
+    return out, t
+
+
+def zajimavosti_oddily(md):
+    """Oddíly zajímavostí v pořadí stránky: nadpis → rody (slugy) ze značek rodů, které k nim dal export."""
+    casti = re.split(r"(?m)^## (.+)$", re.sub(r"<!--.*?-->", "", md, flags=re.S))
+    return {n.strip(): list(dict.fromkeys(re.findall(r'<span class="rod-znak">.*?href="/rod/([^/"]+)/?"', telo, flags=re.S)))
+            for n, telo in zip(casti[1::2], casti[2::2])}
+
+
 def novinky_pro_web(vydani, site, adresa, rody, nadpisy, spravce):
     """„Co je nového“: soupisy z tools/vydani.py (klíče z rodokmenu správce) převedené na to, co je v této verzi webu.
-    Co přístup nevidí, vypadne; žijící jen správci. adresa(klíč) → stránka osoby nebo None, rody(klíč) → čísla rodů 8–15."""
+    Co přístup nevidí, vypadne; žijící jen správci. adresa(klíč) → stránka osoby nebo None, rody(klíč) → čísla rodů 8–15,
+    nadpisy = zajimavosti_oddily(). Pořadí: rody podle čísla; přímí předci podle čísla, pak příbuzní podle narození; zápisy
+    podle data (bez roku na konec); zajímavosti jako na jejich stránce; příběhy a otázky podle abecedy."""
     people, zapisy = site["people"], {r["key"]: r for r in site["records"]}
     dokumenty, pribehy = {d["img"] for d in site["docs"]}, site["pribehy"]
     otazky = {i["title"]: i for i in site["issues"] if i["stav"] == "vyřešeno"}
     slug_rodu = {l["k"]: s for s, l in site["lines"].items()}
+    den = lambda d: d.od.toordinal() if d else 10 ** 9   # noqa: E731
+
+    def poradi_osoby(slug):
+        p = people[slug]
+        jmeno = cesky_klic(p.get("name", ""))
+        return (0, p["k"], jmeno) if p.get("k") else (1, den(datumy.z_y(p["y"])[0]), jmeno)
+
+    def poradi_zapisu(z):
+        return den(datumy.najdi(zapisy[z].get("date"))), cesky_klic(zapisy[z].get("title") or z)
 
     def rod(klic):   # osoba s víc rody (rodiče, prarodiče) = společný oddíl
         r = [slug_rodu[x] for x in rody(klic) if x in slug_rodu]
@@ -197,7 +229,7 @@ def novinky_pro_web(vydani, site, adresa, rody, nadpisy, spravce):
     out = []
     for jmeno, v in vydani:
         oddily = {}
-        oddil = lambda r: oddily.setdefault(r, dict(rod=r, osoby=[], dolozeno=[], zapisy=[]))   # noqa: E731
+        oddil = lambda r: oddily.setdefault(r, dict(rod=r, zajimavosti=[], osoby=[], dolozeno=[], zapisy=[]))   # noqa: E731
         rod_osoby = {}
         for k in dict.fromkeys([*v.get("osoby", []), *v.get("dolozeno", {})]):
             s = adresa(k)
@@ -212,13 +244,23 @@ def novinky_pro_web(vydani, site, adresa, rody, nadpisy, spravce):
             if z in zapisy:
                 rr = [site["rody_osob"].get(s) for s in zapisy[z]["people"]]
                 oddil(next((r for r in rr if r), None))["zapisy"].append(z)
+        nove_zajimavosti = [n for n in nadpisy if n in v.get("zajimavosti", [])]
+        for i, n in enumerate(nadpisy):   # i = kolikátý oddíl stránky Zajímavosti, podle něj stránka najde kotvu
+            if n in nove_zajimavosti:
+                for r in [x for x in nadpisy[n] if x in site["lines"]] or [None]:
+                    oddil(r)["zajimavosti"].append(dict(title=n, i=i))
+        for o in oddily.values():
+            o["osoby"].sort(key=poradi_osoby)
+            o["dolozeno"].sort(key=lambda d: poradi_osoby(d["slug"]))
+            o["zapisy"].sort(key=poradi_zapisu)
         poradi = {s: l["k"] for s, l in site["lines"].items()}
         nove = dict(jmeno=jmeno, oddily=sorted(oddily.values(), key=lambda o: poradi.get(o["rod"], 99)),
                     dokumenty=[d for d in v.get("dokumenty", []) if d in dokumenty],
-                    pribehy=[dict(slug=p, title=pribehy[p]) for p in v.get("pribehy", []) if p in pribehy],
-                    zajimavosti=[n for n in v.get("zajimavosti", []) if n in nadpisy],
+                    pribehy=[dict(slug=p, title=pribehy[p]) for p in sorted(v.get("pribehy", []), key=lambda p: cesky_klic(pribehy.get(p) or ""))
+                             if p in pribehy],
+                    zajimavosti=nove_zajimavosti,
                     # bez odpovědi: psala se s tím, že na web nejde
-                    otazky=[dict(title=o, person=otazky[o]["person"]) for o in v.get("otazky", []) if o in otazky])
+                    otazky=[dict(title=o, person=otazky[o]["person"]) for o in sorted(v.get("otazky", []), key=cesky_klic) if o in otazky])
         if any(nove[x] for x in ("oddily", "dokumenty", "pribehy", "zajimavosti", "otazky")):
             out.append(nove)
     return out
@@ -1979,7 +2021,7 @@ def main():
                 timeline=timeline_data(P, SAME, slugs, people, line_of, {k for k in skryti_p if k in slugs}))
 
     import vydani
-    generovane, hledame_md, nadpisy_zajimavosti = {}, {}, set()
+    generovane, hledame_md, nadpisy_zajimavosti = {}, {}, {}
     # Zdroje textů pro web (ADR 0002, 0003): deník z data/denik.jsonl a veřejné otázky z data/verejne_otazky.json; dokud nejsou,
     # platí dosavadní soubory (archivni_dotazy.md, otazky_pro_rodinu.md, research_log.md). Plán bádání (data/ukoly.md) se sem NIKDY nečte.
     import denik as denik_mod
@@ -2019,7 +2061,7 @@ def main():
         if dst in ("otazky.md", "dotazy.md"):
             hledame_md[dst] = text   # filtrovaný podle přístupu, ještě s komentáři <!-- rody --> a <!-- ceka -->
         if dst == "zajimavosti.md":
-            nadpisy_zajimavosti = set(vydani.nadpisy(text))
+            nadpisy_zajimavosti = zajimavosti_oddily(prepis_odkazy_rodu(text))
         text = data_na_zacatku(hvezdicky_narozeni(strip_comments(prepis_odkazy_rodu(text))))
         write(os.path.join(gen_dir, dst), text)
         generovane[dst] = bool(text.strip())
