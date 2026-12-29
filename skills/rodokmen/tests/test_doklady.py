@@ -44,6 +44,28 @@ class Doklady(unittest.TestCase):
         self.assertEqual(stav(["* 14. 2. 1850 Holice"], zapis, role={"a": "kmotr"})["N"], "hledat")
         self.assertEqual(stav(["* asi 1840"], zapis, role={"a": "křtěnec"})["N"], "ano")
 
+    def test_duvod_z_poznamky(self):
+        for note, y, ceka in (
+                ("Otec Jana. Křestní zápis 1850 online není.", "1850–1920", "pozadat"),
+                ("Křest 1850 (farnost Lhota) ani sňatek 1875 online nejsou.", "1850–1920", "pozadat"),
+                ("Křest 1850 je jen z rejstříku, kniha křtů 1845–1860 se nedochovala.", "1850–1920", "neni"),
+                ("Kniha křtů 1845–1860 se nedochovala.", "", "neni"),
+                ("Kniha křtů 1700–1720 se nedochovala.", "1850–1920", "hledat"),       # jiná léta
+                ("Křty po 1860 online nejsou.", "1850–1920", "hledat"),
+                ("Křest syna 1850 online není.", "1850–1920", "hledat"),               # o někom jiném
+                ("Úmrtí online není.", "1850–1920", "hledat"),                         # o jiné události
+                ("Starší křty se nedochovaly.", "1850–1920", "hledat")):
+            with self.subTest(note=note):
+                self.assertEqual(doklady.stav(dict(y=y, f=[], note=note), [], dnes=DNES)["N"], ceka)
+        self.assertEqual(doklady.stav(dict(y="1850–1920", f=[], note="Křest online není."), [z("a", "N", "1850")], dnes=DNES)["N"], "ano")
+
+    def test_duvod_z_rejstriku(self):
+        for pole in ("summary", "vdesc"):
+            polozka = dict(z("a", "Z", "3. 4. 1890", True), **{pole: "Kniha V online není."})
+            self.assertEqual(stav(["† 3. 4. 1890 Lhota"], [polozka], role={"a": "zemřelý"})["Z"], "pozadat")
+            self.assertEqual(stav(["† 3. 4. 1890 Lhota"], [polozka], role={"a": "jiné"})["Z"], "hledat")   # rejstřík o někom jiném
+            self.assertEqual(stav(["† 3. 4. 1890 Lhota"], [dict(polozka, index=False)], role={"a": "otec"})["Z"], "hledat")
+
     def test_snatek(self):
         self.assertNotIn("O", stav(["* 1850 Holice"]))                                  # bez rodiny se nehledá
         self.assertEqual(stav(["* 1850 Holice"], rodina=True)["O"], "nezname")

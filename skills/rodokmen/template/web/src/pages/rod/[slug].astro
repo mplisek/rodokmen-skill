@@ -4,6 +4,7 @@ import PersonLink from '../../components/PersonLink.astro';
 import Rod from '../../components/Rod.astro';
 import Record from '../../components/Record.astro';
 import Doklady from '../../components/Doklady.astro';
+import ZnackyLegenda from '../../components/ZnackyLegenda.astro';
 import { lines, people, hypotheses, href, genName, lineByK } from '../../lib/data.js';
 
 export function getStaticPaths() {
@@ -65,6 +66,7 @@ const wifeLines = dedecek && root.spouse
     </>
   ))}
   </div>
+  <ZnackyLegenda />
 
   {hypotheses.filter((h) => h.line === l.k).map((h) => (
     <>

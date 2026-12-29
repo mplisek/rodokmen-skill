@@ -6,7 +6,7 @@ platí pro čistou instalaci i sestavení webu.
 Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), příběh, zajímavosti, rody, stránka rodu (přepínač jen roky / celá data),
 mapa (OpenStreetMap; název obce v bublině vede na stránku místa s časovou osou lidí a událostí v obci), vějíř přes celou obrazovku s hledáním, časová osa (pruhy životů předků a pod nimi, co spolu
 časově nesedí – stejná pravidla jako `kontrola.py`, ověřený údaj skryje `overeno`), seznam předků (přepínač jen roky / celá data narození a úmrtí; značky * × † ukazují, co je doložené zápisem a co zbývá – počítá je
-`tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), zápisy (s výřezem, rámečkem, přepisem
+`tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji, v poznámce osoby nebo u její položky rejstříku změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), zápisy (s výřezem, rámečkem, přepisem
 a překladem), stránka osoby, rodiny, „Co hledáme“, výzkumný deník, hledání.
 
 ## Příkazy (ve složce `web/`)

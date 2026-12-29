@@ -3,7 +3,8 @@ import Base from '../layouts/Base.astro';
 import PersonLink from '../components/PersonLink.astro';
 import Rod from '../components/Rod.astro';
 import Doklady from '../components/Doklady.astro';
-import { people, genName, DOKLADY } from '../lib/data.js';
+import ZnackyLegenda from '../components/ZnackyLegenda.astro';
+import { people, genName } from '../lib/data.js';
 const list = Object.values(people).filter((p) => !p.extra).sort((a, b) => a.k - b.k);
 const gens = [...new Set(list.map((p) => p.gen))];
 ---
@@ -41,9 +42,7 @@ const gens = [...new Set(list.map((p) => p.gen))];
     </>
   ))}
   </div>
-  <h2 id="legenda">Co znamenají značky</h2>
-  <p class="small">U předka, kterému ještě něco chybí, ukazují značky <b>*</b> narození, <b>×</b> sňatek a <b>†</b> úmrtí:</p>
-  <ul class="small dk-legenda">{Object.entries(DOKLADY).map(([s, popis]) => <li><span class={`dk dk-${s}`} aria-hidden="true">*</span> {popis}</li>)}</ul>
+  <ZnackyLegenda />
 </Base>
 
 <script>

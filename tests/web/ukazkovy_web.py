@@ -62,6 +62,8 @@ def main(tmp, cast):
              "značky doložení: počítají se a skryté osoby je nemají")
         predci = cti(dist, "predci", "index.html")
         over("dk-hledat" in predci and 'id="legenda"' in predci, "Předci: značky doložení s legendou")
+        zle = [s for s in data["lines"] if 'id="legenda"' not in cti(dist, "rod", s, "index.html")]
+        over(data["lines"] and not zle, f"stránky rodů: legenda značek {zle[:3]}")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 

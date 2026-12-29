@@ -147,6 +147,46 @@ OBEC_RE = re.compile(rf"(?:\b(?i:v|ve|z|ze|na|u)\s+|[*†×]\s*[\d.\s]*\d\s+)"
                      rf"((?:{_SLOVO[:-1]}*(?:[áéíý]|[éíý]m|[ýí]ch|ého|ou)\s+)?{_SLOVO})")   # „Nové Vsi“, „Vysokém Mýtě“
 
 
+def role_v_zapisech(ns, zaz):
+    """Role, kvůli kterým osoba nemá u své události zelenou značku (tools/doklady.py): „jiné“ u vlastního křtu, sňatku či úmrtí
+    (stejné datum, nebo má v zápisu sňatku hlavní roli partner) a křtěnec narozený dávno před křtem (nejspíš rodič)."""
+    import ucastnici
+    from chronologie import udalosti
+    from datumy import datum, najdi
+    P, R = ns.get("P") or {}, ns.get("RODINA") or {}
+    if web is None:   # druh zápisu určuje export_web.py
+        return []
+    presne = lambda d: d is not None and d.od == d.do   # noqa: E731
+    out = []
+    for z in zaz:
+        ucast = [u for u in (z.get("ucastnici") or [] if isinstance(z, dict) else []) if isinstance(u, dict)]
+        lide = [(k, u.get("role")) for u in ucast if (k := ucastnici.klic_osoby(u.get("osoba", ""), ns)) is not None]
+        druh, rejstrik = web.druh_zapisu(z) if lide else ("", False)
+        rejstrik = rejstrik or "rejstrik" in str(z.get("klic"))
+        if druh not in ucastnici.HLAVNI:
+            continue
+        znak, den = {"N": "*", "O": "×", "Z": "†"}[druh], najdi(str(z.get("datum") or ""))
+        volne = [r for r in ucastnici.HLAVNI[druh] if r not in {u.get("role") for u in ucast}]   # hlavní role, kterou v zápisu nikdo nemá
+        # partner s hlavní rolí nic neříká u vdovy a vdovce (jde o dřívější manželství) ani v rejstříku (druhého nejmenuje)
+        ovdovely = re.search(r"\bvdov", f"{z.get('nazev')} {z.get('shrnuti')}", re.I)
+        snoubenci = {k for k, r in lide if druh == "O" and not rejstrik and not ovdovely and r in ucastnici.HLAVNI["O"]}
+        for k, role in lide:
+            o = (P if isinstance(k, int) else R)[k]
+            fakta = [str(x) for x in o.get("f") or []]
+            if role == "jiné" and volne:
+                data = [d for x in fakta if x.lstrip().startswith(znak) for d in [datum(x)]]
+                stejne = presne(den) and any(presne(d) and 0 <= (den.od - d.od).days <= (0 if druh == "O" else 7) for d in data)
+                partneri = {ucastnici.klic_osoby(x, ns) for x in o.get("partner") or []} | ({k ^ 1} if isinstance(k, int) and k > 1 else set())
+                if stejne or partneri & snoubenci:
+                    out.append(f"zápis {z.get('klic')}: osoba {k} má roli „jiné“, ale {'údaj ' + znak + ' má stejné datum' if stejne else 'jeho partner tu má hlavní roli'}"
+                               f" – nemá být {' nebo '.join(volne)}?")
+            elif role == "křtěnec" and den:
+                nar = udalosti({0: dict(o, f=fakta)}, 0)["narozeni"]
+                if nar and den.od.year - nar.do.year > 12:
+                    out.append(f"zápis {z.get('klic')}: křtěnec {k} se narodil už {nar.text} – není to rodič dítěte?")
+    return out
+
+
 def slova_obce(fakty):
     """Slova z faktů, která vypadají jako obec (po „v/z/na/u“ nebo po datu u */†/×): ukáže, jestli chybí obec, nebo tvar."""
     return list(dict.fromkeys(OBEC_RE.findall(" ".join(fakty))))[:4]
@@ -507,7 +547,7 @@ def main():
         for v in (pr.get("a"), pr.get("b")):
             if isinstance(v, str) and v not in R or isinstance(v, int) and v not in P and v not in SAME or v is None:
                 err.append(f"PARTNERI {pr.get('a')!r} × {pr.get('b')!r}: osoba {v!r} neexistuje (číslo z P nebo klíč z RODINA)")
-    warn += kekule(P, SAME) + taz_osoba(P, SAME)
+    warn += kekule(P, SAME) + taz_osoba(P, SAME) + role_v_zapisech(ns, zaz)
     for a, c in SAME.items():
         if isinstance(a, int) and isinstance(c, int) and (je_predek(a, c) or je_predek(c, a)):
             err.append(f"SAME: {a} -> {c}, ale jedno číslo je předkem druhého – osoba by byla svým vlastním předkem")

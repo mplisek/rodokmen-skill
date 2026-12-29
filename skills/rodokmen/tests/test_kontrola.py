@@ -76,6 +76,30 @@ class KekuleTests(unittest.TestCase):
         self.assertIs(kontrola.vypada_na_zenu("Jiří"), False)
 
 
+class RoleVZapisech(unittest.TestCase):
+    P = {2: dict(n="Jan Malý", f=["* 1. 2. 1850 Lhota"]), 3: dict(n="Anna Bílá", f=["× 5. 5. 1875 Lhota"])}
+
+    def hlasky(self, druh, datum, *role, P=None, **pole):
+        z = dict(klic="z", druh=druh, datum=datum, ucastnici=[dict(osoba=str(k), role=r) for k, r in role], **pole)
+        return kontrola.role_v_zapisech(dict(P=P or self.P), [z])
+
+    def test_jine_u_vlastni_udalosti(self):
+        self.assertIn("osoba 3 má roli „jiné“, ale údaj × má stejné datum – nemá být nevěsta?", self.hlasky("O", "5. 5. 1875", (2, "ženich"), (3, "jiné"))[0])
+        self.assertIn("nemá být křtěnec?", self.hlasky("N", "3. 2. 1850", (2, "jiné"))[0])   # křest dva dny po narození
+        self.assertEqual(self.hlasky("O", "5. 5. 1875", (2, "ženich"), (3, "nevěsta")), [])
+        self.assertEqual(self.hlasky("N", "3. 2. 1851", (2, "jiné")), [])
+
+    def test_partner_ma_hlavni_roli(self):
+        P = {2: dict(n="Jan Malý"), 3: dict(n="Anna Bílá")}
+        self.assertIn("partner tu má hlavní roli", self.hlasky("O", "1875", (2, "ženich"), (3, "jiné"), P=P)[0])
+        self.assertEqual(self.hlasky("O", "1890", (2, "ženich"), (3, "jiné"), P=P, shrnuti="Jan Malý, vdovec po Anně, a Eva."), [])
+        self.assertEqual(self.hlasky("O", "1875", (2, "ženich"), (3, "jiné"), P=P, rejstrik=True), [])
+
+    def test_krtenec_je_rodic(self):
+        self.assertIn("není to rodič dítěte?", self.hlasky("N", "7. 8. 1876", (2, "křtěnec"))[0])
+        self.assertEqual(self.hlasky("N", "2. 2. 1850", (2, "křtěnec")), [])
+
+
 class ResearchLogStatsTests(unittest.TestCase):
     def test_counts_numeric_and_text_identifiers(self):
         contents = "\n".join(

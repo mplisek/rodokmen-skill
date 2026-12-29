@@ -1852,7 +1852,7 @@ def main():
         if not p.get("skryto"):
             deti = [c for c in [p["child"], *(d["slug"] for d in p["kids"])] if c in people]
             rodina = bool(p["partners"] or p["spouse"]) or any(not people[c]["fatherUnknown"] for c in deti)   # svobodná matka ne
-            p["doklady"] = doklady.stav({"y": p["y"], "f": p["facts"]}, [vsechny_zapisy[r] for r in zapisy_osoby.get(s_, []) if r in vsechny_zapisy],
+            p["doklady"] = doklady.stav({"y": p["y"], "f": p["facts"], "note": p["note"]}, [vsechny_zapisy[r] for r in zapisy_osoby.get(s_, []) if r in vsechny_zapisy],
                                         p["recRoles"], rodina=rodina, zijici=zijici(p["y"], p["note"], p["facts"]))
             p["dolozeno"] = doklady.uplnost(p["st"], p["doklady"])
     stats = dict(ancestors=len(known), documented=sum(p["st"] == "doc" for p in known), uplne=sum(p.get("dolozeno") == "uplne" for p in known), records=len(records),

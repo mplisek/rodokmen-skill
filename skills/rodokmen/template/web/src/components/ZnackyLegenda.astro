@@ -1,0 +1,7 @@
+---
+// Vysvětlivky ke značkám * × † a jejich barvám (stránky Předci a rody).
+import { DOKLADY } from '../lib/data.js';
+---
+<h2 id="legenda">Co znamenají značky</h2>
+<p class="small">Štítek říká, jak jistě osoba patří do rodokmenu. Značky ukazují u předka, kterému ještě něco chybí, jak je doložená každá událost: <b>*</b> narození, <b>×</b> sňatek a <b>†</b> úmrtí.</p>
+<ul class="small dk-legenda">{Object.entries(DOKLADY).map(([s, popis]) => <li><span class={`dk dk-${s}`} aria-hidden="true">*</span> {popis}</li>)}</ul>
