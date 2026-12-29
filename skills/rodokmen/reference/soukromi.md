@@ -7,6 +7,8 @@
 - `export_web.py` to u webu hlídá sám: osobě s poznámkou „žijící“ nebo narozené v posledních 100 letech bez známého
   úmrtí (žádný rok úmrtí v `y`, žádný fakt „† …“) nechá jen jméno, rok narození a vazby – bez faktů, poznámky, zápisů,
   sňatku na stránce rodiny a bez místa na mapě. Platí pro `P` i `RODINA`; počet vypíše `npm run data`.
+  Slovo „žijící“ jinde než na začátku poznámky nebo věty („bratr Karel, žijící v Praze“) osobu skryje také, ledaže má
+  známé úmrtí nebo jen roky starší než 120 let; sporné případy vypíše `kontrola.py`.
   Zemřelému s neznámým rokem úmrtí doplň do `f` „† po 1990“ (nebo do `y` rok úmrtí), jinak zůstane skrytý.
 - **Souhlas žijícího** (zapisuj jen s výslovným souhlasem dané osoby): u osoby v `P` i `RODINA`
   `souhlas={"kdo": "Eva Nováková", "datum": "2026-11-10", "rozsah": ["udaje", "doklady"]}` (kdo souhlasil – osoba sama,

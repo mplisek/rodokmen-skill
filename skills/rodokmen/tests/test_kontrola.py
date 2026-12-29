@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from kontrola import kekule, research_log_stats
+import kontrola  # noqa: E402
+from kontrola import kekule, research_log_stats  # noqa: E402
 
 
 class KekuleTests(unittest.TestCase):
@@ -66,6 +67,48 @@ class ResearchLogStatsTests(unittest.TestCase):
     def test_missing_log_has_zero_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(research_log_stats(str(Path(tmp) / "missing.md")), (0, []))
+
+
+class TextyProWeb(unittest.TestCase):
+    """Nefunkční odkazy na osoby a sporné „žijící“ bez sestavení webu."""
+    NS = dict(P={1: dict(n="Jan Novák", y="* 1975"), 2: dict(n="Václav Novák", y="1798–1860"), 4: dict(n="Josef Novák", y="1712 – ?")},
+              RODINA={"anna": dict(n="Anna Malá", y="† 1879")}, SAME={},
+              HYPOTEZY=[{"nadpis": "H", "text": "[X](/osoba/nikdo-neznamy/)", "polozky": []}])
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        puvodni = kontrola.DATA
+        self.addCleanup(setattr, kontrola, "DATA", puvodni)
+        kontrola.DATA = self.tmp.name
+
+    def pis(self, jmeno, text):
+        p = Path(self.tmp.name) / jmeno
+        p.parent.mkdir(exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def test_nefunkcni_odkazy(self):
+        self.pis("zajimavosti.md", "[V](/osoba/vaclav-novak/) [J](/osoba/jan-novak-1975/) [A](/osoba/anna-mala-1879/#zapisy)\n"
+                                   "<!-- [K](/osoba/v-komentari/) --> [V](/osoba/vaclav-novak/)")
+        self.pis("pribehy/a.md", "[J](/osoba/josef-novak-1710/)")
+        self.pis("pribeh.md", "[S](/osoba/stary-pribeh/)")   # web ho nečte, když je data/pribehy/
+        self.pis("web.json", '{"uvod": "[V](/osoba/vaclav-novak-1798/)"}')
+        self.pis("denik.jsonl", '{"nalez": "[A](/osoba/anna-mala/)"}\n')
+        self.assertEqual(kontrola.nefunkcni_odkazy(self.NS), [
+            "zajimavosti.md: /osoba/vaclav-novak/ → asi /osoba/vaclav-novak-1798/",
+            "pribehy/a.md: /osoba/josef-novak-1710/ → asi /osoba/josef-novak-1712/",
+            "denik.jsonl: /osoba/anna-mala/ → asi /osoba/anna-mala-1879/",
+            "osoby.py (hypotézy): /osoba/nikdo-neznamy/"])
+
+    def test_sporne_zijici(self):
+        cizi = "Uvádí se i u žijících svědků."
+        P = {1: dict(n="Jan", y="* 1975", note="Žijící – údaje jen základní."), 2: dict(n="Petr", note="Žijící"),   # v pořádku
+             4: dict(n="Josef", y="1712 – ?", note=cizi),                                                          # web ho ukáže
+             5: dict(n="Anna", note=cizi), 6: dict(n="Karel", y="1712–1770", note="Žijící příbuzná jména. Žijící.")}
+        out = kontrola.sporne_zijici({"P": P})
+        self.assertEqual([x.split(")")[0] for x in out], ["osoba 5 (Anna", "osoba 6 (Karel"])
+        self.assertIn("žádný rok", out[0])
+        self.assertIn("už nežije", out[1])
 
 
 if __name__ == "__main__":

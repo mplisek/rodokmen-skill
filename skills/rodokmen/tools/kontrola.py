@@ -30,6 +30,11 @@ except Exception:   # noqa: BLE001 – starší nebo místně upravený export_w
     def text_pro_misto(text): return text   # noqa: E704
     def vlastni_text(fakty, muz): return " ".join(fakty)   # noqa: E704
     def zil_v(text, rx, fary=False): return bool(rx.search(text))   # noqa: E704
+try:   # stejné adresy osob a stejné pravidlo pro žijící jako na webu
+    import export_web as web
+    web.ODKAZ_OSOBA, web.adresy_podle_jmena, web.davno_mrtvy, web.ZNACKA_ZIJICI   # noqa: B018 – starší export je nemá
+except Exception:   # noqa: BLE001
+    web = None
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +118,46 @@ def slova_obce(fakty):
 def _md_bez_poznamek(name):
     path = os.path.join(DATA, name)
     return re.sub(r"<!--.*?-->", "", open(path, encoding="utf-8-sig").read(), flags=re.S) if os.path.exists(path) else ""
+
+
+def nefunkcni_odkazy(ns):
+    """Odkazy /osoba/…/ v textech pro web na stránku, která není (adresa se mění se jménem a rokem narození): [věta].
+    Stejně je hlásí export webu, tady jsou vidět i bez sestavení."""
+    P, R = ns.get("P", {}), ns.get("RODINA", {})
+    jmena, adresy = {}, set()
+    for osoby, adr in zip((P, R), web.adresy_osob(P, ns.get("SAME", {}), R)):
+        adresy |= set(adr.values())
+        for k, a in adr.items():
+            jmena.setdefault(web.slugify(osoby[k]["n"]), []).append(a)
+    pribehy = os.path.join(DATA, "pribehy")
+    pribehy = [f"pribehy/{f}" for f in sorted(os.listdir(pribehy)) if f.endswith(".md")] if os.path.isdir(pribehy) else []
+    je = lambda f: os.path.exists(os.path.join(DATA, f))   # noqa: E731 – web čte starší soubory, jen když nové nejsou
+    soubory = ["zajimavosti.md", *(pribehy or ["pribeh.md"]), "web.json",
+               *(["verejne_otazky.json"] if je("verejne_otazky.json") else ["otazky_pro_rodinu.md", "archivni_dotazy.md"]),
+               "denik.jsonl" if je("denik.jsonl") else "research_log.md"]
+    texty = {f: _md_bez_poznamek(f) for f in soubory}
+    texty["osoby.py (hypotézy)"] = json.dumps(ns.get("HYPOTEZY", []), ensure_ascii=False, default=str)
+    out = []
+    for f, text in texty.items():
+        for a in dict.fromkeys(web.ODKAZ_OSOBA.findall(text)):
+            if a not in adresy:
+                navrh = web.adresy_podle_jmena(a, jmena)[:3]
+                out.append(f"{f}: /osoba/{a}/" + (f" → asi {' nebo '.join(f'/osoba/{x}/' for x in navrh)}" if navrh else ""))
+    return out
+
+
+def sporne_zijici(ns):
+    """Osoby, které web skryje jen kvůli slovu „žijící“ v poznámce, i když data ukazují jinam nebo mlčí: [věta]."""
+    out = []
+    for k, o in [*ns.get("P", {}).items(), *ns.get("RODINA", {}).items()]:
+        y, note, f = o.get("y"), o.get("note"), o.get("f", [])
+        if not web.zijici(y, note, f) or web.zijici(y, "", f):
+            continue
+        if web.davno_mrtvy(y, f):
+            out.append(f"osoba {k} ({o.get('n')}): poznámka ji označuje „Žijící“, podle dat už nežije")
+        elif not web.ZNACKA_ZIJICI.search(note or ""):
+            out.append(f"osoba {k} ({o.get('n')}): slovo „žijící“ v poznámce a žádný rok, podle kterého by šlo poznat, že nežije")
+    return out
 
 
 def co_hledame(ns, P, LINES):
@@ -585,6 +630,17 @@ def main():
     for v in chronologie.kontrola(P, SAME):
         warn.append(f"časová návaznost u osoby {v.k}: {v.text} Pokud údaj platí, přidej k osobě {v.k} "
                     f"do overeno: \"{v.pravidlo}\": \"proč údaj platí\"")
+    if web:
+        try:
+            odkazy, zijici = nefunkcni_odkazy(ns), sporne_zijici(ns)
+        except (KeyError, TypeError, AttributeError, ValueError):   # chybný tvar osoby hlásí kontroly výš
+            odkazy, zijici = [], []
+        if odkazy:
+            warn.append(f"{len(odkazy)} nefunkčních odkazů na osobu v textech pro web (adresa se mění se jménem a rokem narození) – oprav: "
+                        + vypis(odkazy, 10))
+        if zijici:
+            warn.append(f"{len(zijici)} osob web skryje kvůli slovu „žijící“ v poznámce – mluví-li o někom jiném, napiš ho jinak, nebo doplň "
+                        "rok; skutečně žijící označ na začátku poznámky „Žijící“ (reference/soukromi.md): " + vypis(zijici, 10))
     # stejnou osobu na dvou číslech bez SAME (tools/graf.py) hlídá kontrola níž („rodina jako graf“), jednou
 
     mista = jload("mista.json", {})

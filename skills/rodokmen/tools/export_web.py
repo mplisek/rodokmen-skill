@@ -352,6 +352,16 @@ def slugify(text):
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
 
 
+ODKAZ_OSOBA = re.compile(r"/osoba/([^/\s)\"'#?<>\]]+)")
+
+
+def adresy_podle_jmena(cil, jmena_adres):
+    """Adresy osob, jejichž jméno nese neexistující adresa `cil` (mění se třeba doplněním roku).
+    jmena_adres: jméno bez roku (slug) → adresy osob toho jména."""
+    j = max((j for j in jmena_adres if j and (cil == j or cil.startswith(j + "-"))), key=len, default=None)
+    return sorted(jmena_adres.get(j, []))
+
+
 def presunute_adresy(texty, adresy, jmena, soubor):
     """Odkazy /osoba/…/, které po změně údajů tiše vedou na jmenovce: [(text, adresa, původní osoba, teď, nová adresa)].
     adresy: osoba → adresa, jmena: osoba → jméno. Komu adresa patřila, drží `soubor`; dokud na ni text odkazuje, zůstává
@@ -363,7 +373,7 @@ def presunute_adresy(texty, adresy, jmena, soubor):
         drive = {}
     odkazy = {}
     for f, t in texty.items():
-        for a in re.findall(r"/osoba/([^/\s)\"'#?<>\]]+)", t):
+        for a in ODKAZ_OSOBA.findall(t):
             odkazy.setdefault(a, []).append(f)
     majitel = {a: k for k, a in adresy.items()}
     out, ted = [], {a: [k, jmena[k]] for a, k in majitel.items()}
@@ -524,9 +534,23 @@ def skryt_osobu(o, smi, spravce=False):
     return bool(o.get("soukrome")) and not smi
 
 
+def davno_mrtvy(y, facts=()):
+    """Data dokládají, že osoba nežije: známé úmrtí, nebo všechny roky starší než 120 let. Bez roků False."""
+    y = (y or "").strip()
+    if "†" in y or any(str(f).lstrip().startswith("†") for f in facts):
+        return True
+    if not y.startswith("*") and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # „1892–1970“
+        return True
+    rok = max([int(r) for r in re.findall(r"\d{4}", y)] + [rok_z_faktu({"f": facts})])
+    return 0 < rok < datetime.date.today().year - 120
+
+
 def zijici(y, note="", facts=()):
-    """Žijící nebo možná žijící: v poznámce „žijící“, nebo narozen v posledních 100 letech bez známého úmrtí."""
-    if re.search(r"\bžij[íi]c", (note or "").lower()):
+    """Žijící nebo možná žijící: poznámka označená „Žijící…“, nebo narozen v posledních 100 letech bez známého úmrtí.
+    Slovo „žijící“ jinde v poznámce může být o někom jiném: neplatí jen u toho, kdo podle dat určitě nežije."""
+    if ZNACKA_ZIJICI.search(note or ""):
+        return True
+    if re.search(r"\bžij[íiú]c", f"{note or ''} {y or ''}".lower()) and not davno_mrtvy(y, facts):
         return True
     y = (y or "").strip()
     if y.startswith(("?", "†", "–", "-", "po ")) or "†" in y or any(str(f).lstrip().startswith("†") for f in facts):
@@ -713,7 +737,7 @@ def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 from obraz import najdi_magick   # společný hledač ImageMagicku (tools/obraz.py)
-from ged_export import rok_z_faktu   # noqa: E402 – rok narození jen ve faktu
+from ged_export import ZIJICI as ZNACKA_ZIJICI, rok_z_faktu   # noqa: E402 – značka „Žijící…“ v poznámce, rok narození jen ve faktu
 from pohled import nacti_pristupy, pohled, _slug as slug_pristupu   # noqa: E402 – přístupy k webu a pohled od jiné výchozí osoby (tools/pohled.py)
 
 
@@ -2144,8 +2168,7 @@ def main():
         druh, cil = link.strip("/").split("/", 1)
         if druh != "osoba" or cil in adresy_spravce:
             return []
-        j = max((j for j in jmena_adres if j and (cil == j or cil.startswith(j + "-"))), key=len, default=None)
-        return sorted(jmena_adres.get(j, []))
+        return adresy_podle_jmena(cil, jmena_adres)
 
     def cizi(link):
         druh, cil = link.strip("/").split("/", 1)

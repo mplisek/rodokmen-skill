@@ -46,6 +46,20 @@ class CistéFunkce(unittest.TestCase):
         self.assertFalse(ew.zijici("", "", [f"* 14. 2. {h - 60} Brno (zápis opraven {h + 30})"]))
         self.assertFalse(ew.zijici("", "", [f"* Brno {h + 5}", f"† {h + 70} Brno"]))
 
+    def test_zijici_slovo_o_nekom_jinem(self):
+        d = ew.datetime.date.today().year - 120
+        cizi = "Písař to uváděl i u žijících svědků."
+        for y, fakta in ((f"* {d - 1}", []), ("1712 – ?", []), ("", ["* 1712 Lhota"]), ("", ["† po 1790"]), (f"{d + 5}–{d + 60}", [])):
+            self.assertFalse(ew.zijici(y, cizi, fakta), (y, fakta))
+        # data neříkají, že nežije: zůstane skrytá
+        for y, fakta in (("", []), ("?", []), (None, ["dělník"]), (f"* {d}", []), (f"* {d - 30} – po {d + 40}", [])):
+            self.assertTrue(ew.zijici(y, cizi, fakta), (y, fakta))
+        # boční příbuzný (SIDE): slovo v textu vztahu mluví o něm
+        self.assertTrue(ew.zijici(None, "bratr, žijící v Praze"))
+        # značka na začátku poznámky nebo věty platí vždy
+        for pozn in ("Žijící? – údaje jen základní.", "žijící", "Dcera Josefa. Žijící v Brně.", "Žijúca v Nitre."):
+            self.assertTrue(ew.zijici("1712–1770", pozn), pozn)
+
     def test_slugify(self):
         self.assertEqual(ew.slugify("Marie Nováková 1892"), "marie-novakova-1892")
 
