@@ -82,6 +82,11 @@ def main(tmp, cast):
         pribeh, kdo = cti(dist, "pribehy", "index.html"), cti(dist, "osoba", "jan-novak-1890", "index.html")
         over("Zdroje (3)" in pribeh and "/zdroj/holice_snatek_vaclav_novak_katerina_rysava_1786/" in pribeh and "Zápisy:" not in pribeh, "příběh: zdroje pod textem")
         over('Píše se o něm' in kdo and 'href="/pribehy/"' in kdo.split("Píše se o něm")[1][:200], "osoba: odkaz na příběh, který ji zmiňuje")
+        zle = [s for s in data["people"] for h in [cti(dist, "osoba", s, "index.html")] if any(f'id="{k}"' not in h for k in re.findall(r'class="chip" href="#([^"]+)"', h) or ["-"])]
+        over(not zle, f"osoba: odkazy „na této stránce“ vedou na existující oddíly {zle[:3]}")
+        zapisy, s_obrazkem = cti(dist, "zapisy", "index.html"), next(r["key"] for r in data["records"] if r["img"])
+        over(zapisy.count("data-filtr=") == len(data["records"]) and 'class="filtr"' in zapisy, "Zápisy: filtr a každý zápis v něm")
+        over("data-prohlizec" in cti(dist, "zdroj", s_obrazkem, "index.html") and 'class="pz"' in cti(dist, "zdroj", s_obrazkem, "index.html"), "zápis: prohlížeč snímku")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 

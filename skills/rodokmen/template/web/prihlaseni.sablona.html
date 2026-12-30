@@ -9,18 +9,19 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Přihlášení · {{NAZEV}}</title>
   <style>
-    :root { --bg: #fbf8f2; --ink: #2b2620; --muted: #6e6153; --line: #e4ddd1; --accent: #8a5a2b; }
+    :root { --bg: #fbf8f2; --ink: #2b2620; --muted: #6e6153; --line: #e4ddd1; --accent: #8a5a2b; --hlavicka: #3b2e22; --ohraniceni-pole: #8c7f70; --fokus: #a34e00; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
       font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; padding: 16px; }
     main { width: 100%; max-width: 440px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; }
-    h1 { font: 400 1.7rem Georgia, 'Times New Roman', serif; color: #3b2e22; margin: 0 0 0.4rem; }
+    h1 { font: 400 1.7rem Georgia, 'Times New Roman', serif; color: var(--hlavicka); margin: 0 0 0.4rem; }
     p { margin: 0.5rem 0; color: var(--muted); }
     label { display: block; margin: 1.2rem 0 0.4rem; font-weight: 600; color: var(--ink); }
-    input { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1px solid #cfc5b6; border-radius: 8px; }
-    input:focus { outline: 2px solid #efb45f; border-color: #efb45f; }
+    input { width: 100%; font: inherit; padding: 0.6rem 0.75rem; border: 1px solid var(--ohraniceni-pole); border-radius: 8px; }
+    :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+    input:focus-visible { outline-offset: 0; }
     button { margin-top: 0.9rem; width: 100%; font: inherit; font-weight: 600; padding: 0.65rem; border: 0; border-radius: 8px;
-      background: #3b2e22; color: #fbf3e6; cursor: pointer; }
+      background: var(--hlavicka); color: #fbf3e6; cursor: pointer; }
     button:hover { background: #5a4632; }
     .err { color: #b3261e; min-height: 1.4em; margin-top: 0.6rem; }
     .small { font-size: 0.88rem; }

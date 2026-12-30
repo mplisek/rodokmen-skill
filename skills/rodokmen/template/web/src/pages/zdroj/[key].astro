@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PersonLink from '../../components/PersonLink.astro';
+import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
 import Cause from '../../components/Cause.astro';
 import { records, recordList } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
@@ -28,10 +29,11 @@ const recDomy = (domyData.zapisy[r.key] || []).map((id) => domById[id]).filter(B
       {r.others?.length > 0 && <tr><th>Další účastníci</th><td>{r.others.map((o, i) => <>{i > 0 && ', '}{o.name} ({o.role})</>)}</td></tr>}
     </tbody>
   </table></div>
+  <div data-zapis>
   {r.img && (
     <p style="margin-top:1rem">
-      <a href={r.full ? `/zdroje/${r.key}.jpg` : `/img/${r.key}.jpg`} target="_blank" rel="noopener"><span class="hl-wrap" style="border:1px solid var(--line);border-radius:8px"><img src={`/img/${r.key}.jpg`} alt={`Výřez zápisu: ${r.title}`} />{r.boxes.map(([x0, y0, x1, y1]) => <span class="hl" style={`left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`}></span>)}</span></a>
-      <br /><span class="small muted">{r.boxes.length ? 'Červeně je označené místo, ze kterého čteme. ' : ''}{r.full ? 'Kliknutím otevřete výřez v plném rozlišení.' : ''}</span>
+      <a href={r.full ? `/zdroje/${r.key}.jpg` : `/img/${r.key}.jpg`} target="_blank" rel="noopener" data-prohlizec={r.title}><span class="hl-wrap" style="border:1px solid var(--line);border-radius:8px"><img src={`/img/${r.key}.jpg`} alt={`Výřez zápisu: ${r.title}`} />{r.boxes.map(([x0, y0, x1, y1]) => <span class="hl" style={`left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`}></span>)}</span></a>
+      <br /><span class="small muted">{r.boxes.length ? 'Červeně je označené místo, ze kterého čteme. ' : ''}Kliknutím výřez zvětšíte{r.orig ? ' a uvidíte vedle něj přepis' : ''}.</span>
     </p>
   )}
   {r.orig && (
@@ -43,4 +45,6 @@ const recDomy = (domyData.zapisy[r.key] || []).map((id) => domById[id]).filter(B
       <p class="small muted">Nejistá čtení jsou označená (?), nečitelná místa […]. Přepis si můžete ověřit na výřezu výše.</p>
     </div>
   )}
+  </div>
+  {r.img && <ProhlizecZapisu />}
 </Base>

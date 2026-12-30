@@ -1,0 +1,108 @@
+---
+// Prohlížeč výřezů zápisů: jedno okno na stránku. Otevře ho klepnutí na výřez (odkaz s data-prohlizec) a ukáže snímek v plném
+// rozlišení s vyznačeným místem, přiblížením a přepisem vedle. Bez JavaScriptu a s Ctrl odkaz dál otevře obrázek sám.
+// Rámečky bere z výřezu, přepis z nejbližšího [data-zapis] (karta zápisu nebo stránka zápisu).
+---
+<dialog class="pz" aria-label="Prohlížeč zápisu">
+  <div class="pz-lista">
+    <strong class="pz-nazev"></strong>
+    <button type="button" data-pz="0.8" aria-label="Oddálit">−</button>
+    <button type="button" data-pz="1.25" aria-label="Přiblížit">+</button>
+    <button type="button" data-pz="0">Celá šířka</button>
+    <a class="pz-nove" target="_blank" rel="noopener">Nové okno</a>
+    <button type="button" class="pz-zavrit">Zavřít</button>
+  </div>
+  <div class="pz-telo">
+    <div class="pz-okno" tabindex="0" role="region" aria-label="Snímek zápisu"><div class="pz-snimek"></div></div>
+    <div class="pz-text" tabindex="0" role="region" aria-label="Přepis a překlad"></div>
+  </div>
+</dialog>
+
+<script>
+  const d = document.querySelector<HTMLDialogElement>('dialog.pz')!;
+  const okno = d.querySelector<HTMLElement>('.pz-okno')!, snimek = d.querySelector<HTMLElement>('.pz-snimek')!, text = d.querySelector<HTMLElement>('.pz-text')!;
+  let z = 1;
+  // přiblížení kolem bodu v okně (výchozí střed); šířka snímku v % okna, posun zajišťuje obyčejné rolování
+  const priblizit = (nove: number, x = okno.clientWidth / 2, y = okno.clientHeight / 2) => {
+    nove = Math.min(8, Math.max(1, nove));
+    const k = nove / z, l = okno.scrollLeft, t = okno.scrollTop;
+    z = nove;
+    snimek.style.width = `${z * 100}%`;
+    okno.scrollTo((l + x) * k - x, (t + y) * k - y);
+  };
+  const kMistu = () => {
+    const h = snimek.querySelector<HTMLElement>('.hl');
+    if (h) okno.scrollTo(h.offsetLeft + h.offsetWidth / 2 - okno.clientWidth / 2, h.offsetTop + h.offsetHeight / 2 - okno.clientHeight / 2);
+  };
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-prohlizec]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const zdroj = a.querySelector('.hl-wrap')!.cloneNode(true) as HTMLElement;
+    const img = zdroj.querySelector('img')!;
+    img.loading = 'eager';
+    img.addEventListener('load', kMistu, { once: true });
+    img.src = a.href;
+    snimek.replaceChildren(zdroj);
+    z = 1; snimek.style.width = '100%'; okno.scrollTo(0, 0);
+    d.querySelector('.pz-nazev')!.textContent = a.dataset.prohlizec!;
+    d.querySelector<HTMLAnchorElement>('.pz-nove')!.href = a.href;
+    const prepis = a.closest('[data-zapis]')?.querySelector('.tr-grid');
+    text.replaceChildren(...(prepis ? [prepis.cloneNode(true)] : []));
+    text.hidden = !prepis;
+    d.showModal();
+    okno.focus();
+    kMistu();
+  });
+  d.querySelectorAll<HTMLButtonElement>('[data-pz]').forEach((b) => b.addEventListener('click', () => { const f = Number(b.dataset.pz); priblizit(f ? z * f : 1); }));
+  d.querySelector('.pz-zavrit')!.addEventListener('click', () => d.close());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  okno.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r = okno.getBoundingClientRect();
+    priblizit(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  okno.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '+' || e.key === '=') priblizit(z * 1.25); else if (e.key === '-') priblizit(z * 0.8); else if (e.key === '0') priblizit(1); else return;
+    e.preventDefault();
+  });
+  // myší jde snímek i táhnout; na dotyku stačí rolování prstem
+  okno.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button) return;
+    okno.setPointerCapture(e.pointerId);
+    let x = e.clientX, y = e.clientY;
+    const tah = (m: PointerEvent) => { okno.scrollBy(x - m.clientX, y - m.clientY); x = m.clientX; y = m.clientY; };
+    okno.addEventListener('pointermove', tah);
+    okno.addEventListener('lostpointercapture', () => okno.removeEventListener('pointermove', tah), { once: true });
+  });
+  okno.addEventListener('dragstart', (e) => e.preventDefault());
+</script>
+
+<style>
+  .pz { width: calc(100vw - 2rem); max-width: none; height: calc(100dvh - 2rem); max-height: none; padding: 0; border: 0; border-radius: var(--radius); background: var(--paper); color: var(--ink); overflow: hidden; }
+  .pz[open] { display: flex; flex-direction: column; }
+  .pz::backdrop { background: rgba(43, 38, 32, 0.6); }
+  :global(html:has(dialog.pz[open])) { overflow: hidden; }
+  .pz-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--line); }
+  .pz-nazev { flex: 1 1 12rem; min-width: 0; font: 1.1rem var(--serif); color: var(--nadpis); }
+  .pz-lista button, .pz-nove { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; min-width: 2.5rem; padding: 0 0.8rem; font: inherit; color: var(--ink);
+    text-decoration: none; background: var(--paper); border: 1px solid var(--ohraniceni-pole); border-radius: 6px; cursor: pointer; }
+  .pz-lista button:hover, .pz-nove:hover { background: var(--accent-soft); }
+  .pz-telo { flex: 1; min-height: 0; display: flex; }
+  .pz-okno { flex: 1; min-width: 0; overflow: auto; background: #f4f1ea; cursor: grab; position: relative; }
+  .pz-okno:active { cursor: grabbing; }
+  .pz-okno:focus-visible, .pz-text:focus-visible { outline-offset: -3px; }
+  .pz-snimek :global(img) { max-width: none; user-select: none; }
+  .pz-text { flex: 0 0 24rem; overflow: auto; padding: 0.3rem 1rem 1rem; border-left: 1px solid var(--line); }
+  .pz-text[hidden] { display: none; }
+  .pz-text :global(.tr-grid) { grid-template-columns: 1fr; }
+  .pz-text :global(h2) { font-size: 1.15rem; margin: 0.6rem 0 0.4rem; border: 0; padding: 0; }
+  @media (max-width: 900px) {
+    .pz { width: 100vw; height: 100dvh; border-radius: 0; }
+    .pz-telo { flex-direction: column; }
+    .pz-text { flex: 0 1 40%; border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 600px) { .pz-nove { display: none; } .pz-nazev { flex-basis: 100%; } .pz-zavrit { margin-left: auto; } }
+</style>

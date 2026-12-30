@@ -1,0 +1,61 @@
+---
+// Rodina jako malý strom: řádky pod sebou (rodiče / osoba s partnery / děti), spojené čarou. Používá ho stránka osoby i rodiny.
+// rady: [{ nadpis, skryty (nadpis jen pro odečítač), bokem (bez čáry), pod (odkaz pod řadou { href, text }), osoby: [{ slug }, { jmeno, roky, url } nebo { neznamy: 'text' }, + popis, dovetek, hlavni, fakta, odkaz: { href, text }] }]
+import { people, href } from '../lib/data.js';
+const { rady } = Astro.props;
+const plne = rady.filter((r) => r.osoby.length > 0);
+---
+<div class="rb">
+  {plne.map((r) => (
+    <section class:list={['rb-rada', { 'rb-bokem': r.bokem }]}>
+      <h3 class:list={{ 'rb-skryty': r.skryty }}>{r.nadpis}</h3>
+      <ul class:list={['rb-karty', { 'rb-mnoho': r.osoby.length > 4 }]}>
+        {r.osoby.map((o) => {
+          const p = o.slug ? people[o.slug] : o.jmeno ? { name: o.jmeno, years: o.roky, url: o.url } : null;   // jmeno = příbuzný bez vlastní stránky
+          return (
+            <li class:list={['rb-karta', { 'rb-hlavni': o.hlavni, 'rb-nikdo': !p }]}>
+              {o.popis && <span class="rb-popis">{o.popis}</span>}
+              {!p ? <span class="muted">{o.neznamy}</span>
+                : o.hlavni ? <strong>{p.name}</strong>
+                : <a class={`person-link ${p.st ?? ''}`} href={p.url ?? href.person(p.slug)}><span class="nm">{p.name}</span></a>}
+              {p?.years && <span class="rb-roky">{p.years}</span>}
+              {o.dovetek && <span class="rb-roky">{o.dovetek}</span>}
+              {o.fakta?.length > 0 && <ul class="facts small">{o.fakta.map((f) => <li>{f}</li>)}</ul>}
+              {o.odkaz && <a class="rb-odkaz small" href={o.odkaz.href}>{o.odkaz.text} →</a>}
+            </li>
+          );
+        })}
+      </ul>
+      {r.pod && <p class="small rb-pod"><a href={r.pod.href}>{r.pod.text} →</a></p>}
+    </section>
+  ))}
+</div>
+
+<style>
+  .rb { max-width: 52rem; margin: 0 auto; }
+  .rb-rada { position: relative; }
+  .rb-rada + .rb-rada { padding-top: 1.5rem; }
+  /* čára mezi generacemi: od karet nahoře k nadpisu další řady */
+  .rb-rada + .rb-rada::before { content: ''; position: absolute; top: 0.35rem; left: 50%; height: 1.1rem; border-left: 2px solid var(--ohraniceni-pole); }
+  .rb-rada.rb-bokem::before { display: none; }
+  .rb-rada > h3 { margin: 0 0 0.45rem; font-size: 1rem; text-align: center; color: var(--muted); }
+  .rb-rada > h3.rb-skryty { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .rb-karty { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .rb-karta { position: relative; flex: 0 1 15rem; min-width: 0; display: flex; flex-direction: column; padding: 0.6rem 0.85rem; background: var(--paper);
+    border: 1px solid var(--line); border-radius: var(--radius); line-height: 1.35; overflow-wrap: anywhere; }
+  .rb-karta:not(.rb-nikdo, .rb-hlavni):hover { border-color: var(--accent); }
+  .rb-karta .person-link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; }
+  .rb-karta .person-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }   /* celá karta je odkaz na osobu */
+  .rb-odkaz { position: relative; z-index: 1; margin-top: 0.35rem; align-self: flex-start; padding: 0.15rem 0; }
+  .rb-popis, .rb-roky { color: var(--muted); font-size: 0.88rem; }
+  .rb-hlavni { background: var(--accent-soft); border: 2px solid var(--accent); justify-content: center; }
+  .rb-nikdo { border-style: dashed; background: transparent; justify-content: center; }
+  .rb-mnoho .rb-karta { flex-basis: 11.5rem; }
+  .rb-pod { text-align: center; margin: 0.5rem 0 0; }
+  .rb-karta .facts { padding-left: 1rem; }
+  @media (max-width: 640px) {
+    .rb-karty { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .rb-karta { padding: 0.5rem 0.65rem; }
+    .rb-karta:only-child { grid-column: 1 / -1; }
+  }
+</style>

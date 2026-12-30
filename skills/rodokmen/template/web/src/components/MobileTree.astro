@@ -13,10 +13,11 @@ const levels = [
 const genWord = (n) => (n < 5 ? 'generace' : 'generací');
 ---
 <div class="mtree">
+  <p class="mtree-strany small muted"><span>Otcova strana</span><span>Matčina strana</span></p>
   {levels.map(([label, n], li) => (
     <section>
       <h3>{label}</h3>
-      <div class="mtree-grid">
+      <div class="mtree-grid" style={`grid-template-rows:repeat(${n / 2}, auto)`}>
         {radky[li].map((sl) => {
           const p = sl.p;
           const line = p?.line ? lineByK[p.line] : null;

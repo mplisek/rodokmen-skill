@@ -4,6 +4,8 @@ import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
+import RodinnyBlok from '../../components/RodinnyBlok.astro';
+import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
 import Doklady from '../../components/Doklady.astro';
 import PersonMap from '../../components/PersonMap.astro';
 import { zminkyOsoby } from '../../lib/zminky.js';
@@ -25,11 +27,31 @@ const partners = p.partners.filter((x) => x.slug !== p.spouse);
 const nPartners = (p.child ? 1 : 0) + partners.length;
 const zminky = zminkyOsoby(p.slug);
 const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py); starší data pole nemají
+const pohlavi = (s, zena, muz) => (people[s]?.sex === 'F' ? zena : muz);
+const jejich = p.ownFamily && { href: href.family(p.ownFamily), text: 'Jejich rodina' };
+const partneri = [
+  ...(p.child ? [p.spouse ? { slug: p.spouse, dovetek: spouseText } : { neznamy: p.sex === 'F' && people[p.child]?.fatherUnknown ? 'otec dítěte neuveden' : 'neznámý partner' }] : []),
+  ...partners.map((x) => ({ slug: x.slug, dovetek: x.text })),
+].map((x, i) => ({ ...x, popis: x.slug ? pohlavi(x.slug, 'manželka', 'manžel') : undefined, odkaz: i === 0 && jejich ? jejich : undefined }));
+const rady = [
+  { nadpis: 'Rodiče', osoby: [
+    p.father ? { slug: p.father, popis: 'otec' } : { popis: 'otec', neznamy: p.fatherUnknown ? 'neuveden (nemanželské dítě)' : 'zatím neznámý' },
+    p.mother ? { slug: p.mother, popis: 'matka' } : { popis: 'matka', neznamy: 'zatím neznámá' }],
+    pod: p.family && { href: href.family(p.family), text: 'Rodina, ze které pochází' } },
+  { nadpis: 'Osoba a partneři', skryty: true, osoby: [{ slug: p.slug, hlavni: true }, ...partneri] },
+  { nadpis: p.kids.length + sideKids.length > 1 ? 'Děti' : 'Dítě', osoby: [
+    ...p.kids.map((c) => ({ slug: c.slug, dovetek: [c.line && 'přímá linie', nPartners > 1 && c.other && people[c.other] && `${pohlavi(c.other, 'matka', 'otec')} ${people[c.other].name}`].filter(Boolean).join(' · ') })),
+    ...sideKids.map((c) => ({ jmeno: c.name, roky: c.years, url: `${href.person(c.slug)}#${c.anchor}` }))] },
+  { nadpis: 'Sourozenci', bokem: true, osoby: p.siblings.map((c) => ({ slug: c.slug, dovetek: c.half ? 'nevlastní' : '' })) },
+];
+const maMista = p.pins?.length > 0 || p.places?.length > 0 || myDomy.length > 0;
+const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
+  p.docs.length > 0 && ['dokumenty', 'Dokumenty'], ['zapisy', `Zápisy (${recs.length})`]].filter(Boolean);
 ---
 <Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
-  <div class="crumbs">
+  <nav class="crumbs" aria-label="Linie k výchozí osobě">
     {path.map((s, i) => <>{i > 0 && <span>→</span>}{s === p.slug ? <span>{people[s].name}</span> : <a href={href.person(s)}>{people[s].name.split(' ')[0]} {people[s].years}</a>}</>)}
-  </div>
+  </nav>
   <h1>{p.name}</h1>
   {p.zap?.length > 0 && p.zap.join(' / ') !== p.modern && <p class="small muted">{p.sex === 'F' ? 'V zápisech zapsána jako' : 'V zápisech zapsán jako'} {p.zap.map((z) => `„${z}“`).join(', ')}{p.name !== p.modern ? ` · dnešní podoba: ${p.modern}` : ''}</p>}
   <div class="chips">
@@ -45,58 +67,41 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
   )}
   {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
   {ukazZnacky(p) && <p class="small muted">Co zbývá – {Object.entries(p.doklady).filter(([, s]) => s !== 'ano').map(([d, s]) => dokladPopis(d, s)).join('; ')}.</p>}
-  {p.places?.length > 0 && (
-    <p class="small">Místa: {p.places.map((m, i) => <>{i > 0 && ', '}<a href={href.place(m.slug)}>{m.name}</a></>)}</p>
-  )}
   {p.note && <p class="note">{p.note}</p>}
   {zminky.length > 0 && (
     <p class="small">Píše se o {p.sex === 'F' ? 'ní' : 'něm'}: {zminky.map((z, i) => <>{i > 0 && ', '}<a href={z.href}>{z.title}</a> <span class="muted">({z.druh})</span></>)}</p>
   )}
-  {myDomy.length > 0 && (
-    <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={`/domy/#${d.id}`}>{d.obec} čp. {d.cp}</a></>)} <span class="muted small">(na mapě domů)</span></p>
-  )}
 
-  <h2>Rodina</h2>
-  <div class="grid2">
-    <div class="card">
-      <h3>Rodiče</h3>
-      <p>Otec: {p.father ? <PersonLink slug={p.father} /> : <span class="muted">{p.fatherUnknown ? 'neuveden (nemanželské dítě)' : 'zatím neznámý'}</span>}<br />
-        Matka: {p.mother ? <PersonLink slug={p.mother} /> : <span class="muted">zatím neznámá</span>}</p>
-      {p.family && <p class="small"><a href={href.family(p.family)}>Rodina, ze které pochází →</a></p>}
-    </div>
-    {nPartners > 0 && (
-      <div class="card">
-        <h3>{nPartners > 1 ? 'Manželství' : p.sex === 'F' ? 'Manžel' : 'Manželka'}</h3>
-        <p>{p.child && (p.spouse ? <><PersonLink slug={p.spouse} />{spouseText && <span class="small muted"> ({spouseText})</span>}</>
-            : <span class="muted">{p.sex === 'F' && people[p.child]?.fatherUnknown ? 'otec dítěte neuveden' : 'neznámý partner'}</span>)}
-          {partners.map((x, i) => <>{(i > 0 || p.child) && <br />}<PersonLink slug={x.slug} />{x.text && <span class="small muted"> ({x.text})</span>}</>)}</p>
-        {p.ownFamily && <p class="small"><a href={href.family(p.ownFamily)}>Jejich rodina →</a></p>}
-      </div>
-    )}
-  </div>
+  <nav class="chips na-strance" aria-label="Na této stránce">
+    {oddily.map(([id, nazev]) => <a class="chip" href={`#${id}`}>{nazev}</a>)}
+  </nav>
 
-  {(p.kids.length > 0 || sideKids.length > 0 || p.siblings.length > 0) && (
-    <div class="grid2">
-      {(p.kids.length > 0 || sideKids.length > 0) && (
-        <div class="card">
-          <h3>{p.kids.length + sideKids.length > 1 ? 'Děti' : 'Dítě'}</h3>
-          {p.kids.length > 0 && <p>{p.kids.map((c, i) => <>{i > 0 && <br />}<PersonLink slug={c.slug} />{c.line && <span class="small muted"> (přímá linie)</span>}
-            {nPartners > 1 && c.other && people[c.other] && <span class="small muted"> ({people[c.other].sex === 'F' ? 'matka' : 'otec'} {people[c.other].name})</span>}</>)}</p>}
-          {sideKids.length > 0 && <p class="small">Další děti: {sideKids.map((c, i) => <>{i > 0 && ', '}<a href={`${href.person(c.slug)}#${c.anchor}`}>{c.name}{c.years && ` (${c.years})`}</a></>)}</p>}
-        </div>
+  <h2 id="rodina">Rodina</h2>
+  <RodinnyBlok rady={rady} />
+
+  <h2 id="predci">Předci</h2>
+  {(p.fan || naOse.has(p.slug)) && <p class="small">
+    {p.fan && <a href={p.fan}>Vějíř předků{p.slug === root.slug ? '' : ` – ${p.name}`} →</a>}{p.fan && naOse.has(p.slug) && ' · '}{naOse.has(p.slug) && <a href={`/osa/#${p.slug}`}>Na časové ose →</a>}
+  </p>}
+  <div class="only-desktop">{p.extra ? <Pedigree slug={p.slug} /> : <Pedigree k={p.k} />}</div>
+  <div class="only-mobile">{p.extra ? <MobileTree slug={p.slug} /> : <MobileTree k={p.k} />}</div>
+
+  {maMista && (
+    <>
+      <h2 id="mista">Kde {p.sex === 'F' ? 'žila' : 'žil'}</h2>
+      {p.places?.length > 0 && (
+        <p>Obce: {p.places.map((m, i) => <>{i > 0 && ', '}<a href={href.place(m.slug)}>{m.name}</a></>)}</p>
       )}
-      {p.siblings.length > 0 && (
-        <div class="card">
-          <h3>Sourozenci</h3>
-          <p>{p.siblings.map((c, i) => <>{i > 0 && <br />}<PersonLink slug={c.slug} />{c.half && <span class="small muted"> (nevlastní)</span>}</>)}</p>
-        </div>
+      {myDomy.length > 0 && (
+        <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={`/domy/#${d.id}`}>{d.obec} čp. {d.cp}</a></>)} <span class="muted small">(na mapě domů)</span></p>
       )}
-    </div>
+      {p.pins?.length > 0 && <PersonMap pins={p.pins} color={line?.color} />}
+    </>
   )}
 
   {p.side.length > 0 && (
     <>
-      <h2>Příbuzní mimo přímou linii</h2>
+      <h2 id="pribuzni">Příbuzní mimo přímou linii</h2>
       <div class="grid2">
         {p.side.map((s, i) => (
           <div class="card" id={`pribuzny-${i}`}><h3>{s.name}{s.years && ` (${s.years})`}</h3><p class="small">{s.text}</p>
@@ -107,28 +112,15 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
     </>
   )}
 
-  {p.pins?.length > 0 && (
-    <>
-      <h2>Kde {p.sex === 'F' ? 'žila' : 'žil'}</h2>
-      <PersonMap pins={p.pins} color={line?.color} />
-    </>
-  )}
-
-  <h2>Předci</h2>
-  {(p.fan || naOse.has(p.slug)) && <p class="small">
-    {p.fan && <a href={p.fan}>Vějíř předků{p.slug === root.slug ? '' : ` – ${p.name}`} →</a>}{p.fan && naOse.has(p.slug) && ' · '}{naOse.has(p.slug) && <a href={`/osa/#${p.slug}`}>Na časové ose →</a>}
-  </p>}
-  <div class="only-desktop">{p.extra ? <Pedigree slug={p.slug} /> : <Pedigree k={p.k} />}</div>
-  <div class="only-mobile">{p.extra ? <MobileTree slug={p.slug} /> : <MobileTree k={p.k} />}</div>
-
   {p.docs.length > 0 && (
     <>
-      <h2>Rodinné dokumenty</h2>
+      <h2 id="dokumenty">Rodinné dokumenty</h2>
       <div class="docs">{p.docs.map((d) => <figure><a href={`/img/${d.img}.jpg`} target="_blank" rel="noopener"><img src={`/img/${d.img}.jpg`} alt={d.caption} loading="lazy" /></a><figcaption>{d.caption}</figcaption></figure>)}</div>
     </>
   )}
 
-  <h2>Zápisy z matrik</h2>
+  <h2 id="zapisy">Zápisy z matrik</h2>
   {recs.length ? <div class="recs">{recs.map((r) => <Record id={r} showPeople exclude={p.slug} />)}</div>
     : <p class="muted">K této osobě zatím nemáme vlastní matriční zápis{p.extra ? '' : ` – údaje pocházejí ze zápisů jejích dětí${p.st === 'fam' ? ' nebo od rodiny' : ''}`}.</p>}
+  {recs.some((r) => records[r].img) && <ProhlizecZapisu />}
 </Base>

@@ -2,12 +2,15 @@
 // Zápisy z matrik podle události: křest / narození, sňatek, úmrtí (a další prameny). Položka rejstříku je u své
 // události označená „rejstřík“ – je to jen odkaz do knihy (jméno, datum, dům), samotný zápis jsme nečetli.
 import Base from '../layouts/Base.astro';
+import Filtr from '../components/Filtr.astro';
 import PersonLink from '../components/PersonLink.astro';
-import { recordList, dateKey, href } from '../lib/data.js';
+import { recordList, dateKey, href, people, lines } from '../lib/data.js';
 const list = [...recordList].sort((a, b) => dateKey(a.date) - dateKey(b.date));
 const PORADI = ['N', 'O', 'Z', 'B', 'S', 'J'];
 const skupiny = PORADI.map((k) => ({ k, rows: list.filter((r) => r.kind === k) })).filter((g) => g.rows.length);
 const kotva = (k) => `druh-${k.toLowerCase()}`;
+const rodyZapisu = (r) => [...new Set(r.people.map((s) => people[s]?.lineSlug).filter(Boolean))];
+const rody = Object.values(lines).sort((a, b) => a.k - b.k).filter((l) => list.some((r) => rodyZapisu(r).includes(l.slug)));
 const rejstriku = list.filter((r) => r.index).length;
 ---
 <Base title="Zápisy z matrik">
@@ -15,15 +18,16 @@ const rejstriku = list.filter((r) => r.index).length;
   <p class="lead">Všech {list.length} zápisů, na kterých rodokmen stojí – podle události a v každé chronologicky. U každého je výřez snímku s vyznačeným místem, plné rozlišení a odkaz do archivu. Co v matrikách zatím chybí nebo si odporuje, najdete v přehledu <a href="/hledame/">co ještě hledáme</a>.</p>
   {rejstriku > 0 && <p class="small muted"><span class="kind kind-index">rejstřík</span> = jen položka abecedního rejstříku (jméno, datum, dům a odkaz do knihy). Samotný zápis s rodiči a kmotry jsme nečetli – kniha často není online.</p>}
   <p class="chips">{skupiny.map((g) => <a class="chip" href={`#${kotva(g.k)}`}>{g.rows[0].kindName} ({g.rows.length})</a>)}</p>
+  {list.length > 10 && <Filtr popis="Filtr zápisů" placeholder="Jméno, obec nebo svazek" rody={rody} roky />}
   {skupiny.map((g) => (
-    <section id={kotva(g.k)}>
+    <section id={kotva(g.k)} data-filtr-oddil>
       <h2>{g.rows[0].kindName} <span class="small muted">({g.rows.length})</span></h2>
-      <div class="table-box"><table>
+      <div class="table-box zapisy"><table>
         <thead><tr><th>Datum</th><th>Zápis</th><th>Týká se</th></tr></thead>
         <tbody>
           {g.rows.map((r) => (
-            <tr>
-              <td class="small" style="white-space:nowrap">{r.date}</td>
+            <tr data-filtr={r.summary} data-rody={rodyZapisu(r).join(' ')} data-rok={(String(r.date).match(/\d{4}/) || [''])[0]}>
+              <td class="small z-datum">{r.date}</td>
               <td><a href={href.record(r.key)}>{r.title}</a>{r.index && <> <span class="kind kind-index">rejstřík</span></>}<div class="small muted">{r.volume || r.vdesc}</div>
                 {r.orig && (
                   <details class="transcript">
@@ -32,7 +36,7 @@ const rejstriku = list.filter((r) => r.index).length;
                   </details>
                 )}
               </td>
-              <td class="small">{r.people.map((s, i) => <>{i > 0 && ', '}<PersonLink slug={s} showYears={false} /></>)}</td>
+              <td class="small z-koho">{r.people.map((s, i) => <>{i > 0 && ', '}<PersonLink slug={s} showYears={false} /></>)}</td>
             </tr>
           ))}
         </tbody>
@@ -40,3 +44,15 @@ const rejstriku = list.filter((r) => r.index).length;
     </section>
   ))}
 </Base>
+
+<style>
+  .z-datum { white-space: nowrap; }
+  /* na mobilu zápis přes celou šířku: datum, název a kniha, pod tím koho se týká */
+  @media (max-width: 760px) {
+    .zapisy thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .zapisy table, .zapisy tbody, .zapisy tr:not([hidden]), .zapisy td { display: block; }
+    .zapisy tr { padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--line); }
+    .zapisy td { padding: 0; border: 0; }
+    .zapisy .z-datum { color: var(--muted); }
+  }
+</style>

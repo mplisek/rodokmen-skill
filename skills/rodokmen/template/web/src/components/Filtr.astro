@@ -1,0 +1,52 @@
+---
+// Filtr dlouhého seznamu (Zápisy, Domy): text, u zápisů i rod a období. Řádky jsou prvky s [data-filtr] (hledaný text navíc
+// k textu řádku) a volitelně data-rody="slug slug" a data-rok; prázdný oddíl [data-filtr-oddil] se schová.
+// Po každé změně pošle událost „filtr“ s množinou viditelných prvků (mapa domů podle ní skryje značky).
+const { popis, placeholder, rody = [], roky = false } = Astro.props;
+---
+<form class="filtr" role="search" aria-label={popis} autocomplete="off">
+  <input type="search" name="text" placeholder={placeholder} aria-label={placeholder} />
+  {rody.length > 1 && <select name="rod" aria-label="Rod"><option value="">Všechny rody</option>{rody.map((r) => <option value={r.slug}>{r.name}</option>)}</select>}
+  {roky && <span class="filtr-roky"><input type="number" name="od" placeholder="od roku" aria-label="Od roku" min="1500" max="2100" /><span aria-hidden="true">–</span><input type="number" name="do" placeholder="do roku" aria-label="Do roku" min="1500" max="2100" /></span>}
+  <span class="filtr-pocet small muted" aria-live="polite"></span>
+  <button type="reset" hidden>Zrušit filtr</button>
+</form>
+
+<script>
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const form = document.querySelector<HTMLFormElement>('.filtr')!;
+  const radky = [...document.querySelectorAll<HTMLElement>('[data-filtr]')].map((el) => ({
+    el, text: norm(`${el.dataset.filtr} ${el.textContent}`), rody: (el.dataset.rody ?? '').split(' '), rok: Number(el.dataset.rok) || 0 }));
+  const oddily = [...document.querySelectorAll<HTMLElement>('[data-filtr-oddil]')];
+  const pocet = form.querySelector('.filtr-pocet')!, zrusit = form.querySelector<HTMLButtonElement>('button')!;
+  const filtruj = () => {
+    const f = new FormData(form), hodnota = (k: string) => String(f.get(k) ?? '').trim();
+    const slova = norm(hodnota('text')).split(/\s+/).filter(Boolean), rod = hodnota('rod'), od = Number(hodnota('od')), doRoku = Number(hodnota('do'));
+    const aktivni = Boolean(slova.length || rod || od || doRoku);
+    let n = 0;
+    for (const r of radky) {
+      const ano = slova.every((s) => r.text.includes(s)) && (!rod || r.rody.includes(rod)) && (!od || r.rok >= od) && (!doRoku || (r.rok > 0 && r.rok <= doRoku));
+      r.el.hidden = !ano;
+      if (ano) n++;
+    }
+    for (const o of oddily) o.hidden = !o.querySelector('[data-filtr]:not([hidden])');
+    pocet.textContent = !aktivni ? '' : n ? `${n} z ${radky.length}` : 'Nic neodpovídá.';
+    zrusit.hidden = !aktivni;
+    document.dispatchEvent(new CustomEvent('filtr', { detail: new Set(radky.filter((r) => !r.el.hidden).map((r) => r.el)) }));
+  };
+  form.addEventListener('input', filtruj);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  form.addEventListener('reset', () => setTimeout(filtruj));
+  addEventListener('pageshow', filtruj);   // prohlížeč může po návratu vyplnit pole sám
+</script>
+
+<style>
+  .filtr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.8rem 0 1.2rem; }
+  .filtr input, .filtr select, .filtr button { font: inherit; min-height: 2.75rem; padding: 0 0.7rem; border: 1px solid var(--ohraniceni-pole); border-radius: 8px; background: var(--paper); color: var(--ink); }
+  .filtr input[type='search'] { flex: 1 1 16rem; min-width: 0; max-width: 26rem; }
+  .filtr-roky { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .filtr-roky input { width: 6.5rem; }
+  .filtr button { cursor: pointer; }
+  .filtr button:hover { background: var(--accent-soft); }
+  .filtr [hidden] { display: none; }
+</style>

@@ -6,7 +6,7 @@ const { id, showPeople = false, exclude, open = false } = Astro.props;
 const r = records[id];
 ---
 {r && (
-  <article class="rec">
+  <article class="rec" data-zapis>
     <div>
       <div class="meta"><span class="kind">{r.kindName}</span>{r.index && <span class="kind kind-index" title="Jen položka rejstříku – odkaz do knihy, samotný zápis jsme nečetli">rejstřík</span>}{r.date} · {r.archive && r.volume ? r.volume : r.vdesc} · snímek {r.scan}</div>
       <div class="title"><a href={href.record(r.key)}>{r.title}</a></div>
@@ -18,7 +18,7 @@ const r = records[id];
       {exclude && r.roles?.[exclude] && <div class="small muted">Role v zápisu: {r.roles[exclude]}</div>}
     </div>
     {r.img && (
-      <a class="scan" href={r.full ? `/zdroje/${r.key}.jpg` : `/img/${r.key}.jpg`} target="_blank" rel="noopener">
+      <a class="scan" href={r.full ? `/zdroje/${r.key}.jpg` : `/img/${r.key}.jpg`} target="_blank" rel="noopener" data-prohlizec={r.title}>
         <span class="hl-wrap">
           <img src={`/img/${r.key}.jpg`} alt={`Výřez zápisu: ${r.title}`} loading="lazy" />
           {r.boxes.map(([x0, y0, x1, y1]) => <span class="hl" style={`left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`}></span>)}

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Filtr from '../components/Filtr.astro';
 import 'leaflet/dist/leaflet.css';
 import data from '../data/domy.json';
 import stavbyData from '../data/stavby.json';
@@ -37,6 +38,7 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
     {Object.keys(S).length > 0 && <> U domů s dějinami (hostince, rodové usedlosti…) je v seznamu pod mapou rozbalovací
     „Dějiny domu“: držitelé, obyvatelé, co se v domě dělo a co zatím nevíme.</>}</p>
 
+  {domy.length > 5 && <Filtr popis="Filtr domů" placeholder="Obec, číslo popisné nebo jméno" />}
   <div class="dmap" data-domy={payload}></div>
   <div class="dlegend">
     {rody.map((r) => (
@@ -46,11 +48,11 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
 
   <h2>Seznam domů</h2>
   {obce.map((o) => (
-    <section class="obec">
+    <section class="obec" data-filtr-oddil>
       <h3>{o}</h3>
       <ul>
         {domy.filter((d) => d.obec === o).map((d) => (
-          <li id={d.id}>
+          <li id={d.id} data-filtr={d.obec}>
             <span class="dot" style={`background:${barva[d.rod || '']}`}></span>
             <a href="#" data-goto={d.id}><strong>čp. {d.cp}</strong></a>
             {d.predci.length > 0 && <> – {d.predci.map((p, i) => <>{i > 0 && ', '}<a href={`/osoba/${p.slug}/${p.bocni ? '#' + p.bocni : ''}`}>{p.name}</a></>)}</>}
@@ -156,7 +158,8 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   sw.addTo(map);
 
   const on: Record<string, boolean> = Object.fromEntries(rody.map((r: any) => [r.slug, true]));
-  const vidim = (d: any) => on[d.rod || ''];
+  let filtr: Set<string> | null = null;   // domy, které prošly filtrem nad mapou (components/Filtr.astro)
+  const vidim = (d: any) => on[d.rod || ''] && (!filtr || filtr.has(d.id));
   const markers: Record<string, L.Marker> = {};
   const bounds: L.LatLngExpression[] = [];
   for (const d of domy) {
@@ -241,9 +244,24 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   for (const cb of document.querySelectorAll<HTMLInputElement>('.dlegend input')) {
     cb.addEventListener('change', () => { on[cb.dataset.r!] = cb.checked; update(); });
   }
+  document.addEventListener('filtr', (e) => {
+    const nove = new Set([...(e as CustomEvent<Set<HTMLElement>>).detail].map((x) => x.id));
+    if (!filtr && nove.size === domy.length) return;   // nic nevybráno: pohled na mapu neměnit
+    filtr = nove.size === domy.length ? null : nove;
+    const body = domy.filter(vidim).map((d: any) => L.latLng(d.lat, d.lon));
+    if (body.length) map.fitBounds(L.latLngBounds(body), { padding: [50, 50], maxZoom: 16, animate: false });
+    update();
+  });
   const go = (id: string) => {
     const m = markers[id];
     if (!m) return;
+    const d = domy.find((x: any) => x.id === id);
+    if (!vidim(d)) {   // odkaz na dům, který teď skrývá filtr nebo legenda: ukázat ho
+      document.querySelector<HTMLFormElement>('.filtr')?.reset();
+      filtr = null;
+      const cb = document.querySelector<HTMLInputElement>(`.dlegend input[data-r="${d.rod || ''}"]`);
+      if (cb && !cb.checked) cb.click();
+    }
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     map.setView(m.getLatLng(), 17);
     update();

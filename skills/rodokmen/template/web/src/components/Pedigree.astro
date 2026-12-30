@@ -1,7 +1,7 @@
 ---
 // Four columns: the person, parents, grandparents, great-grandparents (Kekulé arithmetic on the root-relative number;
 // a person from RODINA, k = 0, goes through their father/mother links). Boxes in the last column show how many more
-// known generations continue behind them.
+// known generations continue behind them. The .spoj brackets join a child with the father (top) and mother (bottom).
 import { byK, people, href, slot, rodiceSlotu, hloubka, znamych } from '../lib/data.js';
 const { k, slug } = Astro.props;
 let level = [slug ? slot(people[slug]) : { k, p: byK[k] ?? null }];
@@ -13,6 +13,9 @@ const cols = [0, 1, 2, 3].map((d) => {
 const genWord = (n) => (n === 1 ? 'generace' : n < 5 ? 'generace' : 'generací');
 ---
 <div class="pedigree" role="group" aria-label="Rodokmen tři generace nazpět">
+  {[1, 2, 3].map((c) => cols[c - 1].map(({ row, span }) => (
+    <span class="spoj" aria-hidden="true" style={`grid-column:${c + 1};grid-row:${row} / span ${span}`}></span>
+  )))}
   {cols.map((col, c) =>
     col.map(({ sl, span, row }) => {
       const p = sl.p;

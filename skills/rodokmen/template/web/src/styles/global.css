@@ -32,6 +32,7 @@ h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin: 0.2em 0 0.3em; }
 h2 { font-size: 1.5rem; margin: 2rem 0 0.8rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
 h3 { font-size: 1.15rem; margin: 1.4rem 0 0.5rem; }
 img { max-width: 100%; height: auto; }
+h2[id], h3[id], section[id] { scroll-margin-top: calc(var(--vyska-hlavicky) + 0.8rem); }
 :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
 input:focus-visible { outline-offset: 0; }
 .site-header :focus-visible { outline-color: #ffc266; }
@@ -105,7 +106,8 @@ main.wide :is(.lead, .prose, .next-step) { max-width: none; }
 .kind-index { background: transparent; border: 1px dashed #b9a88f; color: #6e6153; }
 
 /* pedigree */
-.pedigree { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); grid-template-rows: repeat(8, minmax(44px, auto)); gap: 4px 10px; overflow-x: auto; }
+.pedigree { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); grid-template-rows: repeat(8, minmax(44px, auto)); gap: 4px 20px; overflow-x: auto; }
+.pedigree .spoj { justify-self: start; align-self: center; width: 11px; height: 50%; margin-left: -15px; border: solid var(--ohraniceni-pole); border-width: 1px 0 1px 1px; border-radius: 4px 0 0 4px; pointer-events: none; }
 .pedigree .box { border-radius: 8px; padding: 0.35rem 0.55rem; font-size: 0.85rem; line-height: 1.25; border: 1px solid var(--line); background: var(--paper); align-self: center; text-decoration: none; color: var(--ink); }
 .pedigree a.box:hover { border-color: var(--accent); }
 .pedigree .box .y { display: block; color: var(--muted); font-size: 0.8rem; }
@@ -159,7 +161,8 @@ th { font-weight: 600; color: #5a4632; background: #f6f0e6; }
 .only-mobile { display: none; }
 .mtree section { margin-bottom: 0.8rem; }
 .mtree h3 { margin: 0.6rem 0 0.4rem; font-size: 1rem; color: var(--muted); }
-.mtree-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mtree-grid { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; }   /* levý sloupec otcova strana, pravý matčina */
+.mtree-strany { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0.4rem 0 0; }
 .mbox { display: block; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid #d8cfc2; border-radius: 8px; padding: 0.4rem 0.55rem; color: var(--ink); text-decoration: none; font-size: 0.9rem; line-height: 1.25; }
 .mbox strong { display: block; font-weight: 600; }
 .mbox span { display: block; color: var(--muted); font-size: 0.8rem; }
