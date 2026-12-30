@@ -4,8 +4,16 @@ node_modules/
 
 # cizí nástroje používané lokálně (rozhodnutí Q18, analyza/navrh-agentu.md)
 .agents/
-.claude/skills/
+/.claude/
+/.codex/
+/.impeccable/
+/.github/agents/
+/.github/hooks/
+/.github/skills/
 skills-lock.json
+
+# mezipaměť nástrojů spuštěných přímo ze skillu (smoke_test.py)
+/skills/rodokmen/pracovni/
 
 # lokální seznam zakázaných řetězců pro scripts/anonymita.py (nepatří do gitu)
 .anonymita-seznam
