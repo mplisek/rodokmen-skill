@@ -1,0 +1,47 @@
+---
+// Přepínač „jen roky / celá data“ u tabulek osob (Předci, Rod). Volba platí pro celý web a pamatuje se v prohlížeči
+// (localStorage, když jde). Tabulky jsou v obalu <div data-zobrazeni="roky">, buňka má obě podoby: .v-roky a .v-data.
+---
+<div class="view-switch" role="group" aria-label="Zobrazení dat">
+  <span class="small muted">Zobrazit Život:</span>
+  <button type="button" data-view="roky" aria-pressed="true">jen roky</button>
+  <button type="button" data-view="data" aria-pressed="false">celá data</button>
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-zobrazeni]');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.view-switch button');
+  const nastav = (v: string) => {
+    if (!box) return;
+    box.dataset.zobrazeni = v;
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    try { localStorage.setItem('predci-zobrazeni', v); } catch {}
+  };
+  let ulozeno = '';
+  try { ulozeno = localStorage.getItem('predci-zobrazeni') || ''; } catch {}
+  if (ulozeno === 'roky' || ulozeno === 'data') nastav(ulozeno);
+  buttons.forEach((b) => b.addEventListener('click', () => nastav(b.dataset.view || 'roky')));
+</script>
+
+<style is:global>
+  .view-switch { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 1rem; }
+  .view-switch button { font: inherit; font-size: 0.88rem; min-height: 2rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: inherit; cursor: pointer; }
+  .view-switch button[aria-pressed='true'] { background: var(--hlavicka); color: #fff; border-color: var(--hlavicka); }
+  [data-zobrazeni] .nowrap { white-space: nowrap; }
+  [data-zobrazeni] .d-cast { display: block; }   /* celá data: narození a úmrtí pod sebou */
+  [data-zobrazeni='data'] .v-roky, [data-zobrazeni='roky'] .v-data { display: none; }
+  /* na mobilu místo tabulky posouvané do strany řádek na dva až tři řádky, kde je vidět všechno */
+  @media (max-width: 760px) {
+    [data-zobrazeni] .table-box thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-zobrazeni] .table-box table, [data-zobrazeni] .table-box tbody { display: block; min-width: 0; }
+    [data-zobrazeni] .table-box colgroup { display: none; }
+    [data-zobrazeni] .table-box tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.7rem; padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--line); }
+    [data-zobrazeni] .table-box td { display: block; padding: 0; border: 0; }
+    [data-zobrazeni] .table-box td:empty { display: none; }
+    [data-zobrazeni] .table-box td.c-k { order: 1; margin-left: auto; }
+    [data-zobrazeni] .table-box td.c-dal { order: 2; }
+    [data-zobrazeni] .table-box td.c-cely { order: 2; flex-basis: 100%; }
+    [data-zobrazeni] .d-cast { display: inline; }
+    [data-zobrazeni] .d-cast + .d-cast::before { content: ' – '; }
+  }
+</style>

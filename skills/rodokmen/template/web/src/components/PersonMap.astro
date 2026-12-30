@@ -37,7 +37,8 @@ const data = JSON.stringify(radky.flatMap((r) => r.mista.map((m) => ({ ...m, naz
   type Pin = { t: string; name: string; lat: number; lon: number; text: string; nazev: string };
   function nakresli(el: HTMLElement) {
     const pins: Pin[] = JSON.parse(el.dataset.pmap!), znak = JSON.parse(el.dataset.znak!);
-    const mapa = L.map(el, { scrollWheelZoom: false, dragging: !matchMedia('(pointer: coarse)').matches });
+    const mapa = L.map(el, { scrollWheelZoom: false, dragging: !matchMedia('(pointer: coarse)').matches, zoomControl: false });
+    L.control.zoom({ zoomInTitle: 'Přiblížit', zoomOutTitle: 'Oddálit' }).addTo(mapa);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
     const obce = new Map<string, Pin[]>();
     for (const x of pins) obce.set(`${x.lat},${x.lon}`, [...(obce.get(`${x.lat},${x.lon}`) ?? []), x]);

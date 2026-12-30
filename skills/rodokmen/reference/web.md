@@ -373,14 +373,14 @@ a pod ním poznámky k té stránce (datum, kdo, text – bez úprav). Přehled 
 
 ## Úpravy vzhledu
 
-Styly `web/src/styles/global.css` (barvy v `:root`), rozložení `web/src/layouts/Base.astro`, stránky `web/src/pages/`.
+Styly `web/src/styles/global.css` (barvy v `:root`, i hlavička), rozložení `web/src/layouts/Base.astro`, menu `web/src/lib/menu.js`, stránky `web/src/pages/`.
 Barvy rodů jsou v `tools/export_web.py` (`LINE_COLORS`) a `tools/fan_chart.py` (`BASE`). Upravuj jen na přání uživatele
 a po úpravě zkontroluj web na mobilu i počítači.
 
 ## Vějíř pro libovolnou osobu
 
 `/vejir/` je vějíř výchozí osoby. Každá další osoba se známým otcem nebo matkou (předek i příbuzný z `RODINA`) má svůj
-vějíř předků na `/vejir/<adresa osoby>/` – odkaz je na její stránce a ve vějíři pole „Vějíř pro jinou osobu“.
+vějíř předků na `/vejir/<adresa osoby>/` – odkaz je na její stránce a ve vějíři tlačítko se jménem osoby.
 SVG kreslí `tools/fan_chart.py <soubor.svg> --web <hrefs> --root <číslo předka nebo zkratka z RODINA>` (volá ho
 `npm run data`, několik vějířů najednou). Vějíř ukazuje nejvýš 13 generací nad osobou
 (11.–13. v tenkých prstencích, jména jsou čitelná po přiblížení).

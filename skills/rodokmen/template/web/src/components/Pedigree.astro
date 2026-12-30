@@ -12,20 +12,20 @@ const cols = [0, 1, 2, 3].map((d) => {
 });
 const genWord = (n) => (n === 1 ? 'generace' : n < 5 ? 'generace' : 'generací');
 ---
-<div class="pedigree" role="list" aria-label="Rodokmen tři generace nazpět">
+<div class="pedigree" role="group" aria-label="Rodokmen tři generace nazpět">
   {cols.map((col, c) =>
     col.map(({ sl, span, row }) => {
       const p = sl.p;
       const style = `grid-column:${c + 1};grid-row:${row} / span ${span}`;
       const more = c === 3 && p ? hloubka(sl) : 0;
       return p ? (
-        <a role="listitem" class={`box ${c === 0 ? 'self' : ''} ${more ? 'has-more' : ''}`} style={style} href={href.person(p.slug)}
+        <a class={`box ${c === 0 ? 'self' : ''} ${more ? 'has-more' : ''}`} style={style} href={href.person(p.slug)}
           title={more ? `Rodokmen pokračuje: ${znamych(sl) - 1} dalších předků` : undefined}>
           {p.name}<span class="y">{p.years || ' '}</span>
           {more > 0 && <span class="more">a dál {more} {genWord(more)} →</span>}
         </a>
       ) : (
-        <span role="listitem" class="box empty" style={style}>?</span>
+        <span class="box empty" style={style}><span aria-label="neznámý předek" role="img">?</span></span>
       );
     })
   )}

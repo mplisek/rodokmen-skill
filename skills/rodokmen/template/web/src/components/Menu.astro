@@ -1,0 +1,134 @@
+---
+// Hlavní menu: na počítači skupiny s rozbalovací nabídkou v jednom řádku, na tabletu a mobilu jedno tlačítko a panel
+// přes celou stránku, kde jsou všechny položky vidět najednou. Obsah skupin: lib/menu.js.
+import { config, stranky } from '../lib/data.js';
+import domyData from '../data/domy.json';
+import { polozkyMenu } from '../lib/menu.js';
+const path = Astro.url.pathname;
+const skupiny = polozkyMenu({ stranky, config, domy: domyData.domy.length > 0, path });
+const uvod = path === '/' ? 'page' : undefined;
+---
+<a class="mn-hledat" href="/hledat/" aria-current={path === '/hledat/' ? 'page' : undefined}>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+  <span>Hledat</span>
+</a>
+<button class="mn-otevrit" type="button" aria-expanded="false" aria-controls="site-nav">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="mn-cary" d="M4 7h16M4 12h16M4 17h16" /><path class="mn-kriz" d="M6 6l12 12M18 6 6 18" /></svg>
+  <span>Menu</span>
+</button>
+<nav id="site-nav" class="mn" aria-label="Hlavní menu">
+  <form class="mn-pole" action="/hledat/" role="search">
+    <input type="search" name="q" placeholder="Jméno, obec, číslo domu…" aria-label="Hledat v rodokmenu" autocomplete="off" enterkeyhint="search" />
+    <button type="submit">Hledat</button>
+  </form>
+  <a class="mn-uvod" href="/" aria-current={uvod}>Úvod</a>
+  {skupiny.map((s) => (
+    <div class:list={['mn-skupina', { aktivni: s.aktivni }]}>
+      {s.polozky.length > 1 ? (
+        <>
+          <button class="mn-nazev" type="button" aria-expanded="false" aria-controls={s.id}>{s.nazev}
+            <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+          </button>
+          <p class="mn-nadpis" id={`${s.id}-n`}>{s.nazev}</p>
+          <ul id={s.id} class="mn-seznam" aria-labelledby={`${s.id}-n`}>
+            {s.polozky.map((p) => <li><a href={p.url} aria-current={p.current}>{p.nazev}</a></li>)}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p class="mn-nadpis" aria-hidden="true">{s.nazev}</p>
+          <a class="mn-jedina" href={s.polozky[0].url} aria-current={s.polozky[0].current}>{s.polozky[0].nazev}</a>
+        </>
+      )}
+    </div>
+  ))}
+</nav>
+
+<script>
+  const html = document.documentElement;
+  const otevrit = document.querySelector<HTMLButtonElement>('.mn-otevrit')!;
+  const nav = document.querySelector<HTMLElement>('.mn')!;
+  const skupiny = [...nav.querySelectorAll<HTMLButtonElement>('.mn-nazev')];
+  const siroke = matchMedia('(min-width: 1001px)');   // stejný zlom jako ve stylech
+
+  const rozbal = (b: HTMLButtonElement | null) => skupiny.forEach((x) => x.setAttribute('aria-expanded', String(x === b)));
+  const panel = (on: boolean) => {
+    html.classList.toggle('menu-otevrene', on);
+    otevrit.setAttribute('aria-expanded', String(on));
+    otevrit.querySelector('span')!.textContent = on ? 'Zavřít' : 'Menu';
+    // obsah pod panelem není vidět, nesmí tedy brát ani klávesnici
+    document.querySelectorAll<HTMLElement>('body > main, body > footer').forEach((e) => { e.inert = on; });
+  };
+  otevrit.addEventListener('click', () => panel(otevrit.getAttribute('aria-expanded') !== 'true'));
+  skupiny.forEach((b) => b.addEventListener('click', () => rozbal(b.getAttribute('aria-expanded') === 'true' ? null : b)));
+  document.addEventListener('click', (e) => { if (!(e.target as Element).closest('.mn-skupina')) rozbal(null); });
+  nav.addEventListener('focusout', (e) => {
+    const kam = e.relatedTarget as Element | null;
+    if (kam && !kam.closest('.mn-skupina')?.contains(e.target as Node)) rozbal(null);
+  });
+  siroke.addEventListener('change', () => { panel(false); rozbal(null); });
+  addEventListener('pageshow', (e) => { if (e.persisted) { panel(false); rozbal(null); } });   // návrat tlačítkem Zpět
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const b = skupiny.find((x) => x.getAttribute('aria-expanded') === 'true');
+      if (b) { rozbal(null); b.focus(); } else if (html.classList.contains('menu-otevrene')) { panel(false); otevrit.focus(); }
+      return;
+    }
+    // klávesa „/“ otevře hledání (ne při psaní do pole)
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    location.href = '/hledat/';
+  });
+</script>
+
+<style>
+  ul { list-style: none; margin: 0; padding: 0; }
+  .mn-hledat, .mn-otevrit { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.7rem; border-radius: 6px;
+    font: inherit; color: var(--hlavicka-text); text-decoration: none; background: none; border: 0; cursor: pointer; flex: none; }
+  .mn-hledat:hover, .mn-otevrit:hover { background: var(--hlavicka-jemna); color: #fff; }
+  .mn-kriz { display: none; }
+  [aria-expanded='true'] .mn-kriz { display: inline; }
+  [aria-expanded='true'] .mn-cary { display: none; }
+
+  @media (min-width: 1001px) {
+    .mn-otevrit, .mn-pole, .mn-nadpis { display: none; }
+    .mn { display: flex; flex: 1; flex-wrap: nowrap; align-items: center; gap: 0.1rem; }
+    .mn-hledat { order: 2; }
+    .mn-skupina { position: relative; }
+    .mn .mn-nazev, .mn .mn-uvod, .mn .mn-jedina { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; padding: 0 0.7rem; font: inherit;
+      color: var(--hlavicka-text); background: none; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    .mn .mn-nazev:hover, .mn .mn-uvod:hover, .mn .mn-jedina:hover, .mn .mn-nazev[aria-expanded='true'] { background: var(--hlavicka-jemna); color: #fff; }
+    .aktivni .mn-nazev, .mn .mn-uvod[aria-current], .mn .mn-jedina[aria-current] { color: #fff; box-shadow: inset 0 -3px 0 -1px var(--hlavicka-linka); border-radius: 6px 6px 0 0; }
+    .mn-nazev svg { transition: transform 0.15s; }
+    .mn-nazev[aria-expanded='true'] svg { transform: rotate(180deg); }
+    .mn-seznam { display: none; position: absolute; top: calc(100% + 0.4rem); left: 0; min-width: 12rem; padding: 0.35rem; background: var(--paper);
+      border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(43, 38, 32, 0.22); }
+    .mn-nazev[aria-expanded='true'] ~ .mn-seznam { display: block; }
+    .mn .mn-seznam a { display: flex; align-items: center; min-height: 2.4rem; padding: 0 0.7rem; color: var(--ink); border: 0; border-radius: 6px; white-space: nowrap; }
+    .mn .mn-seznam a:hover { background: var(--accent-soft); color: var(--ink); }
+    .mn .mn-seznam a[aria-current] { font-weight: 600; background: var(--accent-soft); color: var(--ink); }
+  }
+
+  @media (max-width: 1000px) {
+    .mn-hledat { margin-left: auto; }
+    .mn-hledat span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .mn-hledat { padding: 0; min-width: 2.75rem; justify-content: center; }
+    .mn { display: none; position: fixed; inset: var(--vyska-hlavicky) 0 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); background: var(--bg); }
+    :global(html.menu-otevrene) .mn { display: block; }
+    :global(html.menu-otevrene) .mn-hledat { display: none; }   /* pole hledání je v panelu */
+    .mn-otevrit { margin-right: -0.7rem; }
+    :global(html.menu-otevrene) .mn-otevrit { margin-left: auto; }
+    :global(html.menu-otevrene) { overflow: hidden; }
+    .mn-pole { display: flex; gap: 0.5rem; }
+    .mn-pole input { flex: 1; min-width: 0; font: inherit; min-height: 2.75rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 8px; background: var(--paper); color: var(--ink); }
+    .mn-pole button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 8px; background: var(--hlavicka); color: #fff; }
+    .mn-nazev { display: none; }
+    .mn-nadpis { margin: 0.9rem 0 0.2rem; font: 1.1rem var(--serif); color: var(--nadpis); }
+    .mn-seznam { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.4rem; }
+    .mn .mn-seznam a, .mn .mn-uvod, .mn .mn-jedina { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.8rem; font-size: 1rem;
+      color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+    .mn .mn-uvod { margin-top: 0.8rem; }
+    .mn .mn-seznam a[aria-current], .mn .mn-uvod[aria-current], .mn .mn-jedina[aria-current] { font-weight: 600; color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+  }
+</style>

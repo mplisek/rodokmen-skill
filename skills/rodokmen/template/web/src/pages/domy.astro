@@ -124,7 +124,8 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   const archiv = (sig: string) => (/^MOR/.test(sig) ? 'Moravský zemský archiv' : /^SLE/.test(sig) ? 'Zemský archiv v Opavě' : 'Národní archiv');
   const rod = (slug: string | null) => rody.find((r: any) => r.slug === (slug || '')) || rody[rody.length - 1];
   const DOMY_OD = 13; // od tohoto přiblížení jednotlivé domy, pod ním jedna značka na obec
-  const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.5, maxZoom: 19 });
+  const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.5, maxZoom: 19, zoomControl: false });
+  L.control.zoom({ zoomInTitle: 'Přiblížit', zoomOutTitle: 'Oddálit' }).addTo(map);
   el.addEventListener('wheel', (e) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();

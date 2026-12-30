@@ -14,7 +14,7 @@ const je = !stranky || stranky.denik;   // přístup bez práva denik (nebo prá
     <button type="button" id="denik-razeni" class="btn" aria-live="polite"></button>
     <span id="denik-pocet" class="small muted"></span>
   </div>
-  <div class="table-box small" id="denik-tabulka"><Content /></div>
+  <div class="table-box small" id="denik-tabulka" tabindex="0" role="region" aria-label="Badatelský deník"><Content /></div>
   </>}
   <style>
     .denik-nastroje { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 1rem; }

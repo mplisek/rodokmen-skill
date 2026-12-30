@@ -1,35 +1,45 @@
 ---
 // Vějíř předků jedné osoby (SVG z tools/fan_chart.py) s hledáním, přiblížením a výběrem osoby, pro kterou se zobrazí.
 // Používá ho /vejir/ (výchozí osoba) i /vejir/<adresa osoby>/ (každá osoba se známým rodičem).
-import { people, config } from '../lib/data.js';
-const { svg, title = 'Vějíř předků', current } = Astro.props;
-const names = [...new Set(Object.values(people).filter((p) => p.k > 1).map((p) => p.name))].sort((a, b) => a.localeCompare(b, 'cs'));
+import { people, root, config } from '../lib/data.js';
+const { svg, current = root.slug } = Astro.props;
+const kdo = people[current] ?? root;
 const choices = Object.values(people).filter((p) => p.fan)
-  .map((p) => ({ url: p.fan, label: `${p.name}${p.years ? ' ' + p.years : ''}`, current: p.slug === current }))
-  .sort((a, b) => a.label.localeCompare(b.label, 'cs'));
+  .map((p) => ({ url: p.fan, name: p.name, years: p.years, current: p.slug === kdo.slug }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'cs') || (a.years ?? '').localeCompare(b.years ?? ''));
 ---
 <div class="fan-bar">
-  <strong>{title}</strong>
-  {choices.length > 1 && (
-    <form class="fan-pick" autocomplete="off">
-      <input list="fan-people" placeholder="Vějíř pro jinou osobu…" aria-label="Zobrazit vějíř pro jinou osobu" />
-      <datalist id="fan-people">{choices.map((c) => <option value={c.label} data-url={c.url} />)}</datalist>
-      <button type="submit">Zobrazit</button>
-    </form>
-  )}
-  <form class="fan-search" autocomplete="off">
-    <input list="fan-names" placeholder="Najít předka…" aria-label="Najít předka" />
-    <datalist id="fan-names">{names.map((n) => <option value={n} />)}</datalist>
-    <button type="submit">Najít</button>
+  <h1>Vějíř předků</h1>
+  {choices.length > 1 ? (
+    <div class="fan-osoba">
+      <button type="button" class="fan-zmenit" aria-expanded="false" aria-controls="fan-vyber" title="Zobrazit vějíř jiné osoby">
+        <span>{kdo.name}</span>
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+      </button>
+      <div id="fan-vyber" class="fan-vyber" hidden>
+        <label for="fan-filtr">Čí vějíř ukázat</label>
+        <input id="fan-filtr" type="search" placeholder="Jméno nebo rok" autocomplete="off" />
+        <ul>{choices.map((c) => <li><a href={c.url} aria-current={c.current ? 'page' : undefined}>{c.name}{c.years && <span class="muted small"> {c.years}</span>}</a></li>)}</ul>
+        <p class="small muted" hidden>Nikdo takový tu vějíř nemá.</p>
+      </div>
+    </div>
+  ) : <span>{kdo.name}</span>}
+  <form class="fan-search" autocomplete="off" role="search">
+    <input type="search" placeholder="Najít ve vějíři…" aria-label="Najít předka ve vějíři" enterkeyhint="search" />
+    <span class="fan-pocet small muted" aria-live="polite"></span>
+    <button type="button" data-krok="-1" aria-label="Předchozí nález" hidden>‹</button>
+    <button type="submit" aria-label="Další nález" hidden>›</button>
   </form>
-  <span class="fan-btns">
+</div>
+<div class="fan-plocha">
+  <div class="fan-stage" data-akcelerace={String(config.vejir?.akcelerace ?? 'auto')} set:html={svg} />
+  <div class="fan-hint" aria-hidden="true"></div>
+  <div class="fan-btns">
     <button type="button" data-z="1.5" aria-label="Přiblížit">+</button>
     <button type="button" data-z="0.667" aria-label="Oddálit">−</button>
     <button type="button" data-z="0">Celý</button>
-  </span>
-  <span class="small muted fan-hint">Kolečkem myši přibližujte, tažením posouvejte, klepnutím na jméno otevřete stránku.</span>
+  </div>
 </div>
-<div class="fan-stage" data-akcelerace={String(config.vejir?.akcelerace ?? 'auto')} set:html={svg} />
 
 <script>
   import { FanView } from '../lib/fanview';
@@ -37,12 +47,50 @@ const choices = Object.values(people).filter((p) => p.fan)
   const stage = document.querySelector<HTMLElement>('.fan-stage')!;
   const svg = stage.querySelector('svg')!;
   const fan = new FanView(stage, svg, accelerationEnabled(location.search, stage.dataset.akcelerace, svg.querySelectorAll('text').length));
+  const odkazy = [...svg.querySelectorAll<SVGAElement>('.fan-links a')];
+  const ramecek = (a: SVGAElement) => (a.lastElementChild as SVGGraphicsElement).getBBox();
+  const ukaz = (a: SVGAElement) => { const b = ramecek(a); fan.showSegment({ x: b.x, y: b.y, w: b.width, h: b.height }, Number(a.dataset.f)); };
 
+  // na mobilu by celý vějíř byl nečitelný: začne přiblížený na osobu, rodiče a prarodiče (zbytek ukáže „Celý“ nebo oddálení)
+  if (stage.clientWidth < 600 && odkazy.length > 7) {
+    const b = odkazy.slice(0, 7).map(ramecek);
+    const x = Math.min(...b.map((r) => r.x)), y = Math.min(...b.map((r) => r.y));
+    fan.show({ x, y, w: Math.max(...b.map((r) => r.x + r.width)) - x, h: Math.max(...b.map((r) => r.y + r.height)) - y });
+  }
+
+  // kolečko jako na mapách: samotné posouvá stránku, s Ctrl/⌘ (nebo dvěma prsty na touchpadu) přibližuje
+  const hint = document.querySelector<HTMLElement>('.fan-hint')!;
+  hint.textContent = `Pro přiblížení držte ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} a točte kolečkem`;
+  let hintTimer = 0;
   stage.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) {
+      hint.classList.add('on');
+      clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => hint.classList.remove('on'), 1200);
+      return;
+    }
     e.preventDefault();
+    hint.classList.remove('on');
     // Kolečko zachovává aktuální střed pohledu i po posunutí nebo vyhledání předka (sarsonj/rodokmen-skill#197).
     fan.zoomAt(wheelFactor(e.deltaY, e.deltaMode));
   }, { passive: false });
+
+  // klávesnice: Tab chodí po předcích (pohled jde s nimi), šipky posouvají, + − přibližují, 0 ukáže celý vějíř
+  stage.addEventListener('focusin', (e) => {
+    const a = (e.target as Element).closest<SVGAElement>('.fan-links a');
+    stage.scrollTo(0, 0);   // prohlížeč by jinak posunul obsah plochy
+    if (a?.matches(':focus-visible')) ukaz(a);
+  });
+  stage.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const posun: Record<string, [number, number]> = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] };
+    if (posun[e.key]) fan.panBy(...posun[e.key]);
+    else if (e.key === '+' || e.key === '=') fan.zoomAt(1.5);
+    else if (e.key === '-') fan.zoomAt(0.667);
+    else if (e.key === '0') fan.reset();
+    else return;
+    e.preventDefault();
+  });
 
   // tažení = posun (myš i jeden prst), dva prsty = přiblížení
   const pts = new Map<number, { x: number; y: number }>();
@@ -81,27 +129,100 @@ const choices = Object.values(people).filter((p) => p.fan)
     b.addEventListener('click', () => { const f = Number(b.dataset.z); if (f) fan.zoomAt(f); else fan.reset(); })
   );
 
-  // search: zoom to the ancestor's segment and highlight it
-  const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  document.querySelector('.fan-search')!.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = norm((e.currentTarget as HTMLFormElement).querySelector('input')!.value.trim());
-    if (!q) return;
-    svg.querySelectorAll('.fan-links a.hit').forEach((a) => a.classList.remove('hit'));
-    const hits = [...svg.querySelectorAll<SVGAElement>('.fan-links a')].filter((a) => norm(a.querySelector('title')?.textContent ?? '').includes(q));
-    if (!hits.length) return;
-    hits.forEach((a) => a.classList.add('hit'));
-    const bb = (hits[0].lastElementChild as SVGGraphicsElement).getBBox();
-    fan.showSegment({ x: bb.x, y: bb.y, w: bb.width, h: bb.height }, Number(hits[0].dataset.f));
-  });
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-  // výběr osoby: přejde na její vějíř (jméno s roky z nabídky, nebo aspoň jednoznačná část jména)
-  document.querySelector('.fan-pick')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = norm((e.currentTarget as HTMLFormElement).querySelector('input')!.value.trim());
-    if (!q) return;
-    const opts = [...document.querySelectorAll<HTMLOptionElement>('#fan-people option')];
-    const hit = opts.find((o) => norm(o.value) === q) ?? (opts.filter((o) => norm(o.value).includes(q)).length === 1 ? opts.find((o) => norm(o.value).includes(q)) : undefined);
-    if (hit?.dataset.url) location.href = hit.dataset.url;
+  // hledání ve vějíři: při psaní zvýrazní všechny nálezy a řekne, kolik jich je; Enter a šipky po nich chodí
+  const form = document.querySelector<HTMLFormElement>('.fan-search')!;
+  const pole = form.querySelector('input')!, pocet = form.querySelector<HTMLElement>('.fan-pocet')!, kroky = form.querySelectorAll('button');
+  let hits: SVGAElement[] = [], ktery = -1;
+  const popis = () => {
+    pocet.textContent = !norm(pole.value) ? '' : !hits.length ? 'nenalezeno' : ktery < 0 ? `nálezů: ${hits.length}` : `${ktery + 1} z ${hits.length}`;
+    kroky.forEach((b) => { b.hidden = !hits.length; });
+  };
+  pole.addEventListener('input', () => {
+    hits.forEach((a) => a.classList.remove('hit'));
+    const slova = norm(pole.value).split(/\s+/).filter(Boolean);
+    hits = slova.length ? odkazy.filter((a) => { const n = norm(a.querySelector('title')?.textContent ?? ''); return slova.every((s) => n.includes(s)); }) : [];
+    hits.forEach((a) => a.classList.add('hit'));
+    ktery = -1;
+    popis();
   });
+  const krok = (o: number) => {
+    if (!hits.length) return;
+    ktery = ktery < 0 ? (o > 0 ? 0 : hits.length - 1) : (ktery + o + hits.length) % hits.length;
+    ukaz(hits[ktery]);
+    popis();
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); krok(1); });
+  form.querySelector('[data-krok]')!.addEventListener('click', () => krok(-1));
+
+  // výběr osoby: seznam odkazů na vějíře s filtrem
+  const zmenit = document.querySelector<HTMLButtonElement>('.fan-zmenit'), vyber = document.querySelector<HTMLElement>('.fan-vyber');
+  if (zmenit && vyber) {
+    const filtr = vyber.querySelector('input')!, nic = vyber.querySelector('p')!;
+    const osoby = [...vyber.querySelectorAll('li')].map((li) => ({ li, n: norm(li.textContent ?? '') }));
+    const otevri = (on: boolean) => {
+      vyber.hidden = !on;
+      zmenit.setAttribute('aria-expanded', String(on));
+      if (on) { filtr.focus(); vyber.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }
+    };
+    zmenit.addEventListener('click', () => otevri(vyber.hidden));
+    filtr.addEventListener('input', () => {
+      const slova = norm(filtr.value).split(/\s+/);
+      let n = 0;
+      for (const o of osoby) { o.li.hidden = !slova.every((s) => o.n.includes(s)); if (!o.li.hidden) n++; }
+      nic.hidden = n > 0;
+    });
+    vyber.addEventListener('keydown', (e) => {
+      const viditelne = osoby.filter((o) => !o.li.hidden).map((o) => o.li.querySelector('a')!);
+      const i = viditelne.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === 'Enter' && document.activeElement === filtr) viditelne[0]?.click();
+      else if (e.key === 'ArrowDown') viditelne[Math.min(i + 1, viditelne.length - 1)]?.focus();
+      else if (e.key === 'ArrowUp') (i > 0 ? viditelne[i - 1] : filtr).focus();
+      else return;
+      e.preventDefault();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vyber.hidden) { otevri(false); zmenit.focus(); } });
+    document.addEventListener('click', (e) => { if (!vyber.hidden && !(e.target as Element).closest('.fan-osoba')) otevri(false); });
+  }
 </script>
+
+<style is:global>
+  /* stránka vějíře vyplní okno: hlavička, lišta a zbytek plocha */
+  body:has(main.full) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  main.full { flex: 1; width: 100%; display: flex; flex-direction: column; }
+  .fan-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .fan-bar h1 { font-size: 1.15rem; margin: 0; }
+  .fan-bar button, .fan-btns button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; font: inherit; color: var(--ink); min-height: 2.5rem; min-width: 2.5rem;
+    padding: 0 0.7rem; border: 1px solid var(--ohraniceni-pole); border-radius: 6px; background: var(--paper); cursor: pointer; }
+  .fan-bar button:hover, .fan-btns button:hover { background: var(--accent-soft); }
+  .fan-bar [hidden] { display: none; }
+  .fan-bar input { font: inherit; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--ohraniceni-pole); border-radius: 6px; background: var(--paper); color: var(--ink); }
+  .fan-osoba { position: relative; min-width: 0; }
+  .fan-zmenit { font-weight: 600 !important; max-width: 100%; }
+  .fan-zmenit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fan-zmenit svg { flex: none; }
+  .fan-vyber { position: absolute; top: calc(100% + 0.4rem); left: 0; z-index: 20; width: 21rem; max-width: calc(100vw - 2rem); padding: 0.8rem; background: var(--paper);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(43, 38, 32, 0.22); }
+  .fan-vyber label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+  .fan-vyber input { width: 100%; }
+  .fan-vyber ul { list-style: none; margin: 0.5rem 0 0; padding: 3px; max-height: min(45vh, 22rem); overflow-y: auto; }
+  .fan-vyber a { display: block; padding: 0.55rem 0.5rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
+  .fan-vyber a:hover, .fan-vyber a[aria-current] { background: var(--accent-soft); }
+  .fan-vyber a[aria-current] { font-weight: 600; }
+  .fan-search { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+  .fan-search input { width: 15rem; min-width: 0; }
+  .fan-pocet:not(:empty) { white-space: nowrap; }
+  .fan-plocha { position: relative; flex: 1; min-height: 20rem; }
+  .fan-plocha .fan-stage { position: absolute; inset: 0; }
+  .fan-btns { position: absolute; right: 1rem; bottom: 1rem; z-index: 5; display: flex; gap: 0.3rem; }
+  .fan-hint { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 1rem; text-align: center; background: rgba(0, 0, 0, 0.45); color: #fff;
+    font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  .fan-hint.on { opacity: 1; }
+  @media (max-width: 760px) {
+    .fan-bar { padding: 0.5rem 0.8rem; flex-wrap: wrap; }
+    .fan-osoba { flex: 1; }
+    .fan-search { width: 100%; }
+    .fan-search input { flex: 1; width: 0; }
+  }
+</style>

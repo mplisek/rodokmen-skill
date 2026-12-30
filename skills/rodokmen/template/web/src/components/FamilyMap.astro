@@ -32,7 +32,8 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
     // Gesture handling: page scroll stays page scroll. Zoom with Ctrl/⌘ + wheel (or trackpad pinch),
     // on touch devices move the map with two fingers; otherwise show a short hint.
     const touch = window.matchMedia('(pointer: coarse)').matches;
-    const map = L.map(el, { scrollWheelZoom: false, dragging: !touch, tap: false });
+    const map = L.map(el, { scrollWheelZoom: false, dragging: !touch, tap: false, zoomControl: false });
+    L.control.zoom({ zoomInTitle: 'Přiblížit', zoomOutTitle: 'Oddálit' }).addTo(map);
     const hint = L.DomUtil.create('div', 'fmap-hint', el);
     hint.textContent = touch ? 'Mapu posunete dvěma prsty' : `Pro přiblížení mapy držte ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} a točte kolečkem`;
     let hintTimer = 0;
@@ -81,7 +82,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],
         });
-        const marker = L.marker([pl.lat, pl.lon], { icon, keyboard: false });
+        const marker = L.marker([pl.lat, pl.lon], { icon });
         const sections = shown.map((ln: { k: number; people: string[] }) => {
           const line = lines[ln.k] ?? lines[0];
           const head = line.slug ? `<a href="/rod/${esc(line.slug)}/">${esc(line.name)}</a>` : esc(line.name);
@@ -96,6 +97,8 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
           { maxHeight: 300 }
         );
         marker.bindTooltip(`${esc(pl.name)}${count ? ` (${count})` : ''} · ${shown.map((ln: { k: number }) => esc((lines[ln.k] ?? lines[0]).name)).join(', ')}`);
+        // značka jde vybrat klávesou Tab a otevřít Enterem; popis až při vykreslení, dřív prvek neexistuje
+        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', `${pl.name}, předků: ${count}`));
         layer.addLayer(marker);
       }
     };
@@ -118,7 +121,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
     font: 600 1.05rem system-ui, sans-serif; text-align: center; padding: 1rem; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
   .fmap-hint.on { opacity: 1; }
   .fmap-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.6rem 0; font-size: 0.9rem; }
-  .fmap-legend label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+  .fmap-legend label { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.75rem; cursor: pointer; }
   .fmap-legend .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 1px solid #3b2e22; }
   .leaflet-popup-content { font-size: 0.85rem; line-height: 1.4; }
   .leaflet-popup-content .y { color: #6e6153; }

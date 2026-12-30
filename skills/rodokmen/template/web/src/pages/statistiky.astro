@@ -8,7 +8,7 @@ const cz = (n) => (n == null ? '–' : String(n).replace('.', ','));
 const MS = ['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
 const pct = (v, max) => (max ? Math.max(2, Math.round((v / max) * 100)) : 0);
 const maxOf = (arr) => Math.max(1, ...arr.map((x) => x.count));
-const groupColor = { 'zemědělství': '#7a9a4a', 'řemeslo': '#8a5a2b', 'doprava': '#3f6d8a', 'dělník': '#6e6153', 'úřad a služby': '#6a4f8a', 'obchod': '#a07a2a', 'les': '#3f7a5a' };
+const groupColor = { 'zemědělství': '#56732c', 'řemeslo': '#8a5a2b', 'doprava': '#3f6d8a', 'dělník': '#6e6153', 'úřad a služby': '#6a4f8a', 'obchod': '#85621a', 'les': '#38704f' };
 // jména mohou pocházet z importu GEDCOM – do HTML jen escapovaná
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const person = (r) => `<a href="${href.person(r.slug)}">${esc(r.name)}</a>`;
@@ -28,7 +28,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
     Počítá se jen z údajů, které o předcích opravdu máme, takže čísla jsou orientační.</p>
 
   <div class="stat-tiles">
-    {[[p.predku, 'předků v rodokmenu'], [p.dolozeno, 'doloženo z matrik'], [p.predku ? p.generaci + 1 : 0, 'generací'],
+    {[[p.predku, 'osob v přímé linii'], [p.dolozeno, 'doloženo z matrik'], [p.predku ? p.generaci + 1 : 0, 'generací'],
       [p.nejstarsi_narozeni, 'nejstarší narození'], [p.zapisu, 'přečtených zápisů'], [p.prijmeni, 'rodových příjmení']]
       .filter(([v]) => v).map(([v, t]) => <div class="tile"><b>{v}</b><span>{t}</span></div>)}
   </div>
@@ -215,5 +215,6 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
   .mbar { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
   .mlbl { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
   .small { font-size: 0.85rem; }
-  @media (max-width: 560px) { .bar-row { grid-template-columns: 6.5rem 1fr auto; } }
+  @media (max-width: 560px) { .bar-row { grid-template-columns: 6.5rem minmax(2rem, 1fr) auto; } }
+  @media (max-width: 360px) { .val { white-space: normal; } .bar-row { grid-template-columns: 5.5rem minmax(2rem, 1fr) minmax(0, 7rem); } }
 </style>

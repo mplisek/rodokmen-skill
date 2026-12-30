@@ -18,6 +18,7 @@ const title = [father?.name ?? (f.fatherUnknown ? 'otec neuveden' : 'neznámý o
   <p class="crumbs">Rodina{line && <> · <a href={href.line(line.slug)}>rod {line.name}</a></>}</p>
   <h1>{title}</h1>
 
+  <h2>Rodiče</h2>
   <div class="grid2">
     {[father, mother].map((p, i) => (
       <div class="card">

@@ -1,24 +1,10 @@
 ---
 import '../styles/global.css';
-import { config, stats, docs, stranky } from '../lib/data.js';
-import domyData from '../data/domy.json';
+import { config, stats } from '../lib/data.js';
+import Menu from '../components/Menu.astro';
 import Poznamky from '../components/Poznamky.astro';
 const siteName = config.nazev || 'Rodokmen';
 const { title, description = config.popis || siteName, wide = false, wider = false, full = false } = Astro.props;
-const path = Astro.url.pathname;
-const storyMenu = config.pribeh?.menu || (config.maVicePribehu ? 'Příběhy' : 'Příběh rodu');
-// položka menu jen u stránky, která má v této verzi webu data (site.stranky z export_web.py; starší data bez něj = vše)
-const ma = (k, vychozi = true) => (stranky ? !!stranky[k] : vychozi);
-const groups = [
-  [['/', 'Úvod'], ...(ma('novinky', false) ? [['/novinky/', 'Co je nového']] : []), ...(ma('pribeh', config.maPribeh) ? [['/pribehy/', storyMenu]] : []), ...(ma('zajimavosti') ? [['/zajimavosti/', 'Zajímavosti']] : []),
-   ...(ma('statistiky') ? [['/statistiky/', 'Statistiky']] : []), ...(ma('osobnosti') ? [['/osobnosti/', 'Osobnosti']] : [])],
-  [...(ma('rody') ? [['/rody/', 'Rody']] : []), ...(ma('mapa') ? [['/mapa/', 'Mapa']] : []), ...(domyData.domy.length > 0 ? [['/domy/', 'Domy']] : []),
-   ...(ma('vejir') ? [['/vejir/', 'Vějíř']] : []), ...(ma('osa') ? [['/osa/', 'Časová osa']] : []),
-   ...(ma('predci') ? [['/predci/', 'Předci']] : []), ...(ma('jmena') ? [['/jmena/', 'Jména']] : []), ...(ma('prijmeni', false) ? [['/prijmeni/', 'Příjmení']] : []), ...(ma('zapisy') ? [['/zapisy/', 'Zápisy']] : []), ...(ma('dokumenty', docs.length > 0) ? [['/dokumenty/', 'Dokumenty']] : []),
-   ...(ma('hledame') ? [['/hledame/', 'Co hledáme']] : []), ...(ma('najit', false) ? [['/co-najit/', 'Co ještě najít']] : []), ...(ma('poznamky', !!config.poznamky) ? [['/poznamky/', 'Poznámky']] : [])],
-  [['/hledat/', 'Hledat']],
-];
-const current = (url) => ((url === '/' ? path === '/' : path.startsWith(url)) ? 'page' : undefined);
 ---
 <!doctype html>
 <html lang="cs">
@@ -31,31 +17,12 @@ const current = (url) => ((url === '/' ? path === '/' : path.startsWith(url)) ? 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%235B4A3A'/><path d='M16 8v16M9 14l7-6 7 6' stroke='%23FBF8F2' stroke-width='2.5' fill='none'/></svg>" />
   </head>
   <body>
+    <a class="preskocit" href="#obsah">Přeskočit na obsah</a>
     <header class="site-header">
       <a class="brand" href="/">{siteName}</a>
-      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
-      <nav id="site-nav">
-        {groups.map((g, i) => (
-          <div class={`nav-group nav-group-${i + 1}`}>
-            {g.map(([url, label]) => <a href={url} aria-current={current(url)}>{label}</a>)}
-          </div>
-        ))}
-      </nav>
+      <Menu />
     </header>
-    <script>
-      const btn = document.querySelector<HTMLButtonElement>('.menu-btn');
-      btn?.addEventListener('click', () => {
-        const open = document.body.classList.toggle('nav-open');
-        btn.setAttribute('aria-expanded', String(open));
-      });
-      // klávesa „/“ otevře hledání (ne při psaní do pole)
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
-        e.preventDefault();
-        location.href = '/hledat/';
-      });
-    </script>
-    <main class={full ? 'full' : wide || wider ? 'wide' : ''} data-pagefind-body>
+    <main id="obsah" tabindex="-1" class={full ? 'full' : wide || wider ? 'wide' : ''} data-pagefind-body>
       <slot />
     </main>
     {config.poznamky && <Poznamky />}
