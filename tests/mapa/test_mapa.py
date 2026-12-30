@@ -60,6 +60,26 @@ PRIPADY = [   # (název, údaje, muž?, obce na mapě)
      True, ["Střelná"]),
     ("poddaní panství", ["rodiče Jan a Marie; poddaní do Hořic", "sedlák ve Střelné"], True, ["Střelná"]),
     ("matka: „matka Marie z …“", ["matka Marie z Bašnic"], True, []),
+    ("vrchnost není bydliště", ["podruh v Hořicích, poddaný pánů z Chlumu"], True, ["Hořice"]),
+    ("panství není bydliště", ["chalupník v Hořicích, panství Chlum"], True, ["Hořice"]),
+    ("domovská příslušnost není bydliště", ["1870 podruh v Hořicích, domovská příslušnost do Bašnic"], True, ["Hořice"]),
+    ("„poddaný v …“ je bydliště", ["poddaný v Hořicích, panství Chlum, 1730"], True, ["Hořice"]),
+    ("„poddaný“ na konci údaje neovlivní další údaj", ["z Hořic, poddaný", "Bašnice 1710–1730"], True, ["Bašnice", "Hořice"]),
+    ("citace se snímkem", ["* 1760 Bašnice, dcera Karla (Hořice 12 sn. 34)"], False, ["Bašnice"]),
+    ("citace se signaturou", ["* 1758 Bašnice (Hořice sign. 1234 sn. 56)"], True, ["Bašnice"]),
+    ("zapsáno v matrice", ["× 1715 Bašnice (zapsáno v matrice Hořic), Marie"], True, ["Bašnice"]),
+    ("číslo domu není citace", ["chalupník, Hořice 36, sňatek 1790", "* 1790 Bašnice 12"], True, ["Bašnice", "Hořice"]),
+    ("rok za obcí není citace", ["Hořice 1730–1740, sedlák"], True, ["Hořice"]),
+    ("křest ve farní obci", ["* 3. 2. 1775 Bašnice čp. 1, pokřtěn v Hořicích jako Václav"], True, ["Bašnice"]),
+    ("křest, když obec narození neznáme", ["* 3. 2. 1775, pokřtěn v Hořicích"], True, ["Hořice"]),
+    ("samotný křest", ["křest 1750 Hořice"], True, ["Hořice"]),
+    ("farnost je jako fara", ["v Bašnicích (farnost Hořice), 1710"], True, ["Bašnice"]),
+    ("ve farnosti", ["sedlák v Bašnicích ve farnosti Hořice"], True, ["Bašnice"]),
+    ("hrabě a vrchnost", ["podruh v Hořicích, poddaný hraběte z Chlumu", "sloužil u vrchnosti Bašnice"], True, ["Hořice"]),
+    ("další obec za křtem zůstává", ["* 1773 Hořice, pokřtěn 5. 6., později sedlák v Bašnicích"], True, ["Bašnice", "Hořice"]),
+    ("obec za závorkou s křtem zůstává", ["* 1773 Hořice (křtěn 5. 6.), vyrostl v Bašnicích"], True, ["Bašnice", "Hořice"]),
+    ("matrikář není matrika", ["matrikář Hořice"], True, ["Hořice"]),
+    ("nenalezený zápis místo nemaže", ["* 1801 Hořice, nenalezen v rejstříku"], True, ["Hořice"]),
 ]
 for nazev, fakty, muz, cekam in PRIPADY:
     vyslo = obce(fakty, muz)
@@ -67,6 +87,8 @@ for nazev, fakty, muz, cekam in PRIPADY:
 
 t = ew.vlastni_text(["* 1790 Bašnice (fara Prčice, okres Benešov)"], True)
 ok("mapa_fary: fara se počítá, okres ne", [n for n, rx in MISTA.items() if ew.zil_v(t, re.compile(rx), True)] == ["Prčice", "Bašnice"])
+t = ew.vlastni_text(["* 3. 2. 1775 Bašnice, pokřtěn v Hořicích, panství Chlum"], True)
+ok("mapa_fary: obec křtu se počítá, panství ne", [n for n, rx in MISTA.items() if ew.zil_v(t, re.compile(rx), True)] == ["Hořice", "Bašnice"])
 
 # kontrola.py vypíše všechny předky bez vlastní obce (dřív jen 3) a obec matky se nepočítá
 d = tempfile.mkdtemp(prefix="mapa_kontrola_")

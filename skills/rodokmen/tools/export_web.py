@@ -616,7 +616,7 @@ def zijici(y, note="", facts=()):
 # z Hovězí“) a u muže obec nevěsty („× 1758 Hořice Kateřina z Bašnic“). U ženy obec muže zůstává – po svatbě
 # obvykle žila u něj. Nejisté jméno „(?)“ vzor nepřeruší („a Marie Josífkové (?) z Humpolce“).
 MISTO_CIZI = re.compile(r"(?:\bu|\bfara|\bokres|\boddíl|\bsňatků|\brodu z)\s+$")
-FARA = re.compile(r"\bfara\s+$")
+FARA = re.compile(r"\b(?:fara|farnost[ií]?)\s+$")
 _Q = r"(?:\s*\(\?\))?"
 _JMENO = r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]\w+"
 # Rodná obec matky jen ve větě o rodičích („syn Jana a Marie roz. Nováková z Bašnic“, „matka Marie z Bašnic“); vlastní
@@ -628,11 +628,21 @@ RODINA = re.compile(rf"\b(?:a|matka)\s+{_JMENO}(?:\s+{_JMENO}){{0,3}}{_Q}(?:\s+r
 NEVESTA = re.compile(rf"(^×[^,;()]*\(ze?\s+[^()]+\)(?=\s+{_JMENO}))|(?<!ženich )\bze?\s+[^,;()]+")
 
 
+# „panství X“, „mimo X“, „poddaný pánů z X“, „domovská příslušnost do X“ – osoba tam nežila (originál #357)
+VRCHNOST = re.compile(r"\b(?:mimo|panství|vrchnost\w*|poddan\w+(?:\s+(?:k|do))?|(?:pán[ůa]|hraběte|hrabat|knížete|knížat)\s+ze?"
+                      r"|(?:domovsk\w+\s+(?:obec|obce|obci|list\w*|práv\w*|přísluš\w*)|příslušn\w+)(?:\s+(?:do|k|v|ve|z|ze))?)[\s:]+$", re.I)
+# Název knihy, ze které údaj je: „(Hořice 12 sn. 34)“, „zapsáno v matrice Hořic“, „podle rejstříku Hořice 7“
+CITACE = re.compile(r"\w*\s+(?:sign\.|(?:[A-Z]{1,3}\s?)?\d[\d/]*(?:\s+[NOZ]\b|(?:\s+[NOZ])?,?\s+(?:sn|pag|fol|str)\.))")
+CITACE_PRED = re.compile(r"\b(?:matri(?:k|c)(?!ář)\w*|rejstřík\w*|knih\w*\s+(?:narozen|křt|pokřt|oddan|sňat|zemřel|úmrt)\w*)\s+$", re.I)
+# „* 3. 2. 1775 Bašnice, pokřtěn v Hořicích“ – obec narození známe, za „pokřtěn“ je jen fara (s mapa_fary se počítá)
+KREST_JINDE = re.compile(r"^\s*\*.*?\d{4}\s+(?:ve?\s+)?[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ].*\b(?:pokřtěna?|křtěna?|křest)\b[^,;)]*$")
+
+
 # Kde se událost stala osobě, poví začátek věty; co následuje o lidech kolem zápisu (kmotři, svědci, oddávající, vrchnost,
 # u muže nevěsta), jsou cizí obce: „kmotr Jan Kolář z Lhoty“, „svědci … z Dolan“, „poddaní lhotského panství“.
 OKOLNOSTI = re.compile(r"^\s*(?:\w+\s+)?okolnosti zápisu\s*:")
 KOLEM_ZAPISU = (r"\b(?:kmot[rř]|svěd[ek]|svědc|družb|družič|řečník|factor|oddáv|oddal|křtil|pokřtil|zaopat[rř]|porodní b|bába|souhlas|svolil|"
-                r"přítomn|poddan|ohlášk|na rukou ho držel{})[^;]*")
+                r"přítomn|poddan(?![ýá]\s+ve?\s)|ohlášk|na rukou ho držel{})[^;]*")
 KOLEM_MUZ, KOLEM_ZENA = re.compile(KOLEM_ZAPISU.format("|nevěst")), re.compile(KOLEM_ZAPISU.format(""))
 
 
@@ -649,13 +659,20 @@ def vlastni_text(fakty, muz):
             # a „× 1653 Rakovník (ze Šanova) Justýna“ – závorka před jménem nevěsty – je také původ ženicha
             f = re.sub(r"×[^;]*", lambda m: NEVESTA.sub(lambda n: n.group(1) or "", m.group()), f)
         out.append(f)
-    return " ".join(out)
+    return "\n".join(out)   # údaj na řádek: konec jednoho („…, poddaný“) nesmí ovlivnit obec na začátku dalšího
 
 
 def zil_v(text, rx, fary=False):
-    """Obec `rx` je ve vlastním textu osoby jinde než za „fara“, „okres“, „u“ (Chlum u Hořic)…
-    S `fary` (web.json: mapa_fary) se počítá i obec za „fara“ – místo křtu nebo sňatku."""
-    return any(fary and FARA.search(text[:m.start()]) or not MISTO_CIZI.search(text[:m.start()]) for m in rx.finditer(text))
+    """Obec `rx` je ve vlastním textu osoby jinde než za „fara“, „okres“, „u“ (Chlum u Hořic)…, za „panství“
+    nebo v názvu knihy. S `fary` (web.json: mapa_fary) se počítá i obec za „fara“ – místo křtu nebo sňatku."""
+    def plati(udaj, a, b):
+        pred = udaj[:a]
+        if VRCHNOST.search(pred) or CITACE.match(udaj, b) or CITACE_PRED.search(pred):
+            return False
+        if FARA.search(pred) or KREST_JINDE.search(pred):
+            return fary
+        return not MISTO_CIZI.search(pred)
+    return any(plati(udaj, *m.span()) for udaj in text.split("\n") for m in rx.finditer(udaj))
 
 
 def full_dates(p):
