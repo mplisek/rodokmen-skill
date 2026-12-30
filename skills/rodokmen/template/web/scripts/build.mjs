@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { npx as spustNpx, python } from "./python.mjs";
+import { zamkni } from "./zamek.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
 // Windows drží čerstvě sestavenou složku (antivirus, náhled): mazání párkrát zopakovat místo pádu na EPERM
@@ -53,6 +54,7 @@ const cfgPath = join(web, "..", "data", "web.json");
 const cfg = existsSync(cfgPath) ? JSON.parse(readFileSync(cfgPath, "utf8")) : {};
 const vicePristupu = Array.isArray(cfg.pristupy) && cfg.pristupy.length > 0;
 
+const odemkni = zamkni(nahled ? "npm run nahled" : "npm run build");
 if (nahled) {
   if (pristupArg) exportuj("--pristup", pristupArg);
   else exportuj();
@@ -61,6 +63,7 @@ if (nahled) {
   const kontrola = spawnSync(process.execPath, [join(web, "scripts", "over_css.mjs")], { cwd: web, stdio: "inherit" });
   if (kontrola.status !== 0) process.exit(kontrola.status ?? 1);
   if (pristupArg) exportuj();   // zpět data celého rodokmenu (npm run dev)
+  odemkni();   // běžící náhled už jen čte dist/, další sestavení smí začít
   // --ignore-lock: Astro 7 jinak pustí jen jeden náhled na projekt (druhý – třeba uživatelův vedle toho, který Claude nechal
   // běžet na pozadí – skončí chybou „Another astro preview server is already running“)
   npx("astro", "preview", "--ignore-lock", ...(port ? ["--port", port] : []));
@@ -82,6 +85,7 @@ if (nahled) {
   const chybi = ids.flatMap((id) => ["index.html", "prihlaseni.html"]
     .filter((f) => !existsSync(join(web, "dist", "_p", id, f))).map((f) => `dist/_p/${id}/${f}`));
   if (chybi.length) {
+    exportuj();   // web/src nesmí zůstat s daty posledního přístupu
     console.error(`\nCHYBA: neúplně sestavený web, chybí ${chybi.join(", ")}. Sestav ho znovu (npm run build); opakuje-li se to,`
       + " je nejspíš soubor zamčený synchronizací (OneDrive) – pozastav ji nebo měj projekt mimo synchronizovanou složku.");
     process.exit(1);

@@ -1,5 +1,6 @@
 // `npm run data`: spustí ../tools/export_web.py (data → web). Argumenty se předají dál (např. -- --nasazeni).
 import { python } from "./python.mjs";
+import { zamkni } from "./zamek.mjs";
 
 // Astro 7 a lockfile potřebují Node ≥ 22.23.4 (reference/instalace.md) – říct to hned a srozumitelně, ne až chybou při `astro build`.
 const [maj, min, patch] = process.versions.node.split(".").map(Number);
@@ -9,5 +10,6 @@ if (maj < 22 || (maj === 22 && (min < 23 || (min === 23 && patch < 4)))) {
   process.exit(1);
 }
 
+zamkni("npm run data");
 const run = python("export_web.py", process.argv.slice(2));
 process.exit(run.status ?? 1);

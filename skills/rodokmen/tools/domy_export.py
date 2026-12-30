@@ -197,8 +197,9 @@ def main():
     for (o, cp), c in sorted(chybi.items(), key=lambda x: (min(x[1]["roky"]) if x[1]["roky"] else 9999, x[0][0], x[0][1])):
         rok = f"{min(c['roky'])}" if c["roky"] else "?"
         lines.append(f"{o} čp. {cp}\t{rok}\t{'; '.join(c['kdo'][:4])}")
-    open(os.path.join(SRC, "chybi.txt"), "w", encoding="utf-8", newline="\n").write(
-        "# Adresy zmíněné v rodokmenu, které nejsou v domy.geojson (obec, čp., nejstarší rok, kdo)\n" + "\n".join(lines) + "\n")
+    if (site.get("pristup") or {}).get("id", "vse") == "vse":   # verze přístupu zná jen své adresy, úplný seznam by zkrátila
+        with open(os.path.join(SRC, "chybi.txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("# Adresy zmíněné v rodokmenu, které nejsou v domy.geojson (obec, čp., nejstarší rok, kdo)\n" + "\n".join(lines) + "\n")
     print(f"domy: {len(domy)} adres; {sum(1 for d in domy if any(not p.get('bocni') for p in d['predci']))} s předkem, "
           f"{sum(1 for d in domy if d['zapisy'])} se zápisem; {len(osoby_domy)} osob s domem; "
           f"chybí na mapě {len(chybi)} adres (data/domy/chybi.txt)"
