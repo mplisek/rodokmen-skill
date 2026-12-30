@@ -747,7 +747,7 @@ def main():
             vzory += [re.compile(e.get("re") or re.escape(n))] if "lat" in e else []
         except re.error:   # špatný výraz hlásí kontrola míst níž
             pass
-    # jméno ženy: rodné příjmení, ne „Marie Tesařová (Plíšková)“ (příjmení po sňatku je vidět u manžela)
+    # jméno ženy: rodné příjmení, ne „Marie Malá (Nováková)“ (příjmení po sňatku je vidět u manžela)
     for kde, o in [(f"osoba {k}", p) for k, p in P.items()] + [(f"RODINA '{k}'", o) for k, o in ns.get("RODINA", {}).items()]:
         m = re.search(r"\((\w+(?:ová|á))\)\s*$", o.get("n", ""))
         if m:

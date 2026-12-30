@@ -84,11 +84,11 @@ P = {
   i když 16/17 ještě neznáme. `partner` jen pro partnery bez společného dítěte. Zapsat jde
   i celá větev od sourozence předka až do 20. století. Každá osoba z RODINA má **vlastní stránku**
   (adresa: jméno a první rok z `y`) a u všech osob – předků i příbuzných – web stejně počítá **Děti**, **Sourozence**
-  (i nevlastní) a **Manželství** z toho, kdo je čí otec a matka. Volitelné `v="manželka Václava Culka"` = vztah na
+  (i nevlastní) a **Manželství** z toho, kdo je čí otec a matka. Volitelné `v="manželka Václava Krále"` = vztah na
   stránce osoby (jinak ho web odvodí: „sestra osoby Jan Novák“). Žijící jen jménem a rokem narození (web to vynutí sám;
   výjimka se souhlasem `souhlas={…}`, ruční `soukrome=True` a údaj `"(soukromé) …"` – `soukromi.md`).
 - `PARTNERI` (volitelné) – sňatky s podrobnostmi, i mezi předky (druhé manželství):
-  `dict(a=44, b="rosalie-culkova", rok=1850, misto="Libice", konec="ovdověl 1860")`; `a`/`b` = číslo z `P` nebo zkratka
+  `dict(a=44, b="rozalie-kralova", rok=1850, misto="Holice", konec="ovdověl 1860")`; `a`/`b` = číslo z `P` nebo zkratka
   z RODINA. Na stránce osoby v kartě Manželství („sňatek 1850, Holice, ovdověl 1860“); u žijících bez roku a místa. U předka v `P` lze zapsat `sour="hotovo"` / `"částečně"` (stav hledání sourozenců).
 - `SIDE` – jen poznámky, které do RODINA nejdou (nejistý vztah, celá větev jednou větou); zakládá a mění je
   `oprava.py` (`"skupina": "SIDE"`, klíč celé jméno):
@@ -248,7 +248,7 @@ vidět jako popisek, vyplň ho (stejně jako `t` u bočních příbuzných).
 Obrázek ulož přes `vyrez.py dokumenty/<sken>.jpg foto_svatba_1919` (vznikne `vyrezy/` i `zdroje/`).
 Doklady s rodnými čísly a víc větvemi (`soukromi.md`):
 `{"img": "rodny_list_anna", "popis": "…", "osoby": ["anna", 1], "druh": "rodny_list", "rc": ["anna", 1],
-"zacerneno": ["anna"], "pristupy": ["vse", "pliskovi"], "soukrome": true}`
+"zacerneno": ["anna"], "pristupy": ["vse", "novakovi"], "soukrome": true}`
 
 - `rc` – čí rodné číslo na dokladu je (i rodiče, manželé); u dokladů vyplň vždy, i prázdné `[]`. Doklad jde na web,
   až je každý z nich mrtvý a má **úmrtní list** (dokument s `"druh": "umrtni_list"` a touto osobou), nebo je jeho
@@ -268,7 +268,7 @@ Viz `web.md`.
   Web z něj generuje tabulku „Výzkumný deník“ (`denik.py vykresli`); ručně se soubor neupravuje. Starší projekt má deník
   v tabulce `research_log.md`: převede ho `denik.py migruj` (a `denik.py overit-migraci` ověří, že se nic neztratilo);
   do převodu se web čte ze starého souboru. Podrobně: `zapisy.md`.
-- `zajimavosti.md` – `## Nadpis`, pod ním řádek `Rod: [Plíškové](/rod/pliskove/)` (rod, ke kterému zajímavost patří; víc
+- `zajimavosti.md` – `## Nadpis`, pod ním řádek `Rod: [Novákové](/rod/novakove/)` (rod, ke kterému zajímavost patří; víc
   odkazů čárkou) + text, odkazy `[Jméno](/osoba/<slug>/)`. Zajímavost bez řádku `Rod:` je obecná (vidí ji každý přístup);
   řádky `Téma:` a `Řada:` (výběr na web): `pribehy.md`;
   má-li web víc přístupů, `kontrola.py` takové oddíly vypíše – u záměrně obecného přidej `<!-- obecná -->`.

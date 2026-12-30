@@ -11,7 +11,7 @@ sestaví zvlášť, takže ostatní větve na serveru vůbec nejsou (export_web.
 
     "prihlaseni": {"otazka": "…", "odpoved": "…"},             ← tahle odpověď vidí všechno (přístup „vse“)
     "pristupy": [
-      {"nazev": "Plíškovi", "odpoved": "…", "koren": [1], "prava": {"soukrome": true, "texty": true, "poznamky": true}},
+      {"nazev": "Novákovi", "odpoved": "…", "koren": [1], "prava": {"soukrome": true, "texty": true, "poznamky": true}},
       {"nazev": "Rodina Jany", "koren": ["jana-nova"], "odkazy": [{"id": "p1", "jmeno": "Jana", "otisk": "<sha256>"}]}
     ]
 koren: čísla předků z P nebo zkratky z RODINA; první určuje číslování (vějíř, rody, předci, statistiky), další se

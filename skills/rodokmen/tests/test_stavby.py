@@ -96,9 +96,9 @@ class Pomocne(unittest.TestCase):
         self.assertIsNone(sv.rok(None))
 
     def test_kmen_sloucí_skloňované_tvary(self):
-        self.assertEqual(sv.kmen("Křemenice"), sv.kmen("Křemenici"))
+        self.assertEqual(sv.kmen("Slatiňany"), sv.kmen("Slatiňanech"))
         self.assertEqual(sv.kmen("Smiřice"), sv.kmen("Smiřic"))
-        self.assertNotEqual(sv.kmen("Dolní Vestec"), sv.kmen("Horní Vestec")[:2] + "x")
+        self.assertNotEqual(sv.kmen("Dolní Roveň"), sv.kmen("Horní Roveň")[:2] + "x")
 
 
 class Kandidati(unittest.TestCase):
@@ -136,9 +136,9 @@ class Kandidati(unittest.TestCase):
         self.assertEqual(sv.kandidati(self.P2, {}, {"holice-112": dict()}), [])   # i bez adresy.json, podle klíče
 
     def test_zakladni_tvar_obce(self):
-        P3 = {1: dict(n="A", f=["hostinský v Křemenici čp. 2"]), 2: dict(n="B", f=["* 1 Křemenici čp. 2"])}
-        k = sv.kandidati(P3, {}, {}, jmena=["Křemenice"])
-        self.assertEqual(k[0]["obec"], "Křemenice")
+        P3 = {1: dict(n="A", f=["hostinský v Slatiňanech čp. 2"]), 2: dict(n="B", f=["* 1 Slatiňanech čp. 2"])}
+        k = sv.kandidati(P3, {}, {}, jmena=["Slatiňany"])
+        self.assertEqual(k[0]["obec"], "Slatiňany")
 
 
 class ExportCisteFunkce(unittest.TestCase):

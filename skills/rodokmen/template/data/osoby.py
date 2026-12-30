@@ -37,7 +37,7 @@ LINES = {
 #                Sourozenec předka 8 má otec=16, matka=17 – i když 16/17 ještě neznáme (poznají se jako sourozenci).
 #   partner      seznam partnerů bez společného dítěte v rodokmenu, např. partner=[44] (první manželka předka 44)
 #   sex          "M" nebo "F" (povinné); n, y, st, f, r, note jako u předků. Žijící: jen jméno a rok narození.
-#   v            (volitelné) vztah na stránce osoby, např. "manželka Václava Culka"; jinak ho web odvodí sám.
+#   v            (volitelné) vztah na stránce osoby, např. "manželka Václava Krále"; jinak ho web odvodí sám.
 RODINA = {
 }
 
@@ -49,7 +49,7 @@ SIDE = [
 ]
 
 # Sňatky s podrobnostmi (rok, místo, konec) – i druhá manželství předků: a, b = číslo předka nebo zkratka z RODINA.
-# dict(a=44, b="rosalie-culkova", rok=1850, misto="Libice", konec="ovdověl 1860")   (rok, misto, konec volitelné)
+# dict(a=44, b="rozalie-kralova", rok=1850, misto="Holice", konec="ovdověl 1860")   (rok, misto, konec volitelné)
 PARTNERI = [
 ]
 

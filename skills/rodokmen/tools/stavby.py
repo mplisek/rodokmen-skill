@@ -55,7 +55,7 @@ def bez_diakritiky(s):
 
 
 def kmen(obec):
-    """Hrubý kmen názvu obce (první 5 písmen bez diakritiky): sloučí „Křemenice“, „v Křemenici“, „Křemenic“."""
+    """Hrubý kmen názvu obce (první 5 písmen bez diakritiky): sloučí „Slatiňany“, „ve Slatiňanech“, „Slatiňan“."""
     return re.sub(r"[^a-z]", "", bez_diakritiky(obec))[:5]
 
 

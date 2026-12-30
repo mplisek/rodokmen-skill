@@ -291,7 +291,7 @@ rodokmenu. Ve `web.json`:
 ```json
 "prihlaseni": {"otazka": "Rodinná otázka", "odpoved": "…"},
 "pristupy": [
-  {"nazev": "Plíškovi", "odpoved": "…", "koren": [1], "prava": {"soukrome": true, "texty": true, "poznamky": true}},
+  {"nazev": "Novákovi", "odpoved": "…", "koren": [1], "prava": {"soukrome": true, "texty": true, "poznamky": true}},
   {"nazev": "Rodina Jany", "koren": ["jana-nova"], "rody": {"8": ["Novákové", "Kováři z Holic"]},
    "odkazy": [{"id": "p1", "jmeno": "Jana", "otisk": "…", "vytvoreno": "2026-11-10"}]},
   {"nazev": "Děti", "odpoved": "…", "koren": [2, 3]}
@@ -323,11 +323,11 @@ rodokmenu. Ve `web.json`:
   se mezi přístupy liší: počet a názvy rodů zapiš značkami `{pocet_rodu}` a `{rody}`, jméno výchozí osoby `{koren}`
   (1. pád) – export je v nadpisu i odstavcích doplní podle přístupu. Věta, kterou je potřeba skloňovat („předků …“),
   patří do `pristupy[].uvod`.
-- **Názvy rodů přístupu:** `"rody": {"8": ["Plíškové", "popis z pohledu větve"], …}` – čísla 8–15 od prvního kořene
+- **Názvy rodů přístupu:** `"rody": {"8": ["Novákové", "popis z pohledu větve"], …}` – čísla 8–15 od prvního kořene
   přístupu. Chybí-li, web použije příjmení pradědečka / prababičky a export to vypíše jako POZOR.
 - **Obsah podle rodů** (zakladatel rodu = číslo osoby z rodokmenu správce, např. 8): přístup ho vidí, když je
   zakladatel v jeho přímé linii, a ukáže ho pod svým rodem.
-  - zajímavost: řádek `Rod: [Plíškové](/rod/pliskove/)` pod nadpisem (nebo `<!-- rody: 8 -->`); bez rodu ji vidí všichni;
+  - zajímavost: řádek `Rod: [Novákové](/rod/novakove/)` pod nadpisem (nebo `<!-- rody: 8 -->`); bez rodu ji vidí všichni;
   - karta na úvodu: `"zajimavosti_na_uvodu": [{"nadpis": …, "text": …, "rody": [8]}]`; bez `rody` jen přístupy s právem `texty`;
   - příběh: frontmatter `rod: 8` / `rody: 8, 10`; bez rodu jen přístupy s právem `texty`; jen část příběhu
     (třeba odkaz na příběh jiného rodu) omezí `<!-- rody: 8 -->` v odstavci, v odrážce nebo na řádku nadpisu `##` (celá kapitola);

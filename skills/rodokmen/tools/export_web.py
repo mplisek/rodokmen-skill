@@ -174,7 +174,7 @@ def text_pro_misto(text):
     („okres Kutná Hora“, „okr. Havlíčkův Brod“); u sňatku původ partnera, u „rodiče …“ celý údaj."""
     for _ in range(2):   # i vnořené závorky
         text = re.sub(r"\([^()]*\)", " ", text)
-    if text.lstrip().startswith("×"):   # sňatek: místo svatby ano, původ partnera („× Marie Tesařová z Chlumu“) ne
+    if text.lstrip().startswith("×"):   # sňatek: místo svatby ano, původ partnera („× Marie Nová z Chlumu“) ne
         text = re.sub(r"\s(?:z|ze)\s.*$", " ", text)
     if re.match(r"\s*rodiče\b", text):   # „rodiče podle schématu: … ze Stružince“ – obec rodičů, ne osoby
         return ""
@@ -319,11 +319,11 @@ def _bez_diakritiky(t):
 
 
 def rod_nadpisu(nadpis, lines):
-    """Rod (dict z lines), ke kterému patří nadpis oddílu („Plíškové (Horní Vestec)“, „Culkovi“), nebo None."""
+    """Rod (dict z lines), ke kterému patří nadpis oddílu („Novákové (Horní Roveň)“, „Královi“), nebo None."""
     slova = re.findall(r"\w+", _bez_diakritiky(nadpis))
     for l in sorted(lines.values(), key=lambda l: l["k"]):
         jmeno = re.findall(r"\w+", _bez_diakritiky(l["name"]))
-        if jmeno and slova and slova[0][:5] == jmeno[0][:5]:   # stejný kmen příjmení: Culkové / Culkovi
+        if jmeno and slova and slova[0][:5] == jmeno[0][:5]:   # stejný kmen příjmení: Králové / Královi
             return l
     return None
 
@@ -1876,7 +1876,7 @@ def main():
                  if str(l["k"]) not in (pristup.get("rody") or {})]
         if chybi:
             print(f"POZOR: přístup {pristup['id']}: rody {', '.join(chybi)} nemají název ve web.json → "
-                  f"pristupy[].rody (názvy z pohledu této větve, např. \"8\": [\"Plíškové\", \"popis\"])")
+                  f"pristupy[].rody (názvy z pohledu této větve, např. \"8\": [\"Novákové\", \"popis\"])")
     for p in people.values():
         p["lineSlug"] = next((l["slug"] for l in lines.values() if l["k"] == p["line"]), None)
 

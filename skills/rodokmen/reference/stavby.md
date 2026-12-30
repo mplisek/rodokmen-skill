@@ -21,16 +21,17 @@ Nástroj: `python3 -I tools/stavby.py kandidati` (náměty z rodokmenu), `kontro
 
 ## Formát `data/stavby.py`
 
-Slovník `D`, klíč = **id adresy** z `data/domy/adresy.json` (`kremenice-2`). Hlavička souboru má vzor a krátký popis polí.
+Slovník `D`, klíč = **id adresy** z `data/domy/adresy.json` (`holice-2`). Hlavička souboru má vzor a krátký popis polí,
+vyplněné příklady jsou v `SKILL_DIR/template/ukazka/stavby.py`.
 
 ```python
 D = {
- "kremenice-2": dict(
-   nazev="Hostinec Markových v Křemenici", typ="hostinec", dum="kremenice-2", st="prob", verejne=True,
-   popis="Rodový dům Markových, čtyři generace.",
+ "holice-2": dict(
+   nazev="Hostinec Novákových v Holicích", typ="hostinec", dum="holice-2", st="prob", verejne=True,
+   popis="Rodový dům Novákových, čtyři generace.",
    cisla=[("1811–dnes", "čp. 2")],
    udalosti=[dict(rok="1838", text="Dřevěná budova na skici.", st="doc", zdroj="Indikační skica CAS…, 1838")],
-   drzitele=[dict(od="", do="před 1836", n="Jan Marek", os=160, jak="", st="prob", r=["klic_zapisu"], note="…")],
+   drzitele=[dict(od="", do="před 1836", n="Jan Novák", os=160, jak="", st="prob", r=["klic_zapisu"], note="…")],
    obyvatele=[dict(os=40, role="hostinský", st="doc", r=["klic_zapisu"])],
    pamatka=None,
    otevrene=["Kdo dům držel před 1811? (pozemková kniha)"],
@@ -82,7 +83,7 @@ Dostupnost online ověř vždy v portálu (`reference/portaly.md`); co není, pa
 2. **Zjisti, co už víš.** Všechny zápisy z čísla domu (křty, sňatky, úmrtí) z projektu: kdo se kdy v domě objevuje.
    Z toho jde `obyvatele` (stav `doc`, s klíčem zápisu).
 3. **Zjisti číslo v čase.** Starší zápis může mít jiné číslo než dnešní (`cisla`); stabilní katastr a skica ukážou, zda dům
-   na místě stál (stare-adresy). Dnešní dům na parcele s vysokým číslem je často novostavba po katastru (v Horním Vestci
+   na místě stál (stare-adresy). Dnešní dům na parcele s vysokým číslem je často novostavba po katastru (třeba
    č.p. 13–17 na st. 31–37, skica má domy jen do st. 28).
 4. **Najdi držitele.** Gruntovní kniha (do 1850), pozemková kniha (po 1850), sčítání 1910 a 1921. U matričního zápisu
    „hostinský v čp. 2“ zapiš do `obyvatele`, do `drzitele` až s dokladem (kniha, sčítání) nebo jako `prob` s důvodem.
