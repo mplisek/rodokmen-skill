@@ -548,6 +548,9 @@ def life_years(p, events):
     died = any(e["tag"] in UMRTI for e in events)
     y = (p.get("y") or "").strip()
     head, dash, tail = y.partition("–")
+    zivot = None if y.startswith("†") else re.match(r"(.*\d.*?)[\s,;–-]*(†.*\d{4}.*)$", y)   # „* 1754 (?), † 1835“
+    if zivot:
+        head, dash, tail = zivot[1], "–", zivot[2]
     if y.startswith("†"):
         died, dy = True, dy or year(y)
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození

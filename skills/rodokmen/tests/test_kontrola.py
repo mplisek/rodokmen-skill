@@ -160,6 +160,15 @@ class TextyProWeb(unittest.TestCase):
             "denik.jsonl: /osoba/anna-mala/ → asi /osoba/anna-mala-1879/",
             "osoby.py (hypotézy): /osoba/nikdo-neznamy/"])
 
+    def test_ztracene_roky(self):
+        P = {1: dict(n="Jan", y="* 1754 (?), † 1835"), 2: dict(n="Petr", y="* 1652–1657"), 3: dict(n="Eva", y="? – 1810/1815"),   # v pořádku
+             4: dict(n="Josef", y="* 1754", f=["* 1754 Lhota", "† 3. 5. 1835 Lhota"]), 5: dict(n="Anna", y="1754, 1790, 1835"),
+             6: dict(n="Karel", y="* 1754", f=["† před otcem (1835)"]), 7: dict(n="Marie")}
+        out = kontrola.ztracene_roky({"P": P})
+        self.assertEqual([x.split(")")[0] for x in out], ["osoba 4 (Josef", "osoba 5 (Anna"])
+        self.assertIn("ve faktech † 1835", out[0])
+        self.assertIn("→ „1754–1835“", out[1])
+
     def test_sporne_zijici(self):
         cizi = "Uvádí se i u žijících svědků."
         P = {1: dict(n="Jan", y="* 1975", note="Žijící – údaje jen základní."), 2: dict(n="Petr", note="Žijící"),   # v pořádku

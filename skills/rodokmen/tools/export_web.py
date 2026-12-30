@@ -466,7 +466,11 @@ def years(y):
         return ""
     if re.match(r"\*\s*\?", y):   # „* ? – po 1750“: rok patří úmrtí nebo životu, narození neznáme
         y = y[1:].strip()
-    if y.startswith("*"):
+    # „* 1754 (?), † 1835“, „* 1754 † 1835“, „* asi 1650–1655, † 1700“: úmrtí začíná křížkem, ať je před ním cokoli
+    zivot = None if y.startswith("†") else re.match(r"(.*\d.*?)[\s,;–-]*†(.*\d{4}.*)$", y)
+    if zivot:
+        y = zivot[1].lstrip("* ")
+    elif y.startswith("*"):
         # „* 1826“, „* asi 1700“, „* asi 1652–1657“ (rozmezí narození) → jen narození, odhad se značkou ≈;
         # „* asi 1633 – † 1716“ (za pomlčkou úmrtí) → celý život jako „≈1633–1716“
         body = y[1:].strip()
@@ -475,18 +479,20 @@ def years(y):
             return "* " + ("≈" if re.match(ODHAD, body) else "") + ys[0] + ("?" if "(?)" in body else "")
         y = (h + "–" + t.replace("†", "")).strip()
     approx = "≈" if re.match(ODHAD, y) else ("před " if re.match(r"před\b", y) else "")
-    head, dash, tail = y.partition("–")
+    head, dash, tail = (y, "–", zivot[2]) if zivot else y.partition("–")
+    rozmezi = re.search(r"(\d{4})\s*(?:–|-|/|nebo|až)\s*(\d{4})\D*$", y if y.startswith("†") else tail)
+    umrti = "/".join(rozmezi.groups()) if rozmezi else ys[-1]   # „† 1822–1825“ → „† 1822/1825“, ne jistý rok 1825
     if y.startswith(("?", "†")) or (dash and not re.search(r"\d", head)) or re.match(r"po\b", y):
         # neznámé narození: ukázat jen úmrtí („? – před 1743“ → „† před 1743“, „– po 1921“ → „žil 1921“)
         if re.search(r"\bpo\b", tail or y):
             return "žil " + ys[-1]
-        return "† " + ("před " if "před" in y else "") + ys[-1]
+        return "† " + ("před " if "před" in (tail or y) else "") + umrti
     jiste = "?" if "(?)" in head else ""   # „1750 (?) – 1820“ → „1750?–1820“
     if len(ys) == 1:
         return approx + ys[0] + jiste
     # „1889 – před 1936“ → „1889–před 1936“ (ne „1889–?“, horní odhad úmrtí se neztratí), „1849 (?)“ → „1849?“
     second = ("před " if "před" in tail else ("po " if re.search(r"\bpo\b", tail) else "") +
-              ("≈" if re.search(r"(asi|≈)", tail) else "")) + ys[-1] + ("?" if "(?)" in tail else "")
+              ("≈" if re.search(r"(asi|≈)", tail) else "")) + umrti + ("?" if "(?)" in tail else "")
     return f"{approx}{ys[0]}{jiste}–{second}"
 
 
@@ -680,7 +686,10 @@ def full_dates(p):
     if not (nar and umr):   # chybějící část doplnit z pole y („asi 1764“, „1752–1786“, „? – před 1743“, „– po 1921“)
         y = re.sub(r"\s+", " ", str(p.get("y") or "")).strip()
         m = re.match(r"^(.*?)\s*[–-]\s*(.*)$", y) if re.search(r"(?:^|\s|\d|\?)[–-]", y) else None
-        if m:
+        zivot = None if y.startswith("†") else re.match(r"(.*\d.*?)[\s,;–-]*†\s*(.*\d{4}.*)$", y)   # „* 1754 (?), † 1835“ jako years()
+        if zivot:
+            od, do = zivot[1].strip(), "† " + zivot[2]
+        elif m:
             od, do = m.group(1).strip(), m.group(2).strip()
         elif y.startswith("†") or re.match(r"po\b", y):
             od, do = "", y

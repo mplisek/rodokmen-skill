@@ -19,7 +19,8 @@ SLOVA = {"N": r"^\*|narozen|\bkřest|\bkřt|pokřt", "O": r"^×|sňat|oddac|odd�
 LHUTA = {"N": 100, "O": 75, "Z": 75}   # jak dlouho je kniha na matričním úřadě (§ 23, reference/zadosti.md)
 NEDOCHOVAL = re.compile(r"\bnedochova|\bshořel[ay]?\b.*\bmatri|\bmatri\w*\b.*\bshořel", re.I)
 OFFLINE = re.compile(r"\bonline (?:není|nejsou)|\b(?:není|nejsou)(?: \w+){0,3} online|\bjen na matričním úřad", re.I)
-BEZ_SNATKU = re.compile(r"\bsňatek nebyl|\bnesezdan|\bzemřel[a]? svobodn|\bsvobodn[ýá]\b", re.I)
+BEZ_SNATKU = re.compile(r"\bsňatek nebyl|\bnesezdan|\bzemřel[a]? svobodn", re.I)
+SVOBODNY = re.compile(r"\bsvobodn[ýá]\b", re.I)   # platí k jedné chvíli („1910 svobodný“) nebo o jiném („svobodná kmotra“): sňatek nevyvrací
 # věta poznámky o někom jiném nebo o jiné události než je ta osoby
 O_JINEM = re.compile(r"\b(?:ot(?:ec|ce|ci|cem)|mat(?:ka|ky|ce|ku|kou)|bratr|sestr|souroz|syn|dce[rř]|manžel|muž|žen[ayuěo]|děd|bab|rodič|vnu[kčc]|dět[ií]|"
                      r"jin[ýáéí]|starší|mladší|dřívější|pozdější)", re.I)
@@ -46,10 +47,12 @@ def stav(osoba, zapisy, role=None, rodina=False, zijici=False, dnes=None):
     rok_ted = (dnes or datetime.date.today()).year
     fakta = [str(f) for f in osoba.get("f") or []]
     ud = udalosti({0: dict(osoba, f=fakta)}, 0)
+    snatek = ud["snatek"] or any(z.get("kind") == "O" and (role or {}).get(z["key"]) in ROLE["O"] for z in zapisy)
+    bez_snatku = any(map(BEZ_SNATKU.search, fakta)) or not snatek and any(map(SVOBODNY.search, fakta))
     out = {}
     for druh, jmeno in UDALOST.items():
         texty = [f for f in fakta if re.search(SLOVA[druh], f.strip(), re.I)]
-        if druh == "Z" and zijici or druh == "O" and (any(map(BEZ_SNATKU.search, fakta)) or not (rodina or ud[jmeno])):
+        if druh == "Z" and zijici or druh == "O" and (bez_snatku or not (rodina or snatek)):
             continue
         d = ud[jmeno]
         # u sňatku každý fakt „×“: druhý sňatek má jiný rok

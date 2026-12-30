@@ -73,6 +73,16 @@ class Doklady(unittest.TestCase):
         druhy = ["× 1. 9. 1875 Lhota, Jan Malý", "× 12. 9. 1889 Lhota, Karel Bílý"]
         self.assertEqual(stav(druhy, [z("a", "O", "12. 9. 1889")])["O"], "ano")
 
+    def test_svobodny_nevyvraci_dolozeny_snatek(self):
+        zapis, scitani = [z("a", "O", "5. 2. 1918")], "1910 svobodný, Lhota čp. 5 (sčítání)"
+        self.assertEqual(stav([scitani, "× 5. 2. 1918 Lhota"], zapis)["O"], "ano")
+        self.assertEqual(stav([scitani, "× 5. 2. 1890 Lhota"])["O"], "hledat")
+        self.assertEqual(stav(["× 5. 2. 1918 Lhota, 21 let, svobodná"], zapis, rodina=True)["O"], "ano")
+        self.assertEqual(stav([scitani], zapis, role={"a": "ženich"})["O"], "ano")      # sňatek jen v zápisu
+        self.assertNotIn("O", stav([scitani], zapis, role={"a": "svědek"}, rodina=True))
+        self.assertNotIn("O", stav(["svobodná matka"], rodina=True))
+        self.assertNotIn("O", stav(["zemřela svobodná"], rodina=True))
+
     def test_zijici_a_uplnost(self):
         self.assertNotIn("Z", stav(["* 1950 Brno"], zijici=True))
         self.assertEqual(stav([], y="1850–1920")["Z"], "hledat")

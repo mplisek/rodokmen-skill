@@ -237,6 +237,23 @@ def sporne_zijici(ns):
     return out
 
 
+def ztracene_roky(ns):
+    """Osoby, u kterých web v životních datech neukáže letopočet z pole `y`, nebo tam chybí úmrtí uvedené ve faktech: [věta]."""
+    out = []
+    for k, o in [*ns.get("P", {}).items(), *ns.get("RODINA", {}).items()]:
+        y = (o.get("y") or "").strip()
+        ukaze = web.years(y)
+        narozeni = y.split("†")[0] if y.startswith("*") else ""   # rozmezí narození „* 1652–1657“ web zkracuje na první rok
+        chybi = [r for r in re.findall(r"\d{4}", y) if r not in ukaze and r not in narozeni]
+        if chybi:
+            out.append(f"osoba {k} ({o.get('n')}): „{y}“ → „{ukaze}“")
+        elif len(re.findall(r"\d{4}", y)) == 1 and not re.search(r"[†–]", y):
+            umrti = next((m[1] for f in o.get("f", []) if (m := re.match(r"\s*†[^;(]*?(\d{4})", str(f)))), None)
+            if umrti:
+                out.append(f"osoba {k} ({o.get('n')}): „{y}“, ve faktech † {umrti}")
+    return out
+
+
 def co_hledame(ns, P, LINES):
     """Stránka „Co hledáme“: ISSUES (otevřené otázky), otazky_pro_rodinu.md (oddíly podle rodů) a archivni_dotazy.md
     (oddíly podle archivů). Hlídá tvar, data zápisu, zodpovězené otázky a rody bez LINES."""
@@ -709,9 +726,11 @@ def main():
                     f"do overeno: \"{v.pravidlo}\": \"proč údaj platí\"")
     if web:
         try:
-            odkazy, zijici = nefunkcni_odkazy(ns), sporne_zijici(ns)
+            odkazy, zijici, roky = nefunkcni_odkazy(ns), sporne_zijici(ns), ztracene_roky(ns)
         except (KeyError, TypeError, AttributeError, ValueError):   # chybný tvar osoby hlásí kontroly výš
-            odkazy, zijici = [], []
+            odkazy, zijici, roky = [], [], []
+        if roky:
+            warn.append(f"{len(roky)} osob má v přehledech neúplné roky života – doplň pole y ve tvaru „* 1754 – † 1835“: " + vypis(roky, 10))
         if odkazy:
             warn.append(f"{len(odkazy)} nefunkčních odkazů na osobu v textech pro web (adresa se mění se jménem a rokem narození) – oprav: "
                         + vypis(odkazy, 10))
