@@ -89,7 +89,7 @@ P = {
   výjimka se souhlasem `souhlas={…}`, ruční `soukrome=True` a údaj `"(soukromé) …"` – `soukromi.md`).
 - `PARTNERI` (volitelné) – sňatky s podrobnostmi, i mezi předky (druhé manželství):
   `dict(a=44, b="rosalie-culkova", rok=1850, misto="Libice", konec="ovdověl 1860")`; `a`/`b` = číslo z `P` nebo zkratka
-  z RODINA. Na stránce osoby v kartě Manželství („sňatek 1850, Libice, ovdověl 1860“); u žijících bez roku a místa. U předka v `P` lze zapsat `sour="hotovo"` / `"částečně"` (stav hledání sourozenců).
+  z RODINA. Na stránce osoby v kartě Manželství („sňatek 1850, Holice, ovdověl 1860“); u žijících bez roku a místa. U předka v `P` lze zapsat `sour="hotovo"` / `"částečně"` (stav hledání sourozenců).
 - `SIDE` – jen poznámky, které do RODINA nejdou (nejistý vztah, celá větev jednou větou); zakládá a mění je
   `oprava.py` (`"skupina": "SIDE"`, klíč celé jméno):
   `dict(k=<číslo předka>, n="…", v="příbuzný (?)", y="…", t="text", r=[klíče])` – ve stromu jako „pozn.“ u předka.
@@ -270,6 +270,7 @@ Viz `web.md`.
   do převodu se web čte ze starého souboru. Podrobně: `zapisy.md`.
 - `zajimavosti.md` – `## Nadpis`, pod ním řádek `Rod: [Plíškové](/rod/pliskove/)` (rod, ke kterému zajímavost patří; víc
   odkazů čárkou) + text, odkazy `[Jméno](/osoba/<slug>/)`. Zajímavost bez řádku `Rod:` je obecná (vidí ji každý přístup);
+  řádky `Téma:` a `Řada:` (výběr na web): `pribehy.md`;
   má-li web víc přístupů, `kontrola.py` takové oddíly vypíše – u záměrně obecného přidej `<!-- obecná -->`.
 - `pribeh.md` – původní jediný příběh: frontmatter `title`, `lead` + kapitoly `##`; pokud `data/pribehy/` neobsahuje
   Markdown příběhy, zůstává stránka `/pribehy/` zachována. Více příběhů ukládej jako `data/pribehy/<slug>.md` s frontmatter

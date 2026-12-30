@@ -84,6 +84,20 @@ def main(tmp, cast):
         over('Píše se o něm' in kdo and 'href="/pribehy/"' in kdo.split("Píše se o něm")[1][:200], "osoba: odkaz na příběh, který ji zmiňuje")
         zle = [s for s in data["people"] for h in [cti(dist, "osoba", s, "index.html")] if any(f'id="{k}"' not in h for k in re.findall(r'class="chip" href="#([^"]+)"', h) or ["-"])]
         over(not zle, f"osoba: odkazy „na této stránce“ vedou na existující oddíly {zle[:3]}")
+        zaj = cti(dist, "zajimavosti", "index.html")
+        over(zaj.count('class="zaj-tema"') == 2 and zaj.index("Vzorce v rodině") < zaj.index("Nemoci a války") < zaj.index("Další drobnosti (")
+             and "Téma:" not in zaj and "Řada:" not in zaj and re.search(r'<li><a href="/osoba/jan-novak-1824/">', zaj), "Zajímavosti: výběr po tématech, řada lidí a zbytek sbalený")
+        kotvy = [k for k in re.findall(r'href="/zajimavosti/#([^"]+)"', kdo) if f'id="{k}"' not in zaj]
+        over(not kotvy and "/zajimavosti/#" in kdo, "osoba: odkaz na zajímavost má kotvu")
+        over('id="doba"' in kdo and "Začala první světová válka" in kdo and 'id="doba"' not in cti(dist, "osoba", "petr-novak-1980", "index.html"),
+             "osoba: doba, ve které žila; bez úmrtí ne")
+        over('class="lpo"' in re.sub(r' data-astro-[^ >]+', "", cti(dist, "index.html")) and "Jakub Novák" in cti(dist, "index.html"), "úvod: linie po otci")
+        domy = cti(dist, "domy", "index.html")
+        over('class="filtr"' in domy and all(f'id="{d}"' in domy for d in ("holice-112", "holice-41", "slatinany-5", "dolni-roven-7")) and len(re.findall(r"<summary[^>]*>Dějiny domu", domy)) == 3,
+             "Domy: filtr, domy ukázky a dějiny u tří z nich")
+        over(all(x in domy for x in ("1771–1805: čp. 96", "Tomáš Vzorek", "Památkově chráněno", "Kdo kovárnu postavil?", "(od rodiny)", "(z literatury)", "(neznámé)"))
+             and '/zdroj/holice_snatek_vaclav_novak_katerina_rysava_1786/' in domy, "Domy: čísla v čase, lidé mimo rodokmen, památka, otázky, stavy a zápisy")
+        over("Ve vsi hořelo" in cti(dist, "osoba", "jan-novak-1824", "index.html"), "osoba: místní událost z web.json")
         zapisy, s_obrazkem = cti(dist, "zapisy", "index.html"), next(r["key"] for r in data["records"] if r["img"])
         over(zapisy.count("data-filtr=") == len(data["records"]) and 'class="filtr"' in zapisy, "Zápisy: filtr a každý zápis v něm")
         over("data-prohlizec" in cti(dist, "zdroj", s_obrazkem, "index.html") and 'class="pz"' in cti(dist, "zdroj", s_obrazkem, "index.html"), "zápis: prohlížeč snímku")
@@ -122,6 +136,8 @@ def main(tmp, cast):
     cizi = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(dist, "_p", "matcina-rodina")) for f in fs
             if f.endswith(".html") and "Václav Novák" in cti(d, f)]
     over(not cizi, "otcova větev ve verzi matky není")
+    matka = cti(dist, "_p", "matcina-rodina", "domy", "index.html")
+    over(not any(x in matka for x in ("Ryšav", "Smrtí Jana", "Tomáš Vzorek", "dolni-roven-7")) and "Mlýn Kučerových" in matka, "Domy: verze matky nemá domy, lidi ani texty z otcovy strany")
     lide = {v: {x["u"] for x in json.loads(cti(dist, "_p", v, "hledat.json")) if x["t"] == "lide"} for v in ("vse", "matcina-rodina")}
     over(lide["matcina-rodina"] < lide["vse"] and "Václav Novák" not in cti(dist, "_p", "matcina-rodina", "hledat.json"), "seznam pro hledání má jen osoby přístupu")
     cizi_zapis = "holice_snatek_vaclav_novak_katerina_rysava_1786"   # ve zdrojích příběhu, ale z otcovy větve

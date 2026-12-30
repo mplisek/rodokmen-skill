@@ -4,6 +4,7 @@ import { stats, lines, href, config, linesTitle, zajimavostHref } from '../lib/d
 import { getHeadings } from '../generated/zajimavosti.md';
 import fan from '../generated/fan.svg?raw';
 import Rod from '../components/Rod.astro';
+import LiniePoOtci from '../components/LiniePoOtci.astro';
 import FamilyMap from '../components/FamilyMap.astro';
 import site from '../data/site.json';
 import { frontmatter as pribeh } from '../generated/pribeh.md';
@@ -47,6 +48,8 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
     <div><strong>{stats.records}</strong>matričních zápisů</div>
   </div>
   {stats.updated && <p class="updated">Poslední aktualizace: {stats.updated}</p>}
+
+  <LiniePoOtci />
 
   {cards.length > 0 && (
     <>

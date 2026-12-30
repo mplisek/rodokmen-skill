@@ -7,9 +7,12 @@ import MobileTree from '../../components/MobileTree.astro';
 import RodinnyBlok from '../../components/RodinnyBlok.astro';
 import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
 import Doklady from '../../components/Doklady.astro';
+import Doba from '../../components/Doba.astro';
+import obecne from '../../lib/udalosti.json';
+import { zaZivota } from '../../lib/doba.js';
 import PersonMap from '../../components/PersonMap.astro';
 import { zminkyOsoby } from '../../lib/zminky.js';
-import { people, families, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky } from '../../lib/data.js';
+import { people, families, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky, config } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
 export function getStaticPaths() {
@@ -45,7 +48,8 @@ const rady = [
   { nadpis: 'Sourozenci', bokem: true, osoby: p.siblings.map((c) => ({ slug: c.slug, dovetek: c.half ? 'nevlastní' : '' })) },
 ];
 const maMista = p.pins?.length > 0 || p.places?.length > 0 || myDomy.length > 0;
-const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
+const udalosti = zaZivota(p.years, [...obecne.udalosti, ...(config.udalosti ?? [])], (p.places ?? []).map((m) => m.name));
+const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], udalosti.length > 0 && ['doba', 'Doba'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
   p.docs.length > 0 && ['dokumenty', 'Dokumenty'], ['zapisy', `Zápisy (${recs.length})`]].filter(Boolean);
 ---
 <Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
@@ -96,6 +100,13 @@ const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista'
         <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={`/domy/#${d.id}`}>{d.obec} čp. {d.cp}</a></>)} <span class="muted small">(na mapě domů)</span></p>
       )}
       {p.pins?.length > 0 && <PersonMap pins={p.pins} color={line?.color} />}
+    </>
+  )}
+
+  {udalosti.length > 0 && (
+    <>
+      <h2 id="doba">Doba, ve které {p.sex === 'F' ? 'žila' : 'žil'}</h2>
+      <Doba udalosti={udalosti} />
     </>
   )}
 

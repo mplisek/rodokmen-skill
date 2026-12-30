@@ -4,6 +4,8 @@
 import { config, stranky } from '../lib/data.js';
 import domyData from '../data/domy.json';
 import { polozkyMenu } from '../lib/menu.js';
+import Ikona from './Ikona.astro';
+import Hledani from './Hledani.astro';
 const path = Astro.url.pathname;
 const skupiny = polozkyMenu({ stranky, config, domy: domyData.domy.length > 0, path });
 const uvod = path === '/' ? 'page' : undefined;
@@ -21,28 +23,34 @@ const uvod = path === '/' ? 'page' : undefined;
     <input type="search" name="q" placeholder="Jméno, obec, číslo domu…" aria-label="Hledat v rodokmenu" autocomplete="off" enterkeyhint="search" />
     <button type="submit">Hledat</button>
   </form>
-  <a class="mn-uvod" href="/" aria-current={uvod}>Úvod</a>
+  <a class="mn-uvod" href="/" aria-current={uvod}><Ikona jmeno="uvod" />Úvod</a>
   {skupiny.map((s) => (
     <div class:list={['mn-skupina', { aktivni: s.aktivni }]}>
       {s.polozky.length > 1 ? (
         <>
-          <button class="mn-nazev" type="button" aria-expanded="false" aria-controls={s.id}>{s.nazev}
+          <button class="mn-nazev" type="button" aria-expanded="false" aria-controls={s.id}><Ikona jmeno={s.ikona} />{s.nazev}
             <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
           </button>
           <p class="mn-nadpis" id={`${s.id}-n`}>{s.nazev}</p>
           <ul id={s.id} class="mn-seznam" aria-labelledby={`${s.id}-n`}>
-            {s.polozky.map((p) => <li><a href={p.url} aria-current={p.current}>{p.nazev}</a></li>)}
+            {s.polozky.map((p) => <li><a href={p.url} aria-current={p.current}><Ikona jmeno={p.ikona} />{p.nazev}</a></li>)}
           </ul>
         </>
       ) : (
         <>
           <p class="mn-nadpis" aria-hidden="true">{s.nazev}</p>
-          <a class="mn-jedina" href={s.polozky[0].url} aria-current={s.polozky[0].current}>{s.polozky[0].nazev}</a>
+          <a class="mn-jedina" href={s.polozky[0].url} aria-current={s.polozky[0].current}><Ikona jmeno={s.polozky[0].ikona} />{s.polozky[0].nazev}</a>
         </>
       )}
     </div>
   ))}
 </nav>
+{path !== '/hledat/' && (
+  <dialog class="mn-okno" aria-label="Hledat v rodokmenu">
+    <button class="mn-zavrit" type="button">Zavřít</button>
+    <Hledani okno />
+  </dialog>
+)}
 
 <script>
   const html = document.documentElement;
@@ -77,12 +85,32 @@ const uvod = path === '/' ? 'page' : undefined;
     // klávesa „/“ otevře hledání (ne při psaní do pole)
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();
-    location.href = '/hledat/';
+    hledat();
   });
+
+  // hledání se otevře v okně nad stránkou; na /hledat/ okno není, tam jen skočí do pole
+  const okno = document.querySelector<HTMLDialogElement>('.mn-okno');
+  const hledat = () => { okno?.showModal(); (okno ?? document).querySelector<HTMLInputElement>('.hledani input')?.focus(); };
+  document.querySelector('.mn-hledat')!.addEventListener('click', (e) => {
+    const m = e as MouseEvent;
+    if (m.ctrlKey || m.metaKey || m.shiftKey) return;   // nové okno prohlížeče: stránka /hledat/
+    e.preventDefault();
+    hledat();
+  });
+  okno?.querySelector('.mn-zavrit')!.addEventListener('click', () => okno.close());
+  // Escape v poli s textem by nejdřív jen smazal dotaz
+  okno?.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); okno.close(); } });
+  okno?.addEventListener('click', (e) => { if (e.target === okno) okno.close(); });   // klepnutí vedle okna
 </script>
 
 <style>
   ul { list-style: none; margin: 0; padding: 0; }
+  .mn-okno { --fokus: #a34e00; width: min(44rem, calc(100vw - 2rem)); max-height: min(80vh, 46rem); margin: 4.5rem auto auto; padding: 1rem 1.2rem 1.4rem; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+  .mn-okno::backdrop { background: rgba(43, 38, 32, 0.55); }
+  .mn-zavrit { float: right; margin-left: 0.6rem; font: inherit; min-height: 2.9rem; padding: 0 0.9rem; border: 1px solid var(--ohraniceni-pole); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .mn-okno :global(.hledani input) { width: calc(100% - 6.5rem); }
+  @media (max-width: 600px) { .mn-okno { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; } }
   .mn-hledat, .mn-otevrit { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.7rem; border-radius: 6px;
     font: inherit; color: var(--hlavicka-text); text-decoration: none; background: none; border: 0; cursor: pointer; flex: none; }
   .mn-hledat:hover, .mn-otevrit:hover { background: var(--hlavicka-jemna); color: #fff; }
@@ -99,8 +127,11 @@ const uvod = path === '/' ? 'page' : undefined;
       color: var(--hlavicka-text); background: none; border: 0; border-radius: 6px; cursor: pointer; white-space: nowrap; }
     .mn .mn-nazev:hover, .mn .mn-uvod:hover, .mn .mn-jedina:hover, .mn .mn-nazev[aria-expanded='true'] { background: var(--hlavicka-jemna); color: #fff; }
     .aktivni .mn-nazev, .mn .mn-uvod[aria-current], .mn .mn-jedina[aria-current] { color: #fff; box-shadow: inset 0 -3px 0 -1px var(--hlavicka-linka); border-radius: 6px 6px 0 0; }
-    .mn-nazev svg { transition: transform 0.15s; }
-    .mn-nazev[aria-expanded='true'] svg { transform: rotate(180deg); }
+    .mn-nazev svg:last-child { transition: transform 0.15s; }
+    .mn-nazev[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+    .mn .mn-seznam a { gap: 0.6rem; }
+    .mn-seznam :global(.ikona), .mn-uvod :global(.ikona) { color: var(--accent); }
+    .mn-uvod :global(.ikona) { display: none; }
     .mn-seznam { display: none; position: absolute; top: calc(100% + 0.4rem); left: 0; min-width: 12rem; padding: 0.35rem; background: var(--paper);
       border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(43, 38, 32, 0.22); }
     .mn-nazev[aria-expanded='true'] ~ .mn-seznam { display: block; }
@@ -109,7 +140,12 @@ const uvod = path === '/' ? 'page' : undefined;
     .mn .mn-seznam a[aria-current] { font-weight: 600; background: var(--accent-soft); color: var(--ink); }
   }
 
+  /* na užší liště jen názvy, ikony skupin by vytlačily název webu */
+  @media (min-width: 1001px) and (max-width: 1240px) { .mn-nazev :global(.ikona), .mn-jedina :global(.ikona) { display: none; } }
+
   @media (max-width: 1000px) {
+    .mn .mn-seznam a, .mn .mn-uvod, .mn .mn-jedina { gap: 0.6rem; }
+    .mn :global(.ikona) { color: var(--accent); }
     .mn-hledat { margin-left: auto; }
     .mn-hledat span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .mn-hledat { padding: 0; min-width: 2.75rem; justify-content: center; }

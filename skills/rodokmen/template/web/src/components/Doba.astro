@@ -1,0 +1,16 @@
+---
+// Co se dělo za života osoby: obecné události (lib/udalosti.json) a místní z web.json → udalosti. Prázdný seznam nic nevykreslí.
+const { udalosti } = Astro.props;
+---
+<ul class="doba" data-pagefind-ignore>
+  {udalosti.map((u) => (
+    <li><strong>{u.rok}</strong> <span>{u.text}{u.vek ? <span class="muted"> · věk {u.vek}</span> : ''}
+      {u.zdroj && <span class="small muted"> ({u.zdroj.url ? <a href={u.zdroj.url} rel="noreferrer">{u.zdroj.nazev}</a> : u.zdroj.nazev ?? u.zdroj})</span>}</span></li>
+  ))}
+</ul>
+
+<style>
+  .doba { list-style: none; margin: 0; padding: 0; max-width: 44rem; }
+  .doba li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+  .doba strong { font-variant-numeric: tabular-nums; }
+</style>

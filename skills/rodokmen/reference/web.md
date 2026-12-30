@@ -71,6 +71,9 @@ commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu
 }
 ```
 
+- **Doba, ve které žil** (stránka osoby se známým narozením i úmrtím): obecné události s prameny má šablona (`web/src/lib/udalosti.json`),
+  místní přidej do `web.json` → `"udalosti": [{"rok": 1842, "text": "Vyhořela náves", "obce": ["Holice"], "zdroj": "Kronika obce, s. 12"}]`
+  (`obce` jako v `mista.json`; bez pramene na web nejdou). Ukážou se lidem z té obce.
 - `kontakt.jmeno` je ve 3. pádě („Napište Petrovi na …“), `kontakt.kdo` v 1. pádě („odkaz posílá Petr“; bez něj
   „správce rodokmenu“).
 - **Přihlášení** má dvě cesty, platí obě najednou. Stačí nastavit jednu z nich.

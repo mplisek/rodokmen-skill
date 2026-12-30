@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { polozkyMenu } from './menu.js';
+import { IKONY } from './ikony.js';
 
 const vse = Object.fromEntries(['novinky', 'pribeh', 'zajimavosti', 'statistiky', 'osobnosti', 'rody', 'mapa', 'vejir', 'osa', 'predci', 'jmena',
   'prijmeni', 'zapisy', 'dokumenty', 'hledame', 'najit', 'poznamky'].map((k) => [k, true]));
@@ -12,6 +13,10 @@ test('menu: všechny stránky jsou v něm právě jednou', () => {
   const url = menu('/').flatMap((s) => s.polozky.map((p) => p.url));
   assert.equal(url.length, 18);
   assert.equal(new Set(url).size, 18);
+});
+
+test('menu: každá skupina i položka má ikonu', () => {
+  for (const s of menu('/')) for (const x of [s, ...s.polozky]) assert.ok((IKONY as any)[x.ikona], x.nazev);
 });
 
 test('menu: stránka bez dat a prázdná skupina v něm nejsou', () => {

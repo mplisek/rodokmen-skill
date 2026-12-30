@@ -1,0 +1,43 @@
+---
+// Úvod: předci po otci od nejstaršího k dnešku, jména směrem k dnešku větší. Kratší linie než čtyři lidé se neukáže.
+import { people, root, href } from '../lib/data.js';
+import { poOtci } from '../lib/doba.js';
+const NEJMENE = 4, NA_MOBILU = 6;
+const linie = poOtci(people, root.slug);
+const velikost = (i) => (1 + 0.9 * (i / (linie.length - 1)) ** 1.6).toFixed(2);
+const starsi = linie.length - NA_MOBILU;
+---
+{linie.length >= NEJMENE && (
+  <section class="lpo">
+    <h2>Po otci až k dnešku</h2>
+    {starsi > 1 && <button type="button" class="lpo-vic" aria-expanded="false">Ukázat i starší předky ({starsi})</button>}
+    <ol>
+      {linie.map((s, i) => (
+        <li class:list={{ starsi: starsi > 1 && i < starsi }}><a href={href.person(s)} style={`--v:${velikost(i)}rem`}><span class="lpo-roky">{people[s].years}</span><span class="lpo-jmeno">{people[s].name}</span></a></li>
+      ))}
+    </ol>
+  </section>
+)}
+
+<script>
+  const b = document.querySelector<HTMLButtonElement>('.lpo-vic');
+  b?.addEventListener('click', () => {
+    b.closest('.lpo')!.classList.add('cela');
+    b.hidden = true;
+    b.closest('.lpo')!.querySelector<HTMLAnchorElement>('li a')!.focus();
+  });
+</script>
+
+<style>
+  .lpo ol { list-style: none; margin: 0; padding: 0; max-width: 40rem; }
+  .lpo li + li { border-top: 1px solid var(--line); }
+  .lpo a { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; gap: 0.6rem; padding: 0.4rem 0; color: var(--ink); text-decoration: none; }
+  .lpo-roky { color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+  .lpo-jmeno { font: 400 min(var(--v), 7vw) / 1.2 var(--serif); }
+  .lpo a:hover .lpo-jmeno { color: var(--accent); text-decoration: underline; }
+  .lpo-vic { display: none; font: inherit; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--ohraniceni-pole); border-radius: 8px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  @media (max-width: 760px) {
+    .lpo-vic:not([hidden]) { display: inline-block; }
+    .lpo:has(.lpo-vic):not(.cela) .starsi { display: none; }
+  }
+</style>

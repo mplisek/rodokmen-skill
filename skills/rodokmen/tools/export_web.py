@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nep
 import datumy  # noqa: E402 – čtení dat (tools/datumy.py)
 import chronologie  # noqa: E402 – data a pravidla časové osy (tools/chronologie.py)
 import doklady  # noqa: E402 – co je doložené a co zbývá (tools/doklady.py)
+import vzorce  # noqa: E402 – témata výběru zajímavostí (tools/vzorce.py)
 import ucastnici  # noqa: E402 – vazba zápis ↔ osoba z účastníků zápisu (tools/ucastnici.py)
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -191,6 +192,31 @@ def cesky_klic(text):
         zaklad = z if z in _CESKY else unicodedata.normalize("NFD", z)[0]
         out.append((1, _CESKY[zaklad]) if zaklad in _CESKY else (2, int(z)) if z.isdecimal() else (3, ord(zaklad)))
     return out, t
+
+
+def udalosti_mist(udalosti, mista):
+    """Místní události z web.json („Doba, ve které žil“): jen s rokem, textem, pramenem a obcí, kterou tato verze webu má."""
+    out = []
+    for u in udalosti or []:
+        obce = [o for o in u.get("obce") or [] if o in mista] if isinstance(u, dict) else []
+        if not isinstance(u, dict) or not (isinstance(u.get("rok"), int) and u.get("text") and u.get("zdroj") and u.get("obce")):
+            print(f"POZOR: web.json → udalosti: {u} – chybí rok (číslo), text, obce nebo zdroj, na web nejde")
+        elif obce:
+            zdroj = u["zdroj"] if isinstance(u["zdroj"], dict) else dict(nazev=str(u["zdroj"]))
+            out.append(dict(rok=u["rok"], text=u["text"], obce=obce, zdroj={k: zdroj[k] for k in ("nazev", "url") if zdroj.get(k)}))
+    return out
+
+
+def vyber_zajimavosti(oddily):
+    """[(téma, Markdown oddílu)] → text stránky. S aspoň jedním tématem: vzorce, osudy, další témata v pořadí souboru
+    a oddíly bez tématu sbalené na konci. Bez témat všechno pod sebou jako dřív."""
+    temata = list(dict.fromkeys(t for t, _ in oddily if t))
+    if not temata:
+        return "".join(o for _, o in oddily)
+    temata.sort(key=lambda t: {vzorce.VZORCE: 0, vzorce.OSUDY: 1}.get(t, 2))   # řazení je stabilní
+    out = "".join(f'<div class="zaj-tema" role="heading" aria-level="2">{html.escape(t)}</div>\n\n' + "".join(o for x, o in oddily if x == t) for t in temata)
+    zbytek = [o for t, o in oddily if not t]
+    return out + (f'<details class="zaj-dalsi">\n<summary>Další drobnosti ({len(zbytek)})</summary>\n\n{"".join(zbytek)}</details>\n' if zbytek else "")
 
 
 def zajimavosti_oddily(md):
@@ -1702,20 +1728,26 @@ def main():
         """Oddíly zajímavostí: bez rodu vidí všichni; s rodem (řádek „Rod: [..](/rod/<slug>/)“ nebo <!-- rody: 8 -->)
         jen přístup se zakladatelem v přímé linii – řádek Rod se přepíše na rody přístupu. Úvod jen s právem texty."""
         uvod, oddily = oddily_md(md)
-        out = uvod if texty else ""
+        hotove = []
         for o in oddily:
+            tema = re.search(r"(?m)^Téma:[ \t]*(\S.*?)[ \t]*$", o)
+            tema = tema.group(1) if tema else ""
+            o = re.sub(r"(?m)^Téma:.*\n?", "", o)
+            rada = re.search(r"(?m)^Řada:(.*)\n?", o)   # lidé se ukážou pod textem
+            if rada:
+                o = o[:rada.start()] + o[rada.end():].rstrip() + "\n" + rada_lidi(rada.group(1))
             rod_radek = re.search(r"(?m)^Rod:\s*(.*)$", o)
             zakl = zakladatele_v_textu(o)
             if rod_radek:
                 zakl += [rody_spravce[x]["k"] for x in re.findall(r"/rod/([^/)\s]+)", rod_radek.group(1)) if x in rody_spravce]
             if not zakl and not rod_radek:
-                out += kontejner_rodu(o, [])
+                hotove.append((tema, kontejner_rodu(o, [])))
                 continue
             if not zakl:   # řádek Rod: bez platného odkazu na rod (překlep, chybí odkaz)
                 print(f"POZOR: zajímavost „{o.splitlines()[0][3:].strip()}“: řádek Rod: neodkazuje na rod (/rod/<slug>/ "
                       "z LINES)" + (" – v přístupu se neukáže" if prevod is not None else ""))
                 if prevod is None:
-                    out += kontejner_rodu(o, [])
+                    hotove.append((tema, kontejner_rodu(o, [])))
                 continue
             vidi, rr = rody_zakladatelu(zakl)
             if not vidi:
@@ -1726,8 +1758,14 @@ def main():
             elif znaky:
                 hlava, _, telo = o.partition("\n")
                 o = f"{hlava}\n\n{znaky}\n{telo}"
-            out += kontejner_rodu(o, rr)
-        return out
+            hotove.append((tema, kontejner_rodu(o, rr)))
+        return (uvod if texty else "") + vyber_zajimavosti(hotove)
+
+    def rada_lidi(rada):
+        """„slug | co se stalo; …“ → číslovaný seznam s odkazy; koho tato verze webu nemá, ten v řadě není, u skrytého jen jméno."""
+        lide = [(people[s], s, t) for s, t in vzorce.lide_rady(rada) if s in people]
+        return "\n" + "".join(f"{i}. [{p['name']}](/osoba/{s}/) {p.get('years') or ''}" + (f" – {t}" if t and not p.get("skryto") else "") + "\n"
+                              for i, (p, s, t) in enumerate(lide, 1)) + "\n"
 
     def kontejner_rodu(md, rr):
         """Oddíl Markdownu v kontejneru rodu (barva rodu jako na /rody/); víc rodů nebo žádný = obecný (neutrální) kontejner.
@@ -1978,6 +2016,8 @@ def main():
         if not (vidi if zakl else texty):   # karta bez rodu = obecný text (jen s právem texty)
             continue
         karty.append(dict(karta, rody=[rod_k[k]["slug"] for k in rody_karty]) if zakl else karta)
+    if "udalosti" in public_cfg:
+        public_cfg["udalosti"] = udalosti_mist(public_cfg["udalosti"], {m["name"] for m in places})
     if "zajimavosti_na_uvodu" in public_cfg:
         public_cfg["zajimavosti_na_uvodu"] = karty
     public_cfg["maVicePribehu"] = multi_stories

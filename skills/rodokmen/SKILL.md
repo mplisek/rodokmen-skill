@@ -240,7 +240,7 @@ Podrobně `reference/pribehy.md`. Tohle rodina na webu čte nejradši – nenech
 
 - **Zajímavosti** sbírej **průběžně** do `data/zajimavosti.md` a řekni je uživateli; po každém kole spusť
   `python3 -I tools/napady.py` (svatby krátce před porodem, rod v jednom domě, dlouhověkost, epidemie…) a
-  `tools/osobnosti.py` (duchovní, umělci, vojáci… s tipy, kde hledat víc), ověř a napiš.
+  `tools/osobnosti.py` (duchovní, umělci, vojáci… s tipy, kde hledat víc), ověř a napiš. Co se opakuje přes generace: `tools/vzorce.py`.
 - **Příběhy rodů:** jakmile má hlavní rod ~5 doložených generací, nabídni příběh. Koncept napiš **do chatu** ke schválení,
   pak `data/pribeh.md` (další rody `data/pribehy/<slug>.md`) a ve `web.json` menu, tlačítko a úvod.
 
@@ -338,7 +338,7 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 | `graf.py`, `rodiny.py`, `chronologie.py`, `datumy.py` | rodina jako graf (dvojníci, `SAME`); kandidáti stejného jména; časová návaznost; čtení dat |
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |
 | `ged_export.py` | export rodokmenu do GEDCOM (ZIP s obrázky, `--slozka`; do MyHeritage s obrázky jen přes Family Tree Builder) – `data.md` |
-| `mista.py`, `napady.py`, `osobnosti.py`, `stavby.py` | místa pro mapu; náměty na zajímavosti; osobnosti; dějiny domů |
+| `mista.py`, `napady.py`, `vzorce.py`, `osobnosti.py`, `stavby.py` | místa pro mapu; náměty na zajímavosti; rodinné vzorce; osobnosti; dějiny domů |
 | `export_web.py`, `fan_chart.py`, `kontrola_webu.py`, `brana.py` | data → web; vějíř k tisku; kontrola webu; brána |
 | `pozvanky.py`, `pristupy.py` | osobní odkazy na web; přehled přístupů (kdo co vidí) |
 | `mailto.py` | koncept žádosti → odkaz na hotový e-mail (nic neodesílá) – `zadosti.md` |

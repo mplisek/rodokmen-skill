@@ -30,6 +30,24 @@ Co bývá zajímavé (všechno z jednoho skutečného rodokmenu):
 | Ztracený začátek | kde linie končí a proč (shořelé knihy, nemanželské dítě bez otce) |
 | Noviny | výstřižek o jmenování, vyznamenání, penzi, parte – přidej obrázek do `dokumenty.json` |
 
+**Co se opakuje** přes generace (řemeslo, brzká ztráta rodiče, druhé svatby, příčina smrti) spočítá `python3 -I tools/vzorce.py`:
+
+- **Vzorce v rodině** = jedna linie, aspoň tři generace po sobě, nebo víc případů u jednoho páru. **Osudy, které se opakovaly** =
+  totéž v různých rodinách; o rodu nic netvrď. Jen rodič a dítě do výběru nepatří.
+- Každý případ ověř v zápisu, nejisté vazby vynech nebo přiznej. Napiš, kolikrát z kolika známých, a ne proč: řada nedokazuje
+  dědičnost ani příčinu.
+
+**Výběr na web:** má-li aspoň jeden oddíl řádek `Téma:`, web ukáže nejvýš 30 vybraných po tématech (první „Vzorce v rodině“
+a „Osudy, které se opakovaly“, pak 3–5 dalších) a ostatní sbalí na konec jako Další drobnosti. Pod nadpis:
+
+```markdown
+Téma: Vzorce v rodině
+Řada: jan-novak-1799 | školník; josef-novak-1831 | první s dekretem; karel-novak-1859 | řídící učitel
+```
+
+`Řada:` (nepovinná) jsou lidé od nejstaršího, `slug | co se u něj stalo`. Text nejvýš 45 slov, vzorec a osud 80. Délky a řady hlídá
+`python3 -I tools/vzorce.py kontrola`. Dlouhou starou stránku nejdřív navrhni uživateli, témata doplň až po schválení.
+
 Styl: nadpis `## Krátký a zvědavý`, 2–5 vět, konkrétní data a místa, odkazy na osoby `[Jméno](/osoba/<slug>/)`.
 Každou osobu, která má na webu stránku, odkaž při první zmínce v oddílu (v příběhu v každé kapitole) – chybějící odkaz
 žádný nástroj nenajde, projdi to před uložením.

@@ -12,6 +12,8 @@ a [Jan](/osoba/jan-novak-1890/), který v ní kul až do své smrti v roce 1944.
 
 ## Kovářský rod sahá do 17. století
 
+Téma: Vzorce v rodině
+Řada: jan-novak-1824 | kovář v Holicích; vaclav-novak-1858 | převzal kovárnu; jan-novak-1890 | poslední kovář v rodě
 Rod: [Novákové](/rod/novakove/)
 
 Ještě před Holicemi byli Novákové kováři v sousedním Ostřetíně, v domě čp. 15: [Matěj](/osoba/matej-novak-1726/),
@@ -20,6 +22,7 @@ Je to jedenáct generací kovářů, s kladivem v ruce.
 
 ## Cholera v roce 1855
 
+Téma: Nemoci a války
 Rod: [Novákové](/rod/novakove/)
 
 Kovář [Josef Novák](/osoba/josef-novak-1791/) zemřel v Holicích v roce 1855 na choleru. Kovárnu po něm převzal syn

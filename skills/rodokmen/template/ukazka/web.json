@@ -25,6 +25,9 @@
   "menu": "Příběh Nováků",
   "rod": 8
  },
+ "udalosti": [
+  {"rok": 1834, "text": "Ve vsi hořelo, shořelo sedm stavení", "obce": ["Holice"], "zdroj": "ukázka, vymyšlená událost"}
+ ],
  "zajimavosti_na_uvodu": [
   {
    "nadpis": "158 let v jedné kovárně",

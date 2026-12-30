@@ -14,7 +14,23 @@ import { lines, linesTitle } from '../lib/data.js';
   </div>
 </Base>
 
+<script>
+  // odkaz na drobnost ve sbalené části ji ukáže
+  const ukaz = () => {
+    const cil = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const box = cil && cil.closest<HTMLDetailsElement>('details.zaj-dalsi');
+    if (box && !box.open) { box.open = true; cil.scrollIntoView(); }
+  };
+  addEventListener('hashchange', ukaz);
+  ukaz();
+</script>
+
 <style>
+  .prose :global(.zaj-tema) { margin: 2.2rem 0 0.6rem; font: 1.7rem/1.25 var(--serif); color: var(--nadpis); }
+  .prose :global(.rod-box ol) { margin: 0.6rem 0; padding-left: 1.6rem; }
+  .prose :global(.rod-box ol li) { padding: 0.15rem 0; }
+  .prose :global(.zaj-dalsi) { margin-top: 2.2rem; }
+  .prose :global(.zaj-dalsi > summary) { font-weight: 600; min-height: 2.75rem; padding: 0.6rem 0; cursor: pointer; }
   /* boxy zajímavostí (vznikají z Markdownu): mezera mezi nimi, nadpis blíž k hornímu okraji */
   .prose :global(.rod-box) { margin: 1.25rem 0; padding-top: 0.6rem; }
   .prose :global(.rod-box > h2:first-child) { margin-top: 0; }

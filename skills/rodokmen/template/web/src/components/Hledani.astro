@@ -1,0 +1,82 @@
+---
+// Hledací pole s nálezy při psaní: lidé, rody, obce, domy a příběhy podle názvu (/hledat.json), pod nimi nálezy v textu
+// stránek (Pagefind) rozdělené podle druhu stránky (data-pagefind-filter v Base.astro). Okno v hlavičce i stránka /hledat/.
+const { okno = false } = Astro.props;
+---
+<div class="hledani" data-pagefind-ignore="all" data-okno={okno ? '' : undefined}>
+  <input type="search" placeholder="Třeba Novák Holice" aria-label="Hledat" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+  <div class="hl-nalezy" aria-live="polite"></div>
+</div>
+
+<script>
+  import { hledej } from '../lib/hledani.js';
+  type Polozka = { t: string; n: string; u: string; p?: string; r?: string };
+
+  const SKUPINY = [['lide', 'Lidé', 8], ['rody', 'Rody', 4], ['mista', 'Obce a domy', 6], ['pribehy', 'Příběhy', 4]] as const;
+  const TEXTY = [['pribehy', 'V příbězích a zajímavostech'], ['lide', 'Na stránkách lidí'], ['zapisy', 'V zápisech z matrik'], ['ostatni', 'Na dalších stránkách']] as const;
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let seznam: Promise<Polozka[]> | null = null, pagefind: Promise<any> | null = null;
+  const nactiSeznam = () => (seznam ??= fetch('/hledat.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }));
+  const cesta = '/pagefind/pagefind.js';   // vzniká až při sestavení; v náhledu `npm run dev` není
+  const nactiPagefind = () => (pagefind ??= import(/* @vite-ignore */ cesta).catch(() => null));
+
+  const radek = (u: string, nazev: string, popis: string, roky = '') =>
+    `<li><a href="${esc(u)}">${esc(nazev)}</a>${roky ? ` <span class="muted">${esc(roky)}</span>` : ''}<span class="small muted popis">${popis}</span></li>`;
+  const oddil = (klic: string, nadpis: string, radky: string[], celkem: number, max: number) => (radky.length
+    ? `<section><h2>${nadpis} <span class="muted">${celkem}</span></h2><ul>${radky.join('')}</ul>${celkem > max ? `<button type="button" data-vic="${klic}">Ukázat další</button>` : ''}</section>` : '');
+
+  for (const box of document.querySelectorAll<HTMLElement>('.hledani')) {
+    const pole = box.querySelector('input')!, ven = box.querySelector<HTMLElement>('.hl-nalezy')!;
+    const stranka = box.dataset.okno === undefined;   // na stránce /hledat/ zůstává dotaz v adrese
+    let kolik: Record<string, number> = {}, cislo = 0;
+
+    async function ukaz() {
+      const ja = ++cislo, q = pole.value.trim();
+      if (q.length < 2) { ven.innerHTML = ''; return; }
+      let nalez: Polozka[] = [];
+      try { nalez = hledej(await nactiSeznam(), q); } catch { seznam = null; }   // bez seznamu zbývá hledání v textu
+      if (ja !== cislo) return;
+      let html = SKUPINY.map(([t, nadpis, zaklad]) => {
+        const max = kolik[t] ?? zaklad, x = nalez.filter((y) => y.t === t);
+        return oddil(t, nadpis, x.slice(0, max).map((y) => radek(y.u, y.n, esc(y.p), y.r)), x.length, max);
+      }).join('');
+      ven.innerHTML = html + '<p class="muted">Hledám v textu stránek…</p>';
+      await new Promise((ok) => setTimeout(ok, 250));   // v textu až když se přestane psát
+      if (ja !== cislo) return;
+      const pf = await nactiPagefind();
+      if (pf) {
+        const casti = await Promise.all(TEXTY.map(async ([druh, nadpis]) => {
+          const klic = `text-${druh}`, max = kolik[klic] ?? 4, v = await pf.search(q, { filters: { druh } });
+          const data = await Promise.all(v.results.slice(0, max).map((x: any) => x.data()));
+          return oddil(klic, nadpis, data.map((d) => radek(d.url, d.meta.title ?? d.url, d.excerpt)), v.results.length, max);   // excerpt je z našeho webu, už ošetřený
+        }));
+        if (ja !== cislo) return;
+        html += casti.join('');
+      }
+      ven.innerHTML = html || '<p>Nic jsme nenašli. Zkuste jen příjmení nebo obec.</p>';
+    }
+
+    pole.addEventListener('focus', () => { nactiSeznam().catch(() => { seznam = null; }); nactiPagefind(); });   // ať první písmeno nečeká na síť
+    pole.addEventListener('input', () => {
+      kolik = {};
+      if (stranka) history.replaceState(null, '', pole.value.trim() ? `?q=${encodeURIComponent(pole.value.trim())}` : location.pathname);
+      ukaz();
+    });
+    pole.addEventListener('keydown', (e) => { if (e.key === 'Enter') ven.querySelector<HTMLAnchorElement>('a')?.click(); });
+    ven.addEventListener('click', (e) => {
+      const k = (e.target as Element).closest<HTMLElement>('[data-vic]')?.dataset.vic;
+      if (k) { kolik[k] = (kolik[k] ?? 8) + 30; ukaz(); }
+    });
+    if (stranka) { pole.value = new URLSearchParams(location.search).get('q') ?? ''; pole.focus(); ukaz(); }
+  }
+</script>
+
+<style is:global>
+  .hledani input { width: 100%; max-width: 36rem; font: inherit; font-size: 1.15rem; padding: 0.6rem 0.9rem; border: 1px solid var(--ohraniceni-pole); border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+  .hl-nalezy h2 { font-size: 1.15rem; margin: 1.4rem 0 0.3rem; }
+  .hl-nalezy ul { list-style: none; margin: 0; padding: 0; }
+  .hl-nalezy li { padding: 0.35rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .hl-nalezy .popis { display: block; }
+  .hl-nalezy mark { background: var(--accent-soft); color: inherit; }
+  .hl-nalezy button { margin-top: 0.5rem; font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--accent); cursor: pointer; }
+</style>
