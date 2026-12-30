@@ -78,7 +78,8 @@ class Znackovani(Zaklad):
     def test_neni_nahrazeno_v_odkazu_znacce_atributu_a_skriptu(self):
         telo = (f'<a href="/x/">Novákové</a><h1>Novákové</h1>{znacka()}<img alt="Novákové" title="Novákové">'
                 "<script>var x = 'Novákové';</script><style>.Novákové{}</style><textarea>Novákové</textarea>"
-                "<select><option>Novákové</option></select><button>Novákové</button>")
+                "<select><option>Novákové</option></select><button>Novákové</button>"
+                "<details><summary>Novákové 3</summary></details>")
         c = self.stranka("b.html", telo)
         pred = c.read_text(encoding="utf-8")
         self.znackuj()

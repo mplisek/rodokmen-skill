@@ -4,8 +4,9 @@ import json
 import os
 import re
 
-# Prvky, jejichž text se při značkování nemění: odkaz (značka už je odkaz), nadpis stránky, skripty, styly, formuláře, titulek.
-SKIP_ZNACKOVANI = frozenset({"a", "script", "style", "title", "textarea", "option", "select", "button", "h1", "noscript", "template"})
+# Prvky, jejichž text se při značkování nemění: odkaz (značka už je odkaz), nadpis stránky, skripty, styly, formuláře, titulek
+# a nadpis rozbalovací části (summary: odkaz uvnitř ovládacího prvku plete klávesnici i odečítač).
+SKIP_ZNACKOVANI = frozenset({"a", "script", "style", "title", "textarea", "option", "select", "button", "summary", "h1", "noscript", "template"})
 SKIP_JEN_KOD = frozenset({"script", "style", "noscript", "template"})
 ZNACKA_OTEVRENI = re.compile(r"<span\b[^>]*\bclass=\"[^\"]*\brod-znak\b[^\"]*\"", re.I)
 TOKENY = re.compile(r"(<!--.*?-->|<[^>]+>)", re.S)
