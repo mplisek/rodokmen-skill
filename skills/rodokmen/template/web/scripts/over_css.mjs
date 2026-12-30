@@ -17,6 +17,11 @@ const verze = existsSync(join(dist, '_p'))
   : [dist];
 let pages = 0;
 const bad = [];
+const styly = new Map();   // stejný soubor CSS se ověří jednou, ne u každé stránky
+const maStyl = (f) => {
+  if (!styly.has(f)) styly.set(f, existsSync(f) && statSync(f).size >= 100);
+  return styly.get(f);
+};
 function walk(d, koren) {
   for (const n of readdirSync(d)) {
     const p = join(d, n);
@@ -32,7 +37,7 @@ function walk(d, koren) {
     for (const l of links) {
       if (/^https?:/.test(l)) continue;
       const f = join(koren, decodeURIComponent(l.replace(/^\//, '').split(/[?#]/)[0]));
-      if (!existsSync(f) || statSync(f).size < 100) bad.push(`${p} (chybí soubor ${l})`);
+      if (!maStyl(f)) bad.push(`${p} (chybí soubor ${l})`);
     }
   }
 }

@@ -36,6 +36,7 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
 1. **Obec → farnost.** Malé vesnice patřily k faře v sousední obci; popis svazku vyjmenovává všechny obce farnosti.
    Hledej obec v popisu svazku (`aron_search.py "Obec"`), ne jen v názvu – a hledej i podle obce, ne jen podle fary
    z pozdějšího zápisu: obec mohla mít vlastní matriku (filiální kostel, lokálie), i když list vydala mateřská fara.
+   Knihy nalezené podle vsi projdi dřív než souhrnný rejstřík farnosti: malou knihu filiálního kostela nemusí pokrývat.
    Obec rozdělená mezi dvě fary má dvě řady knih, každou jen pro „svá“ čísla domů.
    Pozor i na opak: **kniha (hlavně zemřelých) mateřské fary nemusí zapisovat filiální vsi**, které měly vlastní
    hřbitov nebo vlastní knihu (příklad: fara Bělá pod Bezdězem, Z 1666–1728 – vsi jen 1666–67, dál jen město
@@ -49,6 +50,7 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
    Když posun mezi foliem a snímkem v knize kolísá (knihy po vsích, vlepené listy), zapiš si ze 2–3 otevřených snímků
    dvojice snímek=folio a `python3 -I tools/folio.py 14=5r 31=13v 52=24r 20r` dopočítá snímek (`--pagina` pro strany).
    Dvojice ulož i ke knize (`knihy.py zapis <klíč>` s `"folia"`) – příště stačí `knihy.py folio <klíč> 20r`.
+   Vlepený list bývá nasnímaný dvakrát, podruhé otočený pod stejným číslem strany: přečti oba snímky.
    Starší rejstříky (18. stol.) občas ukazují o 1–4 strany vedle – když zápis na udané straně není, listuj kolem.
    Číslo folia nepřeváděj pevným offsetem – najdi folio podle číslování přímo v knize a zkontroluj okolní strany
    (vložené, chybějící nebo nečíslované listy vztah folia a snímku mění).

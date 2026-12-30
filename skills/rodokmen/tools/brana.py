@@ -23,6 +23,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
+from soubezne import po_davkach  # noqa: E402
+
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -61,22 +64,26 @@ def otisk_dat():
 TEXTOVE = (".html", ".js", ".mjs", ".css", ".json", ".xml", ".txt", ".svg", ".astro", ".ts", ".md")
 
 
+def _obsah(cesta):
+    with open(cesta, "rb") as f:
+        return f.read()
+
+
 def _otisk(koren, preskoc=(), jen_obsah_textu=False):
     """Otisk stromu souborů: cesta a obsah; u binárních souborů sestaveného webu (obrázky) stačí cesta a velikost."""
-    h = hashlib.sha256()
     if not os.path.isdir(koren):
         return ""
+    polozky = []   # (jméno do otisku, cesta, jen velikost)
     for slozka, podslozky, soubory in os.walk(koren):
         rel = os.path.relpath(slozka, koren).replace("\\", "/")
         podslozky[:] = sorted(d for d in podslozky if (d if rel == "." else f"{rel}/{d}") not in preskoc and d != "node_modules")
         for j in sorted(soubory):
             cesta = os.path.join(slozka, j)
-            h.update((j if rel == "." else f"{rel}/{j}").encode("utf-8"))
-            if jen_obsah_textu and not j.lower().endswith(TEXTOVE):
-                h.update(str(os.path.getsize(cesta)).encode())
-                continue
-            with open(cesta, "rb") as f:
-                h.update(f.read())
+            polozky.append((j if rel == "." else f"{rel}/{j}", cesta, jen_obsah_textu and not j.lower().endswith(TEXTOVE)))
+    h = hashlib.sha256()
+    for (jmeno, _, _), obsah in po_davkach(lambda p: str(os.path.getsize(p[1])).encode() if p[2] else _obsah(p[1]), polozky):
+        h.update(jmeno.encode("utf-8"))
+        h.update(obsah)
     return h.hexdigest()[:16]
 
 

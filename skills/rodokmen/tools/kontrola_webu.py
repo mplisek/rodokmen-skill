@@ -27,6 +27,7 @@ for _s in (sys.stdout, sys.stderr):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 import rody_html as rh  # noqa: E402
+from soubezne import po_davkach  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -81,8 +82,7 @@ def kontroluj_kontejnery(html, jmeno, podle_slugu, chyby):
     # Co hledáme: kontejner na každou otázku a pramen, pod sebou (uživatel 20. 11. 2026) – počet kontejnerů rodu se nehlídá
 
 
-def kontroluj(cesta, rody, rx, podle_slugu, chyby, upozorneni):
-    html = rh.cti(cesta)
+def kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni):
     jmeno = _rel(cesta)
     if rx:
         holé = []
@@ -286,9 +286,9 @@ def main():
     rx = rh.regex_nazvu(rody)
     podle_slugu = {r["slug"]: r for r in rody}
     chyby, upozorneni, n = [], [], 0
-    for cesta in rh.html_soubory(slozka):
+    for cesta, html in po_davkach(rh.cti, rh.html_soubory(slozka)):
         n += 1
-        kontroluj(cesta, rody, rx, podle_slugu, chyby, upozorneni)
+        kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni)
     data_dir = args[args.index("--data") + 1] if "--data" in args else os.path.join(ROOT, "data")
     kontroluj_nepotvrzene(slozka, data_dir, chyby)
     vazeb = None

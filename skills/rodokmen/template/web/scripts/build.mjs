@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { npx as spustNpx, python } from "./python.mjs";
+import { chybejiciStranky, zmizeleStranky } from "./uplnost.mjs";
 import { zamkni } from "./zamek.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
@@ -48,6 +49,15 @@ function sestav(outDir) {
   const z = python("znackuj_rody.py", [join(web, outDir), "--site", join(web, "src", "data", "site.json")]);
   if (z.status !== 0) process.exit(z.status ?? 1);
   npx("pagefind", "--site", outDir);
+  const chybi = chybejiciStranky(join(web, outDir), JSON.parse(readFileSync(join(web, "src", "data", "site.json"), "utf8")));
+  if (chybi.length) neuplny(outDir, chybi);
+}
+function neuplny(slozka, chybi) {
+  if (vicePristupu || pristupArg) exportuj();   // web/src nesmí zůstat s daty jednoho přístupu
+  console.error(`\nCHYBA: neúplně sestavený web, v ${slozka} chybí ${chybi.length} stránek (např. ${chybi.slice(0, 3).join(", ")}).`
+    + " Sestav ho znovu (npm run build); opakuje-li se to, je nejspíš soubor zamčený synchronizací (OneDrive) – pozastav ji nebo měj"
+    + " projekt mimo synchronizovanou složku.");
+  process.exit(1);
 }
 
 const cfgPath = join(web, "..", "data", "web.json");
@@ -81,14 +91,10 @@ if (nahled) {
     sestav(join("dist", "_p", id));
     zapisStranky(id, join("dist", "_p", id));
   }
-  // neúplná verze (OneDrive umí zamknout soubor uprostřed sestavení): chybí úvodní nebo přihlašovací stránka → stop, ne nasazení
-  const chybi = ids.flatMap((id) => ["index.html", "prihlaseni.html"]
-    .filter((f) => !existsSync(join(web, "dist", "_p", id, f))).map((f) => `dist/_p/${id}/${f}`));
-  if (chybi.length) {
-    exportuj();   // web/src nesmí zůstat s daty posledního přístupu
-    console.error(`\nCHYBA: neúplně sestavený web, chybí ${chybi.join(", ")}. Sestav ho znovu (npm run build); opakuje-li se to,`
-      + " je nejspíš soubor zamčený synchronizací (OneDrive) – pozastav ji nebo měj projekt mimo synchronizovanou složku.");
-    process.exit(1);
+  for (const id of ids) {   // stránky mohly zmizet i později, během sestavování dalších verzí
+    const slozka = join("dist", "_p", id);
+    const chybi = zmizeleStranky(join(web, slozka), JSON.parse(readFileSync(join(web, "netlify", "stranky", `${id}.json`), "utf8")));
+    if (chybi.length) neuplny(slozka, chybi);
   }
   exportuj("--obrazky-do", join(web, "dist", "_o"));   // obrázky všech přístupů jednou; brána pustí každému jen jeho
   cpSync(join(web, "dist", "_p", ids[0], "prihlaseni.html"), join(web, "dist", "prihlaseni.html"));

@@ -22,6 +22,7 @@ for _s in (sys.stdout, sys.stderr):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidává složku skriptu
 import rody_html as rh  # noqa: E402
+from soubezne import po_davkach  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -64,14 +65,17 @@ def main():
             return znacka(podle_nazvu[m.group(0)])
         return rx.sub(jedna, text)
 
-    stranek = 0
-    for cesta in rh.html_soubory(slozka):
-        puvodni = rh.cti(cesta)
-        nove = bez_dvojiho_kruhu(rh.projdi(puvodni, nahrad))
-        if nove != puvodni:
-            with open(cesta, "w", encoding="utf-8", newline="") as f:
-                f.write(nove)
-            stranek += 1
+    def zmenene():
+        for cesta, puvodni in po_davkach(rh.cti, list(rh.html_soubory(slozka))):
+            nove = bez_dvojiho_kruhu(rh.projdi(puvodni, nahrad))
+            if nove != puvodni:
+                yield cesta, nove
+
+    def zapis(stranka):
+        with open(stranka[0], "w", encoding="utf-8", newline="") as f:
+            f.write(stranka[1])
+
+    stranek = sum(1 for _ in po_davkach(zapis, zmenene()))
     print(f"značky rodů: {pocet[0]} náhrad na {stranek} stránkách")
 
 
