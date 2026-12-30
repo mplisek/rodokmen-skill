@@ -69,7 +69,7 @@ DATA = {"zaznamy.json": [dict(klic="krest_petr", druh="N", datum="1700", nazev="
 v = kontrola(RODINA, data=DATA)
 check("křest jmenuje jinou matku", "osoba 2: křest krest_petr jmenuje matku „Anny“, ve stromu je Eva Tichá" in v, v)
 check("rodič z údaje chybí ve stromu", "osoba 4: údaj jmenuje matku „Doroty“, ve stromu chybí – založ osobu 9" in v and "jmenuje otce" not in v, v)
-check("obec daleko od rodiny", "Dolany je daleko od ostatních obcí rodiny u předků 8 Karel Novák (143 km)" in v, v)
+check("obec daleko od rodiny", "Dolany je daleko od ostatních obcí rodiny u předků 8 Karel Novák (143 km, „† 1760 Dolany“)" in v, v)
 RODINA[2]["overeno"], RODINA[4]["overeno"] = {"matka-ve-krtu": "ověřeno"}, {"nezalozeni-rodice": "nejisté"}
 for schvaleno in (["Dolany"], ["8 Dolany"]):
     v = kontrola(RODINA, data={**DATA, "web.json": {"mapa_daleko_schvaleno": schvaleno}})

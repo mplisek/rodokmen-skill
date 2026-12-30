@@ -31,6 +31,12 @@ class Text(unittest.TestCase):
                 ("syn Jana Nováka, kmotr Petr Malý a Dorota Tichá", False, "Jan", ("Jana Nováka", None)),
                 ("syn Jana Nováka a Petra Malého", False, "Karel", ("Jana Nováka", None)),
                 ("Křtěnec Jan, matka Rosina, otec neuveden", False, "Jan", (None, "Rosina")),
+                ("Jan Novák, syn † Jiřího Nováka, a Anna, dcera Marka Malého", False, "Jan", ("Jiřího Nováka", None)),   # nevěsta
+                ("Jan Novák, syn Jiřího Nováka, a Marie, dcera Marka Malého", False, "Jan", ("Jiřího Nováka", None)),
+                ("Jan Novák, syn Jiřího Nováka, a Anna, dcera Marka Malého", True, "Anna", ("Marka Malého", None)),
+                ("syn Jana Nováka a Marie Malé", False, "Petr", ("Jana Nováka", "Marie Malé")),
+                ("Jan, syn Josefa a Marie.", False, "Jan", ("Josefa", "Marie")),
+                ("syn Josef * 1792", False, "Jan", (None, None)), ("dcera Marie * 1790", True, "Anna", (None, None)),   # vlastní děti
                 ("Křest Jana Nováka", False, "Jan", (None, None)), ("", True, "", (None, None))):
             with self.subTest(text=text):
                 self.assertEqual(kr.rodice_v_textu(text, zena, jmeno), ceka)
@@ -55,6 +61,14 @@ class Matka(unittest.TestCase):
         self.assertEqual(kr.jina_matka(rodina(self.P, [dict(z, datum="1780")])), [])                         # křest jeho syna Jana
         P = {**self.P, 1: dict(self.P[1], overeno={"matka-ve-krtu": "druhé jméno"})}
         self.assertEqual(kr.jina_matka(rodina(P, [z])), [])
+
+    def test_bez_roku_narozeni(self):
+        P = {2: dict(n="Jan Novák", r=["k"]), 5: dict(n="Kateřina Malá")}
+        z = zapis("k", "N", "1771", "Křest – Jan Novák", "Jan, syn Josefa Nováka a Anny.")
+        self.assertEqual(len(kr.jina_matka(rodina(P, [z]))), 1)
+        self.assertEqual(kr.jina_matka(rodina({**P, 3: dict(n="Anna", r=["k"])}, [z])), [])        # křest jeho syna Jana cituje i manželka
+        self.assertEqual(kr.jina_matka(rodina(P, [dict(z, nazev="Křest – Jan Dvořák")])), [])
+        self.assertEqual(kr.jina_matka(rodina(P, [dict(z, nazev="Křest – Matěj Novák")])), [])
 
     def test_z_ucastniku(self):
         ucast = [dict(osoba="1", role="křtěnec"), dict(jmeno="Anna Tichá", role="matka")]
@@ -81,6 +95,13 @@ class Nezalozeni(unittest.TestCase):
         self.assertEqual(kr.nezalozeni(rodina({**P, 5: dict(n="Dorota"), 12: dict(n="Karel Malý")}, [z], SAME={6: 12}), neznamy), [])
         P[2]["overeno"], P[3]["overeno"] = {"nezalozeni-rodice": "jen kandidát"}, {"nezalozeni-rodice": "sporné"}
         self.assertEqual(kr.nezalozeni(rodina(P, [z]), neznamy), [])
+
+    def test_svatba_bez_data_u_osoby(self):
+        z = zapis("s", "O", "1795", "Sňatek – Jan Novák a Anna Malá", "Jan Novák, syn † Jiřího Nováka, a Anna, dcera Marka Malého.")
+        P = {1: dict(n="Petr Novák"), 2: dict(n="Jan Novák", r=["s"]), 3: dict(n="Anna Malá", r=["s"])}
+        self.assertEqual(kr.nezalozeni(rodina(P, [z]), neznamy), [(2, "otec", "Jiřího Nováka", "s"), (3, "otec", "Marka Malého", "s")])
+        z["ucastnici"] = [dict(osoba="2", role="ženich"), dict(osoba="3", role="nevěsta")]
+        self.assertEqual(len(kr.nezalozeni(rodina(P, [z]), neznamy)), 2)
 
     def test_dite_stejneho_jmena(self):
         P = {1: dict(n="Jan Novák", y="1760–1820", r=["umrti_ditete"])}

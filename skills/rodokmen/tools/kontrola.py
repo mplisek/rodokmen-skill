@@ -808,12 +808,16 @@ def main():
         if not isinstance(daleko_ok, list):
             err.append("web.json: mapa_daleko_schvaleno má být seznam obcí nebo „číslo obec“, např. [\"Vídeň\", \"72 Olomouc\"]")
             daleko_ok = []
+
+        def kde(k, rx):   # úryvek údaje, kde obec stojí
+            return next((f"{'…' if m.start() > 25 else ''}{f[max(0, m.start() - 25):m.end() + 15]}" for f in map(str, P[k]["f"]) if rx.search(text_pro_misto(f)) and (m := rx.search(f))), "")
+
         for n, lide in kontrola_rodiny.vzdalene_obce(P, SAME, obce_osoby, body, mista_mod.vzdalenost_km).items():
             lide = [(k, d) for k, d in lide if n not in daleko_ok and f"{k} {n}" not in daleko_ok]
             if lide:
                 warn.append(f"mapa: {n} je daleko od ostatních obcí rodiny u předků "
-                            + vypis([f"{k} {P[k].get('n')} ({d} km)" for k, d in lide], 10, ", ")
-                            + " – nejde o jinou obec stejného jména, nebo o cizí obec v údaji? Když tam opravdu žili, přidej "
+                            + vypis([f"{k} {P[k].get('n')} ({d} km, „{kde(k, vyrazy[n])}“)" for k, d in lide], 10, ", ")
+                            + " – nejde o jinou obec stejného jména, knihu, příjmení nebo cizí obec v údaji? Oprav údaj nebo re v mista.json; když tam opravdu žili, přidej "
                             f"„{n}“ (nebo jen „{lide[0][0]} {n}“) do web.json → mapa_daleko_schvaleno")
 
     def kmeny(s):   # první 4 písmena slov bez diakritiky; text v závorce se nepočítá

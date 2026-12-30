@@ -7,7 +7,7 @@ import re
 
 import chronologie
 import ucastnici
-from jmena import KRESTNI, _KR, bez_diakritiky
+from jmena import KRESTNI, _KR, bez_diakritiky, prijmeni_klic
 
 PRAVIDLA = ("matka-ve-krtu", "nezalozeni-rodice")   # klíče do pole overeno
 DALEKO_KM = 40
@@ -48,6 +48,17 @@ def _zena(slovo):
     return z > m
 
 
+def _prvni_pad(slovo, dalsi=""):
+    """Jméno v 1. pádě není rodič („syn Josef * 1792“ je dítě, „…, a Anna, dcera Marka“ nevěsta). „Marie“ má oba pády stejné:
+    druhý pozná až příjmení („Marie Malé“) nebo, že za ním věta nepokračuje čárkou."""
+    s = bez_diakritiky(slovo)
+    if s in _KR and s[-1] not in "ae":
+        return True
+    if s[-1] == "a":
+        return bool(_zena(slovo))
+    return s.endswith("e") and bool(_zena(slovo)) and not re.match(r"\s+\w+é\b|\s*(?:$|[.;)]|a\s)", dalsi)
+
+
 def _krestni(jmeno):
     """Všechna křestní jména z „Marie Magdalena Nováková (?)“ bez příjmení; samotné jedno slovo je křestní."""
     slova = re.findall(rf"{_S}{{3,}}", re.sub(r"\(.*?\)|\broz\..*", "", jmeno or ""))
@@ -68,7 +79,7 @@ def rodice_v_textu(text, zena, jmeno=""):
     text = _ZA_LIDMI.split(text or "")[0]
     m = re.search((r"\b(?:dcera|dcery|dceru|dcerou)" if zena else r"\b(?:syn|syna|synem|synu)") + rf"\s+{_MALA}{{0,4}}({_S}+)([^.;]*)", text)
     otec = matka = None
-    if m and m[1][0].isupper():
+    if m and m[1][0].isupper() and not _prvni_pad(m[1], m[2]):
         prvni, zbytek = m[1], m[2]
         druhe = (re.match(rf"\s+({_S}+)", zbytek) or [None, ""])[1]
         vlastni = bez_diakritiky(prvni) in {*(_krestni(jmeno)[:1])}   # „dcera Marie Jana Nováka“: jméno dítěte, ne rodiče
@@ -79,7 +90,7 @@ def rodice_v_textu(text, zena, jmeno=""):
                 otec = f"{prvni} {druhe if druhe[:1].isupper() else ''}".strip()
         if otec:
             for n in re.finditer(rf"\ba\s+{_MALA}{{0,4}}({_S}+)(?:\s+({_S}+))?", zbytek):
-                if n[1][0].isupper() and (_zena(n[1]) or (n[2] or "").endswith("ové")):
+                if n[1][0].isupper() and (_zena(n[1]) or (n[2] or "").endswith("ové")) and not _prvni_pad(n[1], zbytek[n.end(1):] or ""):
                     matka = f"{n[1]} {n[2] if (n[2] or '')[:1].isupper() else ''}".strip()
                     break
     if not matka and (n := re.search(rf"\b[Mm]atka:?\s+{_MALA}{{0,3}}({_S}+)", text)) and n[1][0].isupper() and _zena(n[1]):
@@ -144,9 +155,18 @@ class Rodina:
             d = ud[{"N": "narozeni", "O": "snatek", "Z": "umrti"}[druh]]
             rok = re.search(r"\b1[4-9]\d\d\b|\b20\d\d\b", str(z.get("datum") or ""))
             jmeno = _krestni(o.get("n"))[:1]
-            if d and rok and not d.otevrene and d.od.year <= int(rok[0]) <= d.do.year + (druh != "O") and jmeno \
-                    and any(bez_diakritiky(s).startswith(x) for s in re.findall(rf"{_S}+", str(z.get("nazev") or "")) for x in _zacatky(jmeno[0])):
-                yield z, druh
+            nazev = re.findall(rf"{_S}+", str(z.get("nazev") or ""))
+            if not jmeno or not any(bez_diakritiky(s).startswith(x) for s in nazev for x in _zacatky(jmeno[0])):
+                continue
+            if d and rok and not d.otevrene:
+                if d.od.year <= int(rok[0]) <= d.do.year + (druh != "O"):
+                    yield z, druh
+            elif isinstance(k, int) and not d:   # událost bez data: jméno i příjmení v názvu, a není to zápis dítěte téhož jména
+                prijmeni = prijmeni_klic((re.findall(rf"{_S}{{2,}}", re.sub(r"\(.*?\)", "", o.get("n") or "")) or [""])[-1])
+                cizi = {r2 for m in [k, *self.mista.get(k, [])] for x in ([m // 2] + ([] if druh == "O" else [m ^ 1]))
+                        for r2 in (self.o(x) or {}).get("r") or []}
+                if prijmeni in map(prijmeni_klic, nazev) and r not in cizi:
+                    yield z, druh
 
     def rodice_ze_zapisu(self, k, o, z, druh):
         """(otec, matka) hlavní osoby zápisu: u křtu z účastníků – (klíč nebo None, jméno), jinak z textu."""
