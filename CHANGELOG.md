@@ -10,6 +10,32 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.5 – 30. 12. 2026
+
+Formát dat projektu se nemění. Kontrola může v dosavadních datech ukázat nová upozornění a na mapě může ubýt bodů (viz Opravy).
+
+### Nové
+
+- Stránka Příjmení: která příjmení se v rodokmenu vyskytují, od kdy do kdy, ve kterých obcích a u koho. Mužský a ženský tvar se
+  počítají dohromady; tvary, které web nespojí sám, spojí `prijmeni_spojit` v `data/web.json`. Statistiky počítají příjmení stejně.
+- `kontrola.py` hlásí osoby, kterým v přehledech chybí rok úmrtí nebo jiný letopočet.
+- Druhé sestavení nebo náhled webu se ve stejném projektu nespustí, dokud první běží; dřív si navzájem přepsaly soubory.
+
+### Opravy
+
+- Roky života: „* 1754 (?), † 1835“ (bez pomlčky) neztratí úmrtí na webu, ve vějíři ani v GEDCOM; rozmezí „† 1822–1825“ se
+  neukazuje jako jistý rok 1825.
+- Soukromí: u „* 1920–1925, † 1990“ export GEDCOM bral jako rok úmrtí 1925, takže ochrana údajů mohla skončit příliš brzy.
+- Značka × nezmizí lidem, kteří mají v údajích slovo „svobodný“ (třeba ze sčítání před svatbou).
+- GEDCOM: svědek nebo první muž stejného příjmení nepřitáhne sňatek k cizímu páru (originál #351).
+- Mapa: obec z názvu panství, matriky nebo domovské obce se nepočítá jako bydliště (originál #357).
+- Sestavení webu se zastaví hned u verze, které chybí stránky; značkování a kontrola stránek jsou na Windows 2–3× rychlejší.
+- `domy_export.py` píše seznam nenalezených adres jen z celého rodokmenu, ne z verze jednoho přístupu.
+
+### Návody
+
+- Hledání půlením v knihách bez rejstříku (originál #354), knihy filiálních kostelů a vlepené listy.
+
 ## 0.13.1-fork.4 – 29. 12. 2026
 
 Formát dat se nemění. Některé značky * × † po aktualizaci změní barvu a kontrola může v dosavadních datech ukázat nová upozornění.
