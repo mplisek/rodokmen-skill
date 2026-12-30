@@ -54,6 +54,10 @@ def spust_mista(cache, argv, odpovedi, osoby=""):
     return vystup.getvalue(), json.load(open(out, encoding="utf-8")), dotazy
 
 
+v, _, _ = spust_mista({"Letná": {"re": "Letn", "lat": 50.77, "lon": 15.06, "osm": "Letná, Česko"}}, ["pridej", "Andělka"], {"Andělka, Česko": [VES]})
+ok("nové místo: okres a kraj", "NOVÉ MÍSTO: Andělka → okres Liberec, Liberecký kraj; 25 km od místa Letná" in v, v)
+ok("území bez okresu", mista.uzemi("Vídeň, Rakousko") == "Rakousko" and mista.uzemi("") == "území neznámé")
+
 # vyber(): první sídlo, jinak první výsledek s příznakem
 ok("vyber: bar přeskočí, vezme ves", mista.vyber([BAR, VES]) == (VES, True), mista.vyber([BAR, VES]))
 ok("vyber: boundary je obec", mista.vyber([OBEC]) == (OBEC, True))
@@ -213,7 +217,7 @@ for fakt, cekam in (("v Horních Počernicích", "Horních Počernicích"), ("z 
 d = tempfile.mkdtemp(prefix="kontrola_")
 os.makedirs(os.path.join(d, "tools"))
 os.makedirs(os.path.join(d, "data"))
-for _f in ("kontrola.py", "chronologie.py", "datumy.py", "pohled.py", "ucastnici.py", "prikazy.py", "soubory.py"):   # kontrola.py načítá pravidla časové návaznosti a id přístupů
+for _f in ("kontrola.py", "chronologie.py", "kontrola_rodiny.py", "datumy.py", "pohled.py", "ucastnici.py", "prikazy.py", "soubory.py"):   # kontrola.py načítá pravidla časové návaznosti a id přístupů
     shutil.copy(os.path.join(TOOLS, _f), os.path.join(d, "tools"))
 with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8", newline="\n") as f:
     f.write("P = {1: {'n': 'Jan Novák', 'st': 'doc', 'r': ['k'], 'f': ['* 3. 5. 1850 Přesece čp. 4', 'sedlák v Nové Vsi u Klikova',"

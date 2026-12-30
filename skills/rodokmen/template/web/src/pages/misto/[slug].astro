@@ -15,7 +15,7 @@ const lineOf = (k) => lineByK[k] ?? { name: 'rodiče a prarodiče', color: ROOT_
 /** Pruh života: od narození do úmrtí; chybějící konec doplní události a pruh tam vybledne. */
 const rows = pl.timeline.map((t) => {
   const [b, d] = t.life;
-  const ev = t.events.map((e) => e.year).filter(Boolean);
+  const ev = [...t.events.map((e) => e.year), ...(t.zminky ?? [])].filter(Boolean);
   const start = b ?? Math.min(...ev, d ?? Infinity);
   const living = b && !d && b > NOW - 100;
   const end = d ?? (living ? NOW : Math.max(...ev, start));

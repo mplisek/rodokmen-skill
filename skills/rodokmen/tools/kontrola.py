@@ -19,6 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
         _s.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu do cesty
 import chronologie  # noqa: E402 – pravidla časové návaznosti (tools/chronologie.py)
+import kontrola_rodiny  # noqa: E402 – rodiče a obce předků proti zápisům (tools/kontrola_rodiny.py)
 try:
     from zaznamy_store import POMOCNIK  # noqa: E402 – sdílený vzor údajů o procesu (povolání „pomocník“ neplatí)
 except ImportError:
@@ -719,8 +720,8 @@ def main():
             warn.append(f"osoba {k}: overeno má být slovník {{\"pravidlo\": \"proč údaj platí\"}}")
             continue
         for x in o:
-            if x not in chronologie.PRAVIDLA:
-                warn.append(f"osoba {k}: overeno – neznámé pravidlo '{x}' (platná: {', '.join(chronologie.PRAVIDLA)})")
+            if x not in (platna := (*chronologie.PRAVIDLA, *kontrola_rodiny.PRAVIDLA)):
+                warn.append(f"osoba {k}: overeno – neznámé pravidlo '{x}' (platná: {', '.join(platna)})")
     for v in chronologie.kontrola(P, SAME):
         warn.append(f"časová návaznost u osoby {v.k}: {v.text} Pokud údaj platí, přidej k osobě {v.k} "
                     f"do overeno: \"{v.pravidlo}\": \"proč údaj platí\"")
@@ -789,6 +790,32 @@ def main():
                     " – přidej jejich obce: tools/mista.py pridej \"Obec\", pak tools/mista.py; když obec v zápisu"
                     " nejde určit, přidej číslo osoby do web.json → mapa_bez_obce_schvaleno")
 
+    if mista:
+        import mista as mista_mod   # noqa: PLC0415 – vzdálenost míst (tools/mista.py)
+        body, vyrazy = {}, {}
+        for n, e in mista.items():
+            if isinstance(e, dict) and not e.get("hypoteza") and (b := mista_mod.bod(e)):
+                try:
+                    body[n], vyrazy[n] = b, re.compile(e.get("re") or re.escape(n))
+                except re.error:
+                    pass
+        obce_osoby = {}
+        for k, p in P.items():
+            if isinstance(k, int) and k not in SAME and isinstance(p.get("f"), list):
+                text = vlastni_text([text_pro_misto(str(f)) for f in p["f"]], muz(k, p))
+                obce_osoby[k] = {n for n, rx in vyrazy.items() if zil_v(text, rx, fary)}
+        daleko_ok = jload("web.json", {}).get("mapa_daleko_schvaleno") or []
+        if not isinstance(daleko_ok, list):
+            err.append("web.json: mapa_daleko_schvaleno má být seznam obcí nebo „číslo obec“, např. [\"Vídeň\", \"72 Olomouc\"]")
+            daleko_ok = []
+        for n, lide in kontrola_rodiny.vzdalene_obce(P, SAME, obce_osoby, body, mista_mod.vzdalenost_km).items():
+            lide = [(k, d) for k, d in lide if n not in daleko_ok and f"{k} {n}" not in daleko_ok]
+            if lide:
+                warn.append(f"mapa: {n} je daleko od ostatních obcí rodiny u předků "
+                            + vypis([f"{k} {P[k].get('n')} ({d} km)" for k, d in lide], 10, ", ")
+                            + " – nejde o jinou obec stejného jména, nebo o cizí obec v údaji? Když tam opravdu žili, přidej "
+                            f"„{n}“ (nebo jen „{lide[0][0]} {n}“) do web.json → mapa_daleko_schvaleno")
+
     def kmeny(s):   # první 4 písmena slov bez diakritiky; text v závorce se nepočítá
         s = "".join(c for c in unicodedata.normalize("NFD", re.sub(r"\(.*?\)", "", s).lower())
                     if not unicodedata.combining(c))
@@ -832,6 +859,17 @@ def main():
         if bez:
             info.append(f"{len(bez)} osob bez vazby na původní strom (ged) – nově zjištěné, při sloučení s MyHeritage "
                         f"budou nové osoby: {', '.join(map(str, bez[:20]))}{' …' if len(bez) > 20 else ''}")
+    try:
+        rod = kontrola_rodiny.Rodina(ns, zaz, prep if isinstance(prep, dict) else {})
+        jine, chybejici = kontrola_rodiny.jina_matka(rod), kontrola_rodiny.nezalozeni(rod, neznamy)
+    except (KeyError, TypeError, AttributeError, ValueError):   # chybný tvar osoby nebo zápisu hlásí kontroly výš
+        jine, chybejici = [], []
+    for k, r, ve_stromu, v_krtu in jine:
+        warn.append(f"osoba {k}: křest {r} jmenuje matku „{v_krtu}“, ve stromu je {ve_stromu} – není to křest jmenovce? Ověř na snímku; "
+                    f"platí-li obojí, přidej k osobě {k} do overeno: \"matka-ve-krtu\": \"proč údaj platí\"")
+    for k, kdo, jmeno, kde in chybejici:
+        warn.append(f"osoba {k}: {kde} jmenuje {'otce' if kdo == 'otec' else 'matku'} „{jmeno}“, ve stromu chybí – založ osobu {2 * k + (kdo == 'matka')}, "
+                    f"nebo přidej k osobě {k} do overeno: \"nezalozeni-rodice\": \"proč ji nezakládat\"")
     slabe = {}   # předek je doložený jen tak dobře jako nejslabší článek řetězu k osobě 1 (reference/matriky.md)
     for k, p in P.items():
         if isinstance(k, int) and k > 1 and k not in SAME and p.get("st") in ("doc", "fam") \

@@ -26,6 +26,29 @@ class CistéFunkce(unittest.TestCase):
         self.assertEqual(ew.years("asi 1855 – ?"), "≈1855")
         self.assertEqual(ew.years(""), "")
 
+    def test_jen_dolozen(self):   # „doložen 1724–1728“ není narození a úmrtí
+        zdroj = (TOOLS / "fan_chart.py").read_text(encoding="utf-8")   # vějíř se při importu rovnou kreslí: jen jeho years()
+        fan = {"re": re, "datumy": ew.datumy}
+        exec(zdroj[zdroj.index("def years("):zdroj.index("def pt(")], fan)
+        for y, ceka in (("doložen 1724–1728", "žil 1724–1728"), ("doložena 1724, 1728", "žila 1724–1728"), ("žil 1718", "žil 1718"),
+                        ("žila v roce 1718", "žila 1718"), ("žil 1724–1790", "1724–1790")):
+            with self.subTest(y=y):
+                self.assertEqual((ew.years(y), fan["years"](y)), (ceka, ceka))
+        self.assertEqual(ew.full_dates(dict(y="doložen 1724–1728")), "žil 1724–1728")
+        self.assertEqual(ew.full_dates(dict(y="doložen 1724–1728", f=["† 1730 Lhota"])), "† 1730")
+        letos = ew.datetime.date.today().year
+        self.assertTrue(ew.zijici(f"doložen {letos - 80}–{letos - 70}"))
+        self.assertFalse(ew.davno_mrtvy(f"doložen {letos - 80}–{letos - 70}"))
+        self.assertFalse(ew.zijici("doložen 1724–1728"))
+
+    def test_zivot_na_ose_obce(self):
+        for y, zivot, zminky in (("1820–1886", (1820, 1886), []), ("* 1820 – † 1886", (1820, 1886), []), ("* 1710 † 1741", (1710, 1741), []),
+                                 ("* 1955", (1955, None), []), ("* 1620–1630", (1620, None), []), ("† 1879", (None, 1879), []),
+                                 ("? – před 1743", (None, 1743), []), ("1850 – po 1921", (1850, None), [1921]),
+                                 ("doložen 1724–1728", (None, None), [1724, 1728]), ("", (None, None), [])):
+            with self.subTest(y=y):
+                self.assertEqual((ew.life(y), ew.zminky(y)), (zivot, zminky))
+
     def test_zijici(self):
         h = ew.HRANICE_ZIJICI
         self.assertTrue(ew.zijici("* 1980"))

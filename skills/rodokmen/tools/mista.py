@@ -17,7 +17,7 @@ Použití:
       a vypíše seznam. Když bod nesedí, opravte lat/lon v data/mista.json ručně.
 
 Hledá jen sídla (featuretype=settlement); když najde jen něco jiného (bar, hřbitov, potok), napíše „POZOR: není obec“,
-nic neuloží a vypíše příkaz, kterým to potvrdíš. Po přidání vypíše slova z faktů, která výraz chytá. Pod seznamem varuje i u nového bodu dál než VZDALENE_KM od všech ostatních míst – nejspíš jiná obec
+nic neuloží a vypíše příkaz, kterým to potvrdíš. Po přidání vypíše slova z faktů, která výraz chytá, a okres s krajem nového místa. Pod seznamem varuje i u nového bodu dál než VZDALENE_KM od všech ostatních míst – nejspíš jiná obec
 stejného jména. Vystěhovalci (Chicago, Vídeň) varování dostanou taky, jen jednou při přidání; stačí ověřit adresu.
 
 Položka může mít "hypoteza": true a "rod": <Kekulé 8–15> – pak se na mapě ukáže jako hypotéza bez osob.
@@ -179,6 +179,12 @@ def nejblizsi(name, cache):
     return min(d) if d else None
 
 
+def uzemi(adresa):
+    """Okres a kraj z adresy OpenStreetMap („…, okres Tábor, Jihočeský kraj, Česko“), jinak zbytek adresy bez názvu obce."""
+    casti = [c.strip() for c in (adresa or "").split(",")]
+    return ", ".join([c for c in casti if re.match(r"okres |Kraj ", c) or c.endswith(" kraj")] or casti[1:]) or "území neznámé"
+
+
 def vychozi_zeme(cache):
     """Slovensko, když v něm leží většina už nalezených míst, jinak Česko (Kátov je v obou zemích)."""
     zeme = [e["osm"].rsplit(",", 1)[-1].strip() for e in cache.values() if e.get("osm")]
@@ -283,6 +289,9 @@ def main():
     if sys.argv[1:2] == ["pridej"] and sys.argv[2] in cache and (tvary := zachycene_tvary(cache[sys.argv[2]].get("re") or "")):
         print(f"Výraz „{cache[sys.argv[2]]['re']}“ zachytí ve faktech: " + ", ".join(f"{t} {n}×" for t, n in tvary[:40])
               + (" …" if len(tvary) > 40 else "") + " – je-li mezi nimi jiná obec nebo příjmení, zadej užší výraz (druhý parametr)")
+    for name in nove:   # stejnojmenné obce se pletou nejčastěji, seznam nahoře adresu zkracuje
+        n = nejblizsi(name, cache)
+        print(f"NOVÉ MÍSTO: {name} → {uzemi(cache[name]['osm'])}" + (f"; {n[0]:.0f} km od místa {n[1]}" if n else "") + " – sedí okres?")
     for p in pozor:
         print(p)
 

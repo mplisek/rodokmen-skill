@@ -13,9 +13,10 @@ sys.path.insert(0, TOOLS)
 def nacti(jmeno):
     """Jen funkce years() z nástroje – fan_chart.py při načtení čte data projektu, proto ne celý modul."""
     import ast, re, types
+    import datumy
     zdroj = open(os.path.join(TOOLS, jmeno + ".py"), encoding="utf-8").read()
     fn = next(n for n in ast.parse(zdroj).body if isinstance(n, ast.FunctionDef) and n.name == "years")
-    ns = {"re": re}
+    ns = {"re": re, "datumy": datumy}
     exec(compile(ast.Module(body=[fn], type_ignores=[]), jmeno, "exec"), ns)
     return types.SimpleNamespace(years=ns["years"])
 
@@ -50,6 +51,8 @@ PRIKLADY = [
     ("† 1800 nebo 1801", "† 1800/1801"),
     ("* 1754 – † 1822–1825", "1754–1822/1825"),
     ("* 1754 – † asi 1822–1825", "1754–≈1822/1825"),
+    ("doložen 1724–1728", "žil 1724–1728"),    # zmínky nejsou narození a úmrtí
+    ("žila 1718", "žila 1718"),
 ]
 
 chyby = 0

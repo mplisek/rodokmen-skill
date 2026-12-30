@@ -68,13 +68,14 @@ P = {
 - Data v `y` a ve faktech čtou všechny kontroly stejně (`tools/datumy.py`, zkouška: `datumy.py "* asi 1760–64, † 1814"`):
   `14. 2. 1890`, `3/1867`, `1890`, `asi 1720` (±5 let), `před 1740`, `po 1921`, `mezi 1700 a 1710`, `1805/06`, `1850 (?)`.
   V `y` značka `*` nebo `†` říká, že rozmezí je jedno datum (`"* asi 1620–1630"` = narozen 1620–1630, ne zemřel 1630);
-  bez značky je pomlčka mezi narozením a úmrtím (`"1720–85"`). Za narození se bere i fakt `pokřtěn 4. 12. 1786`, za úmrtí
+  bez značky je pomlčka mezi narozením a úmrtím (`"1720–85"`). Kdo je jen zmíněn, má `"doložen 1724–1728"`. Za narození se bere i fakt `pokřtěn 4. 12. 1786`, za úmrtí
   `pohřben …`. `kontrola.py` podle toho hlídá časovou návaznost (`tools/chronologie.py`: otec zemřel dřív, než se dítě
   mohlo narodit, matce by bylo 12 let…); hlásí se jen rozpor, který platí pro všechna možná data.
 - `overeno` (nepovinné) – neobvyklý údaj, který jsi ověřil(a), a varování časové návaznosti u téže osoby
   (u pravidel o rodičích a dítěti u dítěte) pak zmizí z `kontrola.py` i z webu:
   `overeno={"vek-matky": "věk 51 let potvrzuje křest i úmrtí matky"}`. Klíče: `umrti-pred-narozenim`, `snatek-mlady`,
-  `snatek-po-umrti`, `otec-zemrel`, `matka-zemrela`, `vek-matky`, `vek-otce`, `vysoky-vek` – `kontrola.py` u každého
+  `snatek-po-umrti`, `otec-zemrel`, `matka-zemrela`, `vek-matky`, `vek-otce`, `vysoky-vek`, `matka-ve-krtu` (křest jmenuje jinou matku než strom),
+  `nezalozeni-rodice` (zápis jmenuje rodiče, který ve stromu chybí) – `kontrola.py` u každého
   upozornění vypíše, co přesně doplnit. Důvod piš vždy, ať je za rok jasné, proč to platí.
 - `LINES = {8: ("Novákové", "Kováři z Holic…"), …}` – jen čísla 8–15; název rodu = příjmení v množném čísle. Vyplň hned, jak znáš pradědečka nebo prababičku – bez LINES web neukáže rody a nepřijde rada k příběhu.
 - `RODINA` – osoby mimo přímou linii (sourozenci předků, jejich partneři a děti, děti výchozí osoby, předci partnerů):

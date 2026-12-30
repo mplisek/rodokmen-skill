@@ -440,16 +440,16 @@ def norm_answer(text):
 
 
 def life(y):
-    """Roky narození a úmrtí pro časovou osu („1820–1886“ → (1820, 1886), „* 1955“ → (1955, None))."""
-    y = (y or "").strip()
-    ys = [int(v) for v in re.findall(r"\d{4}", y)]
-    if not ys:
-        return None, None
-    if y.startswith("*"):
-        return ys[0], None
-    if y.startswith("†"):
-        return None, ys[0]
-    return ys[0], ys[1] if len(ys) > 1 else None
+    """Roky narození a úmrtí pro časovou osu obce („1820–1886“ i „* 1820 – † 1886“ → (1820, 1886), „* 1955“ → (1955, None)).
+    „po 1921“ úmrtí není, jen poslední rok, kdy osoba žila (zmínky)."""
+    nar, umr = datumy.z_y(y)
+    rok = lambda d: None if d is None or d.do == datumy.MAX else d.rok or d.od.year   # noqa: E731
+    return rok(nar), rok(umr)
+
+
+def zminky(y):
+    """Roky, kdy osoba prokazatelně žila, i když narození ani úmrtí neznáme („doložen 1724–1728“, „– po 1921“)."""
+    return datumy.zminka(y) or [int(r) for r in re.findall(r"\bpo\s+(\d{4})", y or "")]
 
 
 def place_event(fact):
@@ -464,6 +464,9 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
+    if zminka := datumy.zminka(y):   # „doložen 1724–1728“ není narození a úmrtí
+        a, b = min(zminka), max(zminka)
+        return ("žila " if re.match(r"(?i)(?:jen\s+)?\w+a\b", y) else "žil ") + (f"{a}–{b}" if b > a else str(a))
     if re.match(r"\*\s*\?", y):   # „* ? – po 1750“: rok patří úmrtí nebo životu, narození neznáme
         y = y[1:].strip()
     # „* 1754 (?), † 1835“, „* 1754 † 1835“, „* asi 1650–1655, † 1700“: úmrtí začíná křížkem, ať je před ním cokoli
@@ -587,7 +590,7 @@ def davno_mrtvy(y, facts=()):
     y = (y or "").strip()
     if "†" in y or any(str(f).lstrip().startswith("†") for f in facts):
         return True
-    if not y.startswith("*") and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # „1892–1970“
+    if not y.startswith("*") and not datumy.zminka(y) and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # „1892–1970“
         return True
     rok = max([int(r) for r in re.findall(r"\d{4}", y)] + [rok_z_faktu({"f": facts})])
     return 0 < rok < datetime.date.today().year - 120
@@ -604,7 +607,7 @@ def zijici(y, note="", facts=()):
     if y.startswith(("?", "†", "–", "-", "po ")) or "†" in y or any(str(f).lstrip().startswith("†") for f in facts):
         return False
     narozeni = y.startswith("*")   # „* 1950–1955“ = narození mezi roky, ne život; platí pozdější rok
-    if not narozeni and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # rok úmrtí známý („1892–1970“)
+    if not narozeni and not datumy.zminka(y) and re.search(r"[–-]\s*(asi\s+|≈\s*)?\d{4}", y):   # rok úmrtí známý („1892–1970“)
         return False
     ys = [int(r) for r in re.findall(r"\d{4}", re.split(r"\bpo\b", y)[0] if narozeni else y)]
     rok = max((max(ys) if narozeni else ys[0]) if ys else 0, rok_z_faktu({"f": facts}))   # rok může být jen ve faktu „* …“
@@ -704,6 +707,8 @@ def full_dates(p):
         y = re.sub(r"\s+", " ", str(p.get("y") or "")).strip()
         m = re.match(r"^(.*?)\s*[–-]\s*(.*)$", y) if re.search(r"(?:^|\s|\d|\?)[–-]", y) else None
         zivot = None if y.startswith("†") else re.match(r"(.*\d.*?)[\s,;–-]*†\s*(.*\d{4}.*)$", y)   # „* 1754 (?), † 1835“ jako years()
+        if datumy.zminka(y):   # „doložen 1724–1728“: jen když o osobě nic přesnějšího není
+            return nar or umr or years(y)
         if zivot:
             od, do = zivot[1].strip(), "† " + zivot[2]
         elif m:
@@ -1862,7 +1867,7 @@ def main():
         yrs = [int(y) for p in hits for y in re.findall(r"\b1[4-9]\d\d\b", p["y"] or "")]
         slug = slugify(name)
         timeline = [] if e.get("hypoteza") else [
-            dict(slug=p["slug"], line=p["line"] or 0, life=life(p["y"]), events=[place_event(f) for f in p["facts"] if rx.search(text_pro_misto(f))])
+            dict(slug=p["slug"], line=p["line"] or 0, life=life(p["y"]), zminky=zminky(p["y"]), events=[place_event(f) for f in p["facts"] if rx.search(text_pro_misto(f))])
             for p in hits]
         for p in hits + [p for p in people.values() if p.get("extra") and any(rx.search(text_pro_misto(f)) for f in p["facts"])]:
             p.setdefault("places", []).append(dict(slug=slug, name=name))   # příbuzní mimo linii: jen odkaz, mapa beze změny
@@ -1940,7 +1945,7 @@ def main():
     stories = vidi_story
     multi_stories = multi_stories and bool(stories)
     has_story = bool(stories)
-    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "pristupy", "prijmeni_spojit")}   # odpovědi nikdy na web
+    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "pristupy", "prijmeni_spojit", "mapa_daleko_schvaleno")}   # odpovědi nikdy na web
     # poznámky ke stránkám (tlačítko „Připomínka“, /poznamky/): podle přístupu, jinak web.json „poznamky“
     vse = next((p for p in pristupy or [] if p["id"] == "vse"), None)
     public_cfg["poznamky"] = bool(pristup["poznamky"] if pristup else vse["poznamky"] if vse else cfg.get("poznamky"))

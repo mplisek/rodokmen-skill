@@ -12,6 +12,8 @@ if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I nepřidá složku skriptu
+import datumy  # noqa: E402 – čtení dat (tools/datumy.py)
 
 _DATA = globals().get("_DATA", {})   # data načtená jednou pro celou dávku; vějíř je jen čte
 
@@ -116,6 +118,9 @@ def years(y):
     ys = re.findall(r"\d{4}", y)
     if not ys:
         return ""
+    if zminka := datumy.zminka(y):   # „doložen 1724–1728“ není narození a úmrtí
+        a, b = min(zminka), max(zminka)
+        return ("žila " if re.match(r"(?i)(?:jen\s+)?\w+a\b", y) else "žil ") + (f"{a}–{b}" if b > a else str(a))
     if re.match(r"\*\s*\?", y):   # „* ? – po 1750“: rok patří úmrtí nebo životu, narození neznáme
         y = y[1:].strip()
     # „* 1754 (?), † 1835“, „* 1754 † 1835“, „* asi 1650–1655, † 1700“: úmrtí začíná křížkem, ať je před ním cokoli

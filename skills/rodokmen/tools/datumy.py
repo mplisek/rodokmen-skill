@@ -151,11 +151,20 @@ def datum(f):
     return x[1] if x and f.lstrip()[:1] in ZNAKY else None
 
 
+_ZMINKA = re.compile(r"\s*(?:jen\s+)?(?:(?:doložen|zmíněn|připomínán)[aoiy]?\b|žil[aoi]?\s+(?:v\s+roce\s+)?\d{4}\D*$)", re.I)
+
+
+def zminka(y):
+    """Roky v poli y, ve kterých je osoba jen doložená („doložen 1724–1728“, „žil 1718“): nejsou to narození ani úmrtí.
+    „žil 1724–1790“ se bere jako celý život."""
+    return [int(r) for r in re.findall(r"\d{4}", y)] if _ZMINKA.match(y or "") else []
+
+
 def z_y(y):
     """(narození, úmrtí) z pole y: „asi 1720–1785“, „1680 – před 1740“, „† 1940“, „* 1895“, „* asi 1620–1630“
     (rozmezí narození), „* asi 1760–64, † 1814“, „1850 – mezi 1900 a 1905“, „po 1921“ (zemřel po)."""
     y = (y or "").strip()
-    if not re.search(r"\d{4}", y):
+    if not re.search(r"\d{4}", y) or zminka(y):
         return None, None
     y = re.sub(r"(?<=\d)\s*-\s*(?=\d|\s|†|$)", "–", y.replace("—", "–"))   # „1930-2015“ jako „1930–2015“
     if "†" in y and not y.startswith("†"):                 # „* asi 1760–64, † 1814“, „* 1850 – † před 1900“

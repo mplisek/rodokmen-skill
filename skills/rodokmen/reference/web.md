@@ -121,6 +121,8 @@ commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu
   `kontrola.py` je pak nehlásí jako `CITLIVÉ`. Úryvek musí obsahovat hlášené slovo; když se text změní, hlásí se znovu.
 - `mapa_bez_obce_schvaleno`: čísla doložených předků, u kterých obec v zápisu nejde určit (nečitelná, zaniklá) –
   `kontrola.py` je pak nehlásí mezi předky bez obce na mapě, např. `[370, 586]`.
+- `mapa_daleko_schvaleno`: obce přes 40 km od zbytku rodiny, kde předci opravdu žili (`["Vídeň", "72 Olomouc"]` – všichni, nebo jen
+  předek 72); `kontrola.py` je pak nehlásí jako možnou záměnu.
 - `mapa_fary`: mapa ukazuje jen obce, kde osoba sama žila. S `true` přidá i obce uvedené jako „fara …“ (kde byl křest nebo
   sňatek).
 

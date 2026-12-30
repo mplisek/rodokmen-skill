@@ -36,6 +36,7 @@ Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo přev
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
 __doc__ = prikaz(__doc__)
 import calendar, datetime, json, os, re, shutil, sys, unicodedata, zipfile
+import datumy  # noqa: E402 – čtení dat (tools/datumy.py)
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
@@ -557,6 +558,8 @@ def life_years(p, events):
         died, dy = True, dy or year(y)
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
+    if doba := datumy.zminka(y):   # „doložen 1950–1960“ není narození a úmrtí: mohl by ještě žít
+        return max(by or 0, min(doba), rok_z_faktu(p)), dy, died
     z_y = 0
     if not y.startswith(("†", "?")) and year(head):
         rozmezi = y.startswith("*") and "†" not in y and not re.search(r"\bpo\b", tail)   # „* 1890 – po 1950“: 1950 není narození
