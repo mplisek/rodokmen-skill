@@ -296,12 +296,12 @@ class PristupyVetve(unittest.TestCase):
                 self.assertNotIn("prijmeni_spojit", site["config"])
         self.assertTrue(self.site["petr"]["stranky"]["prijmeni"])
 
-    def test_stranky_ukazka_bez_domu(self):
+    def test_stranky_ukazka(self):
         stranky = self.site["petr"]["stranky"]
         self.assertEqual(set(stranky), STRANKY)
         for hodnota in stranky.values():
             self.assertIsInstance(hodnota, bool)
-        self.assertFalse(stranky["domy"])
+        self.assertTrue(stranky["domy"])
         self.assertTrue(stranky["predci"])
 
     # --- 11. izolace větví ---

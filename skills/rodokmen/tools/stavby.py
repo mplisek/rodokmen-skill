@@ -238,7 +238,7 @@ def _soubory_webu(root):
 def sestav_export(D, P, RODINA, by_k, by_key, recs, prevod=None, same=None):
     """Slovník dum → data stavby pro web: osoby přeložené na jména a adresy stránek, žijící bez podrobností, soukromé vynechané.
     prevod (verze webu pro přístup, tools/pohled.py): číslo osoby z data/osoby.py → číslo nebo zkratka v přístupu;
-    osoba, kterou přístup nevidí, se vynechá."""
+    osoba, kterou přístup nevidí, se vynechá a s ní všechny volné texty o domě (mohly by ji jmenovat)."""
     out = {}
     for klic, s in D.items():
         if s.get("verejne") is False or not s.get("dum"):
@@ -264,8 +264,11 @@ def sestav_export(D, P, RODINA, by_k, by_key, recs, prevod=None, same=None):
         def zapisy(it):
             return [dict(key=r, title=recs[r].get("title", r), date=recs[r].get("date", "")) for r in it.get("r", []) if r in recs]
 
+        cizi = prevod is not None and any(kdo(h) is None for h in s.get("drzitele", []) + s.get("obyvatele", []))
         udalosti = [dict(rok=u.get("rok", ""), text=u.get("text", ""), st=u.get("st"), zdroj=u.get("zdroj", ""),
-                         note=u.get("note", ""), zapisy=zapisy(u)) for u in s.get("udalosti", [])]
+                         note=u.get("note", ""), zapisy=zapisy(u)) for u in s.get("udalosti", [])
+                    # v přístupu, který nevidí všechny lidi domu, jen události ze zápisů, které vidí
+                    if not cizi or (u.get("r") and len(zapisy(u)) == len(u["r"]))]
         udalosti.sort(key=lambda u: rok(u["rok"]) or 9999)
         drzitele = []
         for h in s.get("drzitele", []):
@@ -286,6 +289,12 @@ def sestav_export(D, P, RODINA, by_k, by_key, recs, prevod=None, same=None):
             obyvatele.append(dict(name=w["name"], slug=w["slug"], role=h.get("role", ""), st=h.get("st"),
                                   od=h.get("od", ""), do=h.get("do", ""),
                                   note="" if w["zije"] else h.get("note", ""), zapisy=[] if w["zije"] else zapisy(h)))
+        if cizi:
+            drzitele, obyvatele = ([dict(h, note="", zdroj="") for h in x if h["slug"]] for x in (drzitele, obyvatele))
+            udalosti = [dict(u, note="", zdroj="") for u in udalosti]
+            typ = TYPY.get(s.get("typ"), "dům")
+            s = dict(typ=s.get("typ", "dum"), dum=s["dum"], st=s.get("st"), cisla=s.get("cisla", []), pamatka=s.get("pamatka"),
+                     nazev=typ[:1].upper() + typ[1:])
         out[s["dum"]] = dict(klic=klic, nazev=s.get("nazev", ""), typ=s.get("typ", "dum"), typ_text=TYPY.get(s.get("typ"), ""),
                              popis=s.get("popis", ""), st=s.get("st"), cisla=[list(c) for c in s.get("cisla", [])],
                              udalosti=udalosti, drzitele=drzitele, obyvatele=obyvatele, pamatka=s.get("pamatka"),
@@ -303,14 +312,16 @@ def export(root=ROOT, prevod=None, same=None):
     upoz = zkontroluj(D, P, RODINA, _zaznamy_klice(root), _adresy_id(root))
     by_k, by_key, recs = _soubory_webu(root)
     stavby = sestav_export(D, P, RODINA, by_k, by_key, recs, prevod, same)
-    zapis_json(out_path, {"stavby": stavby}, indent=None)
     dj = os.path.join(root, "web", "src", "data", "domy.json")
-    if os.path.exists(dj):   # stavba se ukáže jen u domu, který je na stránce Domy (domy.geojson)
-        na_strance = {d["id"] for d in json.load(open(dj, encoding="utf-8")).get("domy", [])}
-        for dum in stavby:
-            if dum not in na_strance:
+    if os.path.exists(dj):   # jen domy, které tahle verze webu má: název a popis cizího domu by v přístupu prozradily jména
+        with open(dj, encoding="utf-8") as f:
+            na_strance = {d["id"] for d in json.load(f).get("domy", [])}
+        for dum in [d for d in stavby if d not in na_strance]:
+            if prevod is None:
                 upoz.append(("POZOR", f"{stavby[dum]['klic']}: dům „{dum}“ není na stránce Domy – chybí v data/domy/domy.geojson "
                                       "(spusť stare-adresy mapa.py a výsledek dej do data/domy/)"))
+            del stavby[dum]
+    zapis_json(out_path, {"stavby": stavby}, indent=None)
     return upoz, len(stavby)
 
 

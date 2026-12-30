@@ -4,6 +4,7 @@
 data/stavby.py a spustí export_web.py a stavby.py. Síť ani Node.js nepotřebuje.
 """
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -116,6 +117,18 @@ class Kandidati(unittest.TestCase):
     def test_vse_ukaze_i_slabe(self):
         self.assertEqual(len(sv.kandidati(self.P2, {}, {}, vse=True)), 2)
 
+    def test_ukazka_je_bez_upozorneni(self):
+        """Ukázkové domy slouží k opakovanému zkoušení stránky Domy: musí být platné a mít všechny druhy údajů."""
+        ukazka = TOOLS.parent / "template" / "ukazka"
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(ukazka, Path(t) / "data")
+            P, R, D, _ = sv.nacti_data(t)
+            self.assertEqual(sv.zkontroluj(D, P, R, sv._zaznamy_klice(t), sv._adresy_id(t)), [])
+        polozky = [x for s in D.values() for k in ("udalosti", "drzitele", "obyvatele") for x in s[k]]
+        self.assertEqual({x["st"] for x in polozky}, set(sv.STAVY))
+        self.assertTrue(any(x.get("zdroj") for s in D.values() for x in s["drzitele"]) and any("os" not in x and x.get("n") for x in polozky))
+        self.assertTrue(any(len(s["cisla"]) > 1 for s in D.values()) and any(s["pamatka"] for s in D.values()))
+
     def test_hotove_domy_se_vynechaji_podle_adresy_i_klice(self):
         adresy = {"holice-112": dict(obec="Holice", cp=112)}
         self.assertEqual(sv.kandidati(self.P2, {}, {"x": dict(dum="holice-112")}, adresy), [])
@@ -197,6 +210,7 @@ class Integrace(unittest.TestCase):
         return json.loads((self.projekt / "web" / "src" / "data" / "stavby.json").read_text(encoding="utf-8"))["stavby"]
 
     def test_a_bez_stavby_je_export_prazdny(self):
+        (self.projekt / "data" / "stavby.py").unlink()   # ukázka dějiny domů má
         out = spust(self.projekt, "export_web.py").stdout
         self.assertEqual(self.stavby_json(), {})
         self.assertNotIn("stavby:", out)
@@ -216,6 +230,36 @@ class Integrace(unittest.TestCase):
         self.assertEqual(spust(self.projekt, "stavby.py", "kontrola").returncode, 0)
         kand = spust(self.projekt, "stavby.py", "kandidati").stdout
         self.assertNotIn("Holice čp. 112", kand)   # už je ve stavby.py
+
+    def test_d_dum_ktery_verze_webu_nema_v_datech_neni(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            shutil.copytree(TOOLS.parent / "template" / "ukazka", root / "data")
+            data = root / "web" / "src" / "data"
+            data.mkdir(parents=True)
+            (data / "site.json").write_text(json.dumps(dict(people={}, records=[])), encoding="utf-8")
+            (data / "domy.json").write_text(json.dumps(dict(domy=[dict(id="slatinany-5")])), encoding="utf-8")
+            for prevod, varovani in ((None, 2), ({}, 0)):   # celý web upozorní, přístup jen vynechá
+                upoz, n = sv.export(root, prevod=prevod)
+                text = (data / "stavby.json").read_text(encoding="utf-8")
+                self.assertEqual((n, list(json.loads(text)["stavby"])), (1, ["slatinany-5"]))
+                self.assertNotIn("Ryšav", text)
+                self.assertEqual(sum("není na stránce Domy" in x for _, x in upoz), varovani)
+
+    def test_e_pristup_ktery_nezna_vsechny_lidi_domu(self):
+        """Tchán z kovárny: jen on a zápisy, které přístup vidí; popis, události ani lidé druhé větve ne."""
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(TOOLS.parent / "template" / "ukazka", Path(t) / "data")
+            P_, R_, D_, _ = sv.nacti_data(t)
+        by_k, recs = {4: dict(slug="frantisek")}, {"ukazka_krest_jan_novak_1890": dict(title="Křest", date="1890")}
+        s = sv.sestav_export(D_, P_, R_, by_k, {}, recs, {4: 4})["holice-112"]
+        self.assertEqual((s["nazev"], s["popis"], s["otevrene"], s["drzitele"]), ("Kovárna", "", [], []))
+        self.assertEqual([u["rok"] for u in s["udalosti"]], ["1890"])
+        self.assertEqual([h["slug"] for h in s["obyvatele"]], ["frantisek"])
+        self.assertTrue(s["cisla"] and s["pamatka"])
+        self.assertNotIn("Ryšav", json.dumps(s, ensure_ascii=False))
+        cely = sv.sestav_export(D_, P_, R_, by_k, {}, recs)["holice-112"]
+        self.assertEqual((len(cely["udalosti"]), len(cely["drzitele"])), (16, 7))
 
     def test_c_chyba_v_datech_da_nenulovy_kod(self):
         (self.projekt / "data" / "stavby.py").write_text(

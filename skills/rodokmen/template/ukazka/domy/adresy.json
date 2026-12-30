@@ -1,0 +1,9 @@
+[
+ {"id": "holice-112", "obec": "Holice", "cp": 112, "lat": 50.0684, "lon": 15.9872, "jistota": "A", "metoda": "ukázka"},
+ {"id": "holice-41", "obec": "Holice", "cp": 41, "lat": 50.0651, "lon": 15.9837, "jistota": "B", "metoda": "ukázka"},
+ {"id": "slatinany-5", "obec": "Slatiňany", "cp": 5, "lat": 49.923, "lon": 15.8122, "jistota": "A", "metoda": "ukázka"},
+ {"id": "dolni-roven-7", "obec": "Dolní Roveň", "cp": 7, "lat": 50.028, "lon": 15.9693, "jistota": "B", "metoda": "ukázka"},
+ {"id": "ostretin-15", "obec": "Ostřetín", "cp": 15, "lat": 50.0456, "lon": 16.0315, "jistota": "C", "metoda": "ukázka"},
+ {"id": "luze-88", "obec": "Luže", "cp": 88, "lat": 49.8924, "lon": 16.0292, "jistota": "C", "metoda": "ukázka"},
+ {"id": "chrudim-77", "obec": "Chrudim", "cp": 77, "lat": 49.9519, "lon": 15.7939, "jistota": "D", "metoda": "ukázka"}
+]

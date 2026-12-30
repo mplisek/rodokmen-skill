@@ -1,0 +1,80 @@
+# UKÁZKA: dějiny tří domů vymyšlené rodiny Novákových. Lidé, prameny i události jsou vymyšlené.
+# Slouží i jako testovací data stránky Domy, proto jsou tu schválně všechny stavy, neúplné roky, změna čísla, památka
+# i lidé mimo rodokmen. Formát: reference/stavby.md
+Z = "ukázka, vymyšlený pramen: "
+
+D = {
+ "holice-112": dict(
+   nazev="Kovárna čp. 112 v Holicích", typ="kovarna", dum="holice-112", st="doc", verejne=True,
+   popis="Kovárna, kterou po Ryšavých převzali Novákové. Od roku 1786 do roku 1944 v ní pracovalo pět generací po sobě.",
+   cisla=[("před 1771", "bez čísla"), ("1771–1805", "čp. 96"), ("1805–dnes", "čp. 112")],
+   udalosti=[
+     dict(rok="1654", text="Ve vsi je zapsán kovář na chalupě s kouskem pole. Jestli jde o tuto kovárnu, nevíme.", st="lit", zdroj=Z + "soupis usedlostí, s. 45"),
+     dict(rok="asi 1730", text="Kovárnu drží Ryšaví: tady se narodil Jakub Ryšavý.", st="prob", note="Číslo domu zápisy ještě neuvádějí; plyne z pozdější držby."),
+     dict(rok="1761", text="Kovář Jakub Ryšavý se žení s Marií Křížovou.", st="doc", r=["horni_redice_snatek_jakub_rysavy_marie_krizova_1761"]),
+     dict(rok="1771", text="Domy ve vsi dostaly čísla, kovárna má čp. 96.", st="doc", zdroj=Z + "seznam domů, fol. 12"),
+     dict(rok="1786", text="Do kovárny se přiženil Václav Novák z Ostřetína, vzal si dceru kováře Kateřinu Ryšavou.", st="doc", r=["holice_snatek_vaclav_novak_katerina_rysava_1786"]),
+     dict(rok="1805", text="Přečíslování: z čp. 96 je čp. 112.", st="doc", zdroj=Z + "seznam domů, fol. 31", note="Ztotožnění potvrzuje stejný držitel před přečíslováním i po něm."),
+     dict(rok="1823", text="Josef Novák si přivádí Annu Junkovou.", st="doc", r=["ostretin_snatek_josef_novak_anna_junkova_1823"]),
+     dict(rok="1839", text="Na staré mapě stojí u silnice dřevěné stavení a vedle něj malá zděná výheň.", st="doc", zdroj=Z + "indikační skica, 1839"),
+     dict(rok="1855", text="Kovář Josef Novák umírá na choleru, kovárnu vede dál syn Jan.", st="prob", note="Číslo domu úmrtní zápis neuvádí."),
+     dict(rok="1857", text="Jan Novák se žení s Marií Urbanovou.", st="doc", r=["holice_snatek_jan_novak_marie_urbanova_1857"]),
+     dict(rok="1866", text="Přes Holice táhne vojsko a v kovárně se podle vyprávění kovali koně tři dny a tři noci.", st="fam", note="Vyprávění v rodině, jinak nedoložené."),
+     dict(rok="1874", text="Oprava mapy ukazuje novou zděnou dílnu.", st="doc", zdroj=Z + "opravená mapa katastru, 1874"),
+     dict(rok="1884", text="Václav Novák si bere Barboru Malou z Ostřetína.", st="doc", r=["holice_snatek_vaclav_novak_barbora_mala_1884"]),
+     dict(rok="1890", text="V domě se narodil Jan Novák, poslední kovář v rodě.", st="doc", r=["ukazka_krest_jan_novak_1890"]),
+     dict(rok="1919–1921", text="Jan se oženil s Josefou Pokornou; při sčítání v roce 1921 žije v domě celá domácnost i s jeho rodiči.", st="doc",
+          r=["ukazka_snatek_jan_novak_josefa_pokorna_1919", "ukazka_scitani_jan_novak_1921"]),
+     dict(rok="1944", text="Smrtí Jana Nováka kovárna po 158 letech končí.", st="fam", note="Rok úmrtí je od rodiny."),
+   ],
+   drzitele=[
+     dict(od="před 1730", do="", n="Matěj Ryšavý", jak="", st="unk", note="Jméno jen z pozdějšího výpisu, v rodokmenu není."),
+     dict(od="asi 1755", do="1786", n="Jakub Ryšavý", os=258, jak="po otci?", st="prob", r=["horni_redice_snatek_jakub_rysavy_marie_krizova_1761"], note="Jak kovárnu získal, zápis neříká."),
+     dict(od="1786", do="1822", n="Václav Novák", os=128, jak="přiženění", st="doc", zdroj=Z + "gruntovní kniha, fol. 88", r=["holice_snatek_vaclav_novak_katerina_rysava_1786"]),
+     dict(od="1822", do="1855", n="Josef Novák", os=64, jak="dědictví", st="doc", zdroj=Z + "gruntovní kniha, fol. 89"),
+     dict(od="1855", do="1880", n="Jan Novák", os=32, jak="dědictví", st="prob", note="Převod nenalezen, plyne z povolání a domu v zápise o svatbě.", r=["holice_snatek_jan_novak_marie_urbanova_1857"]),
+     dict(od="1880", do="1919", n="Václav Novák", os=16, jak="dědictví", st="doc", zdroj=Z + "pozemková kniha, vložka 112"),
+     dict(od="1919", do="1944", n="Jan Novák", os=8, jak="koupě od otce", st="doc", zdroj=Z + "pozemková kniha, vložka 112"),
+   ],
+   obyvatele=[
+     dict(os=129, role="dcera kováře, narozena v domě 1764", st="doc", r=["holice_snatek_vaclav_novak_katerina_rysava_1786"]),
+     dict(os=64, role="narozen v domě 1791, kovář", st="doc", r=["ostretin_snatek_josef_novak_anna_junkova_1823"]),
+     dict(os=32, role="narozen v domě 1824, kovář", st="doc", r=["holice_snatek_jan_novak_marie_urbanova_1857"]),
+     dict(n="Tomáš Vzorek", role="tovaryš (1861–1864)", st="doc", zdroj=Z + "kniha tovaryšů", note="V rodokmenu není."),
+     dict(os=17, role="žena kováře, v domě od 1884", st="doc", r=["holice_snatek_vaclav_novak_barbora_mala_1884", "ukazka_scitani_jan_novak_1921"]),
+     dict(os=8, role="narozen v domě 1890, kovář", st="doc", r=["ukazka_krest_jan_novak_1890"]),
+     dict(os=9, role="žena kováře, v domě od 1919", st="doc", r=["ukazka_scitani_jan_novak_1921"]),
+     dict(os=4, role="narozen v domě 1921", st="fam"),
+   ],
+   pamatka=dict(chranena=True, rejstrik="ukázka 00000/0-0000", odkaz="https://pamatkovykatalog.cz/"),
+   otevrene=["Kdo kovárnu postavil? (gruntovní kniha před rokem 1730)", "Kdo dům koupil po roce 1944? (pozemková kniha, jen se souhlasem dnešních majitelů)"],
+ ),
+ "slatinany-5": dict(
+   nazev="Mlýn Kučerových ve Slatiňanech", typ="mlyn", dum="slatinany-5", st="prob", verejne=True,
+   popis="Mlýn, ve kterém Kučerovi mleli nejméně od roku 1773.",
+   cisla=[("1773–dnes", "čp. 5")],
+   udalosti=[
+     dict(rok="1773", text="Nejstarší zmínka: ve mlýně se narodil Václav Kučera.", st="prob", note="Datum je z rejstříku, křest zatím nečten."),
+     dict(rok="1796", text="Mlynář Václav Kučera se žení s Kateřinou Sládkovou.", st="doc", r=["chrudim_snatek_vaclav_kucera_katerina_sladkova_1796"]),
+     dict(rok="1830", text="Povodeň strhla jez, mlýn půl roku stál.", st="lit", zdroj=Z + "obecní kronika, s. 14"),
+     dict(rok="1864", text="Vincenc mladší si přivádí Karolínu Horákovou.", st="doc", r=["tremosnice_snatek_vincenc_kucera_karolina_horakova_1864"]),
+     dict(rok="1899", text="Josef Kučera se žení s Annou Vávrovou.", st="doc", r=["nasavrky_snatek_josef_kucera_anna_vavrova_1899"]),
+   ],
+   drzitele=[
+     dict(od="po 1796", do="asi 1828", os=208, n="Václav Kučera", jak="", st="prob", r=["chrudim_snatek_vaclav_kucera_katerina_sladkova_1796"], note="Mlynář; mlýn mohl mít jen v nájmu."),
+     dict(od="asi 1828", do="1854", os=104, n="Vincenc Kučera", jak="po otci?", st="prob", r=["nasavrky_snatek_vincenc_kucera_marie_machova_1828"]),
+     dict(od="1854", do="před 1913", os=52, n="Vincenc Kučera mladší", jak="dědictví", st="lit", zdroj=Z + "obecní kronika, s. 15"),
+   ],
+   obyvatele=[dict(os=26, role="narozen ve mlýně 1866, mlynář", st="doc", r=["nasavrky_snatek_josef_kucera_anna_vavrova_1899"]),
+              dict(os=13, role="narozena ve mlýně 1902", st="fam")],
+   pamatka=None,
+   otevrene=["Patřil mlýn Kučerovým, nebo vrchnosti? (gruntovní kniha)"],
+ ),
+ "dolni-roven-7": dict(   # krátké dějiny: bez držitelů, čísel a památky
+   nazev="Statek Pokorných v Dolní Rovni", typ="statek", dum="dolni-roven-7", st="prob", verejne=True,
+   popis="Statek, na kterém žili Pokorní aspoň od roku 1799.",
+   cisla=[], udalosti=[dict(rok="1827", text="Sedlák Vincenc Pokorný se žení s Karolínou Kalousovou.", st="doc", r=["dolni_roven_snatek_vincenc_pokorny_karolina_kalousova_1827"])],
+   drzitele=[], obyvatele=[dict(os=72, role="sedlák", st="doc", r=["dolni_roven_snatek_vincenc_pokorny_karolina_kalousova_1827"])],
+   pamatka=None, otevrene=["Kdo na statku hospodařil před rokem 1799?"],
+ ),
+}

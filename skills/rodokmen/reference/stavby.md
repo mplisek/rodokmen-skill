@@ -97,6 +97,8 @@ Dostupnost online ověř vždy v portálu (`reference/portaly.md`); co není, pa
 - **Žijící lidé** a lidé z posledních ~100 let: jen jméno a role (stejná hranice jako u webu). `kontrola` hlásí `SOUKROMÍ`.
 - **Dnešní majitelé a držitelé po roce 1950** na web jen se souhlasem: pole `souhlas="e-mail 3. 11. 2026"`. Bez něj export
   záznam vynechá.
+- **Web s více přístupy:** kdo nevidí všechny lidi domu, dostane jen své lidi, události ze zápisů, které vidí, čísla domu a památku;
+  název s rodem, popis a volné texty ne.
 - **Citlivé události** (konfiskace, odsun, kolektivizace, soudní spory, dražby ve 20. století) se mohou týkat rodin, které
   ve vsi stále žijí. Zeptej se uživatele, jestli a jak je zmínit (`reference/soukromi.md`).
 - **Výřezy indikačních skic** patří archivu (NA, MZA, ZA Opava): na rodinném webu za heslem jsou v pořádku, na veřejný

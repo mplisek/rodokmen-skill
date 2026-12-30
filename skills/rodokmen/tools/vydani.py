@@ -27,7 +27,7 @@ SEZNAMY = ("osoby", "zapisy", "dokumenty", "pribehy", "zajimavosti", "otazky")
 NAZVY = dict(osoby="nové osoby", dolozeno="osoby s nově doloženým údajem", zapisy="zápisy", dokumenty="dokumenty a fotky",
              pribehy="příběhy", zajimavosti="zajímavosti", otazky="vyřešené otázky")
 # bádání, soupisy vydání a výstup exportu (mění se až při sestavení) nasazení nezdržují
-BEZ_KONTROLY = ("data/STAV.md", "data/ukoly.md", "data/k_navratu.md", "data/poznamky_pro_skill.md", "data/vydani/", "web/src/data/stavby.json")
+BEZ_KONTROLY = ("data/STAV.md", "data/ukoly.md", "data/k_navratu.md", "data/poznamky_pro_skill.md", "data/vydani/", "data/domy/chybi.txt", "web/src/data/stavby.json")
 UKAZAT = 3   # kolik vydání web ukazuje
 
 
