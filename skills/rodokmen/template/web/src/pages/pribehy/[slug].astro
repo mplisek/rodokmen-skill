@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Rod from '../../components/Rod.astro';
+import PribehZdroje from '../../components/PribehZdroje.astro';
 import { docs, stories } from '../../lib/data.js';
 
 export async function getStaticPaths() {
@@ -31,6 +32,7 @@ const docsRodu = docs.filter((d) => !rodyPribehu.length || !d.rods?.length || d.
   <h1>{frontmatter.title}</h1>
   {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
   <div class="prose"><Content /></div>
+  <PribehZdroje slug={slugPribehu} />
 
   <div class="next-step">
     <p><strong>Chcete víc?</strong> Další objevy z rodokmenu najdete v zajímavostech.</p>

@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import site from '../../data/site.json';
 import { people, lineByK, href } from '../../lib/data.js';
+import { externiMapy } from '../../lib/externi-mapa.js';
 
 export function getStaticPaths() {
   return site.places.map((pl) => ({ params: { slug: pl.slug }, props: { pl } }));
@@ -46,7 +47,8 @@ const SIGN = { '*': 'narození', '×': 'sňatek', '†': 'úmrtí', '·': 'zmín
       <>{i > 0 && ', '}<span class="pdot" style={`background:${l.color}`}></span>{l.slug ? <a href={href.line(l.slug)}>{l.name}</a> : l.name}</>
     ))}
   </p>
-  <p class="small"><a href={`https://www.openstreetmap.org/?mlat=${pl.lat}&mlon=${pl.lon}#map=13/${pl.lat}/${pl.lon}`}>Ukázat na mapě OpenStreetMap</a></p>
+  <p class="small">Ukázat na mapě: <a href={`https://www.openstreetmap.org/?mlat=${pl.lat}&mlon=${pl.lon}#map=13/${pl.lat}/${pl.lon}`}>OpenStreetMap</a>
+    {externiMapy(pl.lat, pl.lon).map(([popis, url]) => <> · <a href={url} target="_blank" rel="noopener noreferrer">{popis}</a></>)}</p>
 
   {pl.hypothesis ? (
     <p>Tohle místo je zatím jen hypotéza – vazba na rodokmen není prokázaná.</p>

@@ -5,6 +5,8 @@ import Record from '../../components/Record.astro';
 import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
 import Doklady from '../../components/Doklady.astro';
+import PersonMap from '../../components/PersonMap.astro';
+import { zminkyOsoby } from '../../lib/zminky.js';
 import { people, families, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
@@ -21,6 +23,7 @@ const myDomy = (domyData.osoby[p.slug] || []).map((id) => domById[id]).filter(Bo
 const spouseText = p.partners.find((x) => x.slug === p.spouse)?.text;
 const partners = p.partners.filter((x) => x.slug !== p.spouse);
 const nPartners = (p.child ? 1 : 0) + partners.length;
+const zminky = zminkyOsoby(p.slug);
 const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py); starší data pole nemají
 ---
 <Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
@@ -46,6 +49,9 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
     <p class="small">Místa: {p.places.map((m, i) => <>{i > 0 && ', '}<a href={href.place(m.slug)}>{m.name}</a></>)}</p>
   )}
   {p.note && <p class="note">{p.note}</p>}
+  {zminky.length > 0 && (
+    <p class="small">Píše se o {p.sex === 'F' ? 'ní' : 'něm'}: {zminky.map((z, i) => <>{i > 0 && ', '}<a href={z.href}>{z.title}</a> <span class="muted">({z.druh})</span></>)}</p>
+  )}
   {myDomy.length > 0 && (
     <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={`/domy/#${d.id}`}>{d.obec} čp. {d.cp}</a></>)} <span class="muted small">(na mapě domů)</span></p>
   )}
@@ -98,6 +104,13 @@ const sideKids = p.sideKids || [];   // děti zapsané jen v SIDE (export_web.py
           </div>
         ))}
       </div>
+    </>
+  )}
+
+  {p.pins?.length > 0 && (
+    <>
+      <h2>Kde {p.sex === 'F' ? 'žila' : 'žil'}</h2>
+      <PersonMap pins={p.pins} color={line?.color} />
     </>
   )}
 

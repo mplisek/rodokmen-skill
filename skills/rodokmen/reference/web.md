@@ -7,7 +7,7 @@ Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), př�
 mapa (OpenStreetMap; název obce v bublině vede na stránku místa s časovou osou lidí a událostí v obci), vějíř přes celou obrazovku s hledáním, časová osa (pruhy životů předků a pod nimi, co spolu
 časově nesedí – stejná pravidla jako `kontrola.py`, ověřený údaj skryje `overeno`), seznam předků (přepínač jen roky / celá data narození a úmrtí; značky * × † ukazují, co je doložené zápisem a co zbývá – počítá je
 `tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji, v poznámce osoby nebo u její položky rejstříku změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), příjmení (kdy, kde a u koho se které vyskytuje; počítá `tools/prijmeni.py`), zápisy (s výřezem, rámečkem, přepisem
-a překladem), stránka osoby, rodiny, „Co hledáme“, „Co ještě najít“ (události předků bez zápisu od nejsnazší, `tools/co_najit.py`; jen s právem `denik`), výzkumný deník, hledání.
+a překladem), stránka osoby (i mapka míst života z jejích údajů, `tools/mapka.py`, a odkazy na příběhy a zajímavosti, které ji zmiňují), rodiny, „Co hledáme“, „Co ještě najít“ (události předků bez zápisu od nejsnazší, `tools/co_najit.py`; jen s právem `denik`), výzkumný deník, hledání (jména a obce hned při psaní, pod nimi text stránek; odkudkoli klávesou `/`).
 
 ## Příkazy (ve složce `web/`)
 

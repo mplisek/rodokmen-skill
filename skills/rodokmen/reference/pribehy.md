@@ -34,6 +34,8 @@ Styl: nadpis `## Krátký a zvědavý`, 2–5 vět, konkrétní data a místa, o
 Každou osobu, která má na webu stránku, odkaž při první zmínce v oddílu (v příběhu v každé kapitole) – chybějící odkaz
 žádný nástroj nenajde, projdi to před uložením.
 Nejlepší 2–4 dej i na úvod webu (`web.json` → `zajimavosti_na_uvodu`).
+**Zdroje:** na konec příběhu nebo jeho kapitoly dej řádek `Zápisy: klic_zapisu, klic_zapisu` (klíče ze `zaznamy.json`) a pro ostatní prameny
+`Zdroj: Kronika obce Lhota, s. 12`. Web z nich a z odkazů `/zdroj/<klíč>/` v textu složí pod příběhem sbalený seznam Zdroje.
 Citlivé věci z 20. století (sebevraždy, nemoci, rozvody, nemanželské děti u nedávno žijících) piš jen se souhlasem
 uživatele (`reference/soukromi.md`). `kontrola.py` je hlídá.
 

@@ -6,6 +6,7 @@ Stav brzdy jde do dočasné složky, ne do skutečného stavu uživatele.
 import contextlib
 import http.server
 import io
+import json
 import os
 import ssl
 import subprocess
@@ -103,6 +104,53 @@ class Brzda(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", kod], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, slusne.KOD)            # jiný proces stopku vidí taky
         self.assertIn("zastavený", r.stderr)
+
+    def test_posun_hodin_dopredu_stopku_nezkrati(self):
+        with self.assertRaises(slusne.Zastaveno):
+            slusne.zastav("archiv.example", "zkouška")
+        cesta, ted, beh = slusne._cesta("archiv.example"), time.time, slusne._beh()
+        if not beh:
+            self.skipTest("spuštění počítače tu nejde zjistit")
+        with mock.patch.object(slusne.time, "time", lambda: ted() + 7200):   # hodiny o dvě hodiny napřed, stopka je půlhodinová
+            with self.assertRaises(slusne.Zastaveno):
+                slusne.pockej("https://archiv.example/x")
+            self.assertAlmostEqual(slusne._nacti(cesta)["stop"], ted() + 7200 + 1800, delta=60)
+            with mock.patch.object(slusne, "_beh", lambda: [beh[0], beh[1] + 1900]):   # půlhodina opravdu uplynula
+                slusne.pockej("https://archiv.example/x")
+        with self.assertRaises(slusne.Zastaveno):
+            slusne.zastav("archiv.example", "zkouška")
+        with mock.patch.object(slusne.time, "time", lambda: ted() + 9000 + 7200), mock.patch.object(slusne, "_beh", lambda: ["jiné spuštění", 5.0]):
+            slusne.pockej("https://archiv.example/x")   # po restartu platí jen čas
+
+    def test_podrzena_stopka_odmitnuti_neni_nove_a_vadny_zaznam_neplati(self):
+        with self.assertRaises(slusne.Zastaveno):
+            slusne.zastav("archiv.example", "zkouška")
+        cesta, ted, beh = slusne._cesta("archiv.example"), time.time, slusne._beh()
+        if not beh:
+            self.skipTest("spuštění počítače tu nejde zjistit")
+        with mock.patch.object(slusne.time, "time", lambda: ted() + 7200):
+            with self.assertRaises(slusne.Zastaveno):
+                slusne.zastav("archiv.example", "znovu")
+            self.assertEqual(slusne._nacti(cesta)["poradi"], 1)
+        puvodni = json.loads(Path(cesta).read_text(encoding="utf-8"))
+        stop = puvodni["stop"]
+        for hodiny in (None, [], [beh[0], 1, 1e20, stop], [beh[0], 10 ** 400, 1800, stop], [beh[0], 1, 10 ** 400, stop], [beh[0], beh[1] + 9e6, 1800, stop], [beh[0], beh[1], 1800, stop - 60]):
+            with self.subTest(hodiny=str(hodiny)[:60]):   # záznam nesedí: rozhoduje jen čas, brzda nespadne
+                Path(cesta).write_text(json.dumps({**puvodni, "hodiny": hodiny}), encoding="utf-8")
+                with self.assertRaises(slusne.Zastaveno):
+                    slusne.pockej("https://archiv.example/x")
+                with mock.patch.object(slusne.time, "time", lambda: ted() + 7200):
+                    self.assertEqual(slusne._nacti(cesta)["stop"], stop)
+
+    def test_znacka_spusteni_drzi_i_v_jinem_procesu(self):
+        beh = slusne._beh()
+        if not beh:
+            self.skipTest("spuštění počítače tu nejde zjistit")
+        kod = f"import sys, json; sys.path.insert(0, {str(Path(slusne.__file__).parent)!r}); import slusne; print(json.dumps(slusne._beh()))"
+        r = subprocess.run([sys.executable, "-I", "-c", kod], capture_output=True, text=True, timeout=60)
+        jinde = json.loads(r.stdout)
+        self.assertEqual(jinde[0], beh[0])
+        self.assertLess(abs(jinde[1] - beh[1]), 60)
 
     def test_403_zastavi_jen_dotaz(self):
         slusne.kontroluj_odpoved("archiv.example", 403, True)   # obrázek: 403 = chybí snímek, ne blokace

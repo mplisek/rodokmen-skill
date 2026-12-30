@@ -21,10 +21,14 @@ def nacti_rody(cesta):
     return sorted(rody, key=lambda r: -len(r["name"]))
 
 
+# „Hradec Králové“ a „Dvůr Králové“ jsou města, ne rod Králové
+MESTO_PRED = "".join(rf"(?<!\b{m}\s)" for m in ("Hradec", "Hradce", "Hradci", "Hradcem", "Dvůr", "Dvora", "Dvoru", "Dvoře", "Dvorem"))
+
+
 def regex_nazvu(rody):
     if not rody:
         return None
-    return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(r["name"]) for r in rody) + r")(?!\w)")
+    return re.compile(r"(?<!\w)" + MESTO_PRED + "(?:" + "|".join(re.escape(r["name"]) for r in rody) + r")(?!\w)")
 
 
 def projdi(html, fn_text, skip=SKIP_ZNACKOVANI, preskoc_znacku=True):

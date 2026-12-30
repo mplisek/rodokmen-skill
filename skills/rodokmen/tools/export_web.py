@@ -1874,6 +1874,13 @@ def main():
         places.append(dict(name=name, slug=slug, lat=e["lat"], lon=e["lon"], lines=[dict(k=k, people=v) for k, v in sorted(byline.items())],
                            years=[min(yrs), max(yrs)] if yrs else None, hypothesis=bool(e.get("hypoteza")), house=bool(e.get("dum")), timeline=timeline))
 
+    # mapka míst života na stránce osoby; skryté osoby fakta nemají, tedy ani mapku
+    import mapka
+    geo = [(dict(name=n, slug=slugify(n), lat=e["lat"], lon=e["lon"]), re.compile(e.get("re") or re.escape(n)))
+           for n, e in jload("mista.json", {}).items() if "lat" in e and not e.get("hypoteza")]
+    for p in people.values():
+        p["pins"] = mapka.mapka_osoby(p["facts"], p["sex"] == "M", geo, vlastni_text, MISTO_CIZI)
+
     known = [p for p in people.values() if p["k"] > 1]
     zapisy_osoby = {rslug[oid]: o.get("r", []) for oid, o in R.items()}
     for k in P:
@@ -1943,6 +1950,17 @@ def main():
             story["text"] = prepis_frontmatter_rodu(filtr_pribehu(story["text"]), story["rod"])
             vidi_story.append(story)
     stories = vidi_story
+    # zdroje pod příběhem: až z textu, který přístup vidí
+    import zdroje_pribehu
+    zdroje_pribehu_web = {}
+    for story in stories:
+        story["text"], zdroje = zdroje_pribehu.rozeber(strip_comments(story["text"]))
+        zdroje_pribehu_web[story["slug"]] = [z for z in zdroje if "text" in z or z["zapis"] in recs]
+        if prevod is None and not zdroje:
+            print(f"INFO: příběh „{story['title']}“ nemá žádný zdroj – doplň na konec řádek „Zápisy: klíč, klíč“ nebo „Zdroj: kniha, strana“")
+        for z in zdroje:
+            if prevod is None and "zapis" in z and z["zapis"] not in recs:
+                print(f"POZOR: příběh „{story['title']}“: zápis {z['zapis']} ve zdrojích není v data/zaznamy.json (nebo se nezveřejňuje)")
     multi_stories = multi_stories and bool(stories)
     has_story = bool(stories)
     public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "pristupy", "prijmeni_spojit", "mapa_daleko_schvaleno")}   # odpovědi nikdy na web
@@ -2056,6 +2074,7 @@ def main():
     if not isinstance(spojit, list) or any(not isinstance(x, list) or any(not isinstance(t, str) for t in x) for x in spojit):
         sys.exit('CHYBA: web.json → prijmeni_spojit má být seznam skupin, např. [["Kolár", "Kolář"]].')
     site["prijmeni"] = prijmeni.prehled(people, lines, spojit)
+    site["zdrojePribehu"] = zdroje_pribehu_web
     # Co ještě najít: pracovní seznam pro toho, kdo bádá – vidí ho správce a přístup s právem denik, a jen své lidi
     site["najit"] = dict(polozky=[], zbytek=0)
     if vidi_denik:

@@ -5,6 +5,7 @@ Pouští ho scripts/testy.py (i na GitHubu), obě části souběžně, každou v
 deníku a otázek je vždy značka a vztahy jsou vidět z obou stran.
 """
 import json, os, re, shutil, subprocess, sys, tempfile, time
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SKILL = os.path.join(REPO, "skills", "rodokmen")
@@ -72,6 +73,15 @@ def main(tmp, cast):
         najit = cti(dist, "co-najit", "index.html")
         over(data["najit"]["polozky"] and all(f'href="/osoba/{x["slug"]}/"' in najit for x in data["najit"]["polozky"]) and 'href="/co-najit/"' in cti(dist, "index.html"),
              "Co ještě najít: odkazy na osoby a položka v menu")
+        mapky = [s for s, x in data["people"].items() if x.get("pins")]
+        over(mapky and all(("data-pmap" in cti(dist, "osoba", s, "index.html")) == (s in mapky) for s in data["people"])
+             and not any(data["people"][s].get("skryto") for s in mapky), f"mapka míst života ({len(mapky)} osob, skryté ne)")
+        seznam = json.loads(cti(dist, "hledat.json"))
+        over({x["u"] for x in seznam if x["t"] == "lide"} == {f"/osoba/{s}/" for s in data["people"]} and {x["t"] for x in seznam} == {"lide", "rody", "mista", "pribehy"},
+             f"hledání: v seznamu je každá osoba, rody, místa i příběhy ({len(seznam)})")
+        pribeh, kdo = cti(dist, "pribehy", "index.html"), cti(dist, "osoba", "jan-novak-1890", "index.html")
+        over("Zdroje (3)" in pribeh and "/zdroj/holice_snatek_vaclav_novak_katerina_rysava_1786/" in pribeh and "Zápisy:" not in pribeh, "příběh: zdroje pod textem")
+        over('Píše se o něm' in kdo and 'href="/pribehy/"' in kdo.split("Píše se o něm")[1][:200], "osoba: odkaz na příběh, který ji zmiňuje")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 
@@ -107,6 +117,11 @@ def main(tmp, cast):
     cizi = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(dist, "_p", "matcina-rodina")) for f in fs
             if f.endswith(".html") and "Václav Novák" in cti(d, f)]
     over(not cizi, "otcova větev ve verzi matky není")
+    lide = {v: {x["u"] for x in json.loads(cti(dist, "_p", v, "hledat.json")) if x["t"] == "lide"} for v in ("vse", "matcina-rodina")}
+    over(lide["matcina-rodina"] < lide["vse"] and "Václav Novák" not in cti(dist, "_p", "matcina-rodina", "hledat.json"), "seznam pro hledání má jen osoby přístupu")
+    cizi_zapis = "holice_snatek_vaclav_novak_katerina_rysava_1786"   # ve zdrojích příběhu, ale z otcovy větve
+    over(not any(cizi_zapis in x.read_text(encoding="utf-8") for x in (Path(dist) / "_p" / "matcina-rodina").rglob("*") if x.suffix in (".html", ".json")),
+         "zápis cizí větve ze zdrojů příběhu se do verze matky nedostane")
     over('href="/prijmeni/"' in cti(dist, "_p", "matcina-rodina", "index.html"), "Příjmení jsou i ve verzi přístupu")
     for v in verze:   # názvy rodů přístupu mají jiná data, proto jim --site chybí
         out = kontrola_webu(os.path.join(dist, "_p", v), "--site", site if v == "vse" else os.path.join(tmp, "neni.json"),

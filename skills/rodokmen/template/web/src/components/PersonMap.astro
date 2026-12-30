@@ -1,0 +1,78 @@
+---
+// Mapka na stránce osoby: narození, sňatek, bydliště, úmrtí a hrob (pins z tools/export_web.py). Podle patche Adama Haunera
+// (issue 353 originálu). Mapa se načte, až na ni čtenář dojede; seznam pod ní funguje i bez JavaScriptu.
+import 'leaflet/dist/leaflet.css';
+import site from '../data/site.json';
+import { vyletPoStopach } from '../lib/externi-mapa.js';
+const { pins, color = '#8a6d52' } = Astro.props;
+const DRUHY = [['birth', 'narození'], ['marriage', 'sňatek'], ['home', 'bydliště'], ['death', 'úmrtí'], ['grave', 'hrob']];
+const ZNAK = {
+  birth: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="#f2b632" stroke="#5a4310" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  marriage: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none"><g stroke="#5a4310" stroke-width="3.8"><circle cx="8.6" cy="13" r="5.4"/><circle cx="15.4" cy="11" r="5.4"/></g><g stroke="#f2b632" stroke-width="1.8"><circle cx="8.6" cy="13" r="5.4"/><circle cx="15.4" cy="11" r="5.4"/></g></g></svg>',
+  home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5V20h-17z" fill="var(--c)" stroke="#3b2e22" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  death: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4v5h5v4h-5v11h-4V11H5V7h5z" fill="#2b2620" stroke="#fff" stroke-width="1.2"/></svg>',
+  grave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V9a6 6 0 0 1 12 0v12z" fill="#a9a59f" stroke="#444" stroke-width="1.3"/><path d="M4 21.4h16" stroke="#444" stroke-width="2"/></svg>',
+};
+const stranka = new Set(site.places.map((m) => m.slug));
+const radky = DRUHY.map(([t, nazev]) => ({ t, nazev, mista: pins.filter((x) => x.t === t) })).filter((r) => r.mista.length);
+const vylet = vyletPoStopach(pins);
+const data = JSON.stringify(radky.flatMap((r) => r.mista.map((m) => ({ ...m, nazev: r.nazev }))));
+---
+<figure class="pmap-wrap" style={`--c:${color}`} data-pagefind-ignore>
+  <div class="pmap" data-pmap={data} data-znak={JSON.stringify(ZNAK)} role="group" aria-label="Mapa míst života"></div>
+  <figcaption><ul>{radky.map((r) => (
+    <li><i set:html={ZNAK[r.t]}></i><span><span class="muted">{r.nazev}:</span> {r.mista.map((m, i) => <>{i > 0 && ', '}{stranka.has(m.slug) ? <a href={`/misto/${m.slug}/`}>{m.name}</a> : m.name}</>)}</span></li>
+  ))}</ul></figcaption>
+  {vylet && <div class="vylet">
+    <h3>Výlet po stopách</h3>
+    <p>{vylet.mista.map((m) => m.name).join(' → ')}<span class="muted"> · {vylet.km < 1 ? 'do 1' : `asi ${vylet.km}`} km vzdušnou čarou</span></p>
+    <p>Otevřít trasu: {vylet.odkazy.map(([popis, url], i) => <>{i > 0 && ' · '}<a href={url} target="_blank" rel="noopener noreferrer">{popis}</a></>)}</p>
+    {vylet.vynechano.length > 0 && <p class="muted">Moc daleko na jeden výlet: {vylet.vynechano.map((m) => m.name).join(', ')}.</p>}
+  </div>}
+</figure>
+
+<script>
+  import L from 'leaflet';
+  import { externiMapyHtml } from '../lib/externi-mapa.js';
+  type Pin = { t: string; name: string; lat: number; lon: number; text: string; nazev: string };
+  function nakresli(el: HTMLElement) {
+    const pins: Pin[] = JSON.parse(el.dataset.pmap!), znak = JSON.parse(el.dataset.znak!);
+    const mapa = L.map(el, { scrollWheelZoom: false, dragging: !matchMedia('(pointer: coarse)').matches });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
+    const obce = new Map<string, Pin[]>();
+    for (const x of pins) obce.set(`${x.lat},${x.lon}`, [...(obce.get(`${x.lat},${x.lon}`) ?? []), x]);
+    for (const skup of obce.values()) {
+      // jedna obec = jeden štítek se všemi svými znaky vedle sebe, ať se nepřekrývají
+      const w = skup.length * 22 + 8;
+      const popis = document.createElement('div');
+      const b = document.createElement('strong'); b.textContent = skup[0].name; popis.append(b);
+      for (const x of skup) { const r = document.createElement('div'); r.textContent = `${x.nazev}: ${x.text.length > 160 ? x.text.slice(0, 160).trimEnd() + '…' : x.text}`; popis.append(r); }
+      popis.insertAdjacentHTML('beforeend', externiMapyHtml(skup[0].lat, skup[0].lon));
+      L.marker([skup[0].lat, skup[0].lon], {
+        title: skup[0].name, alt: `${skup[0].name}: ${skup.map((x) => x.nazev).join(', ')}`,
+        icon: L.divIcon({ className: 'pmap-ico', html: skup.map((x) => znak[x.t]).join(''), iconSize: [w, 28], iconAnchor: [w / 2, 14] }),
+      }).addTo(mapa).bindPopup(popis, { maxWidth: 270, offset: [0, -8], autoPanPaddingTopLeft: [52, 8] });
+    }
+    const hranice = L.latLngBounds(pins.map((x) => [x.lat, x.lon] as [number, number]));
+    const srovnej = () => { mapa.invalidateSize(); mapa.fitBounds(hranice, { padding: [45, 35], maxZoom: 13, animate: false }); };
+    srovnej();
+    let sirka = el.clientWidth;
+    new ResizeObserver(() => { if (el.clientWidth !== sirka) { sirka = el.clientWidth; srovnej(); } }).observe(el);
+  }
+  const hlidac = new IntersectionObserver((v) => v.forEach((e) => { if (e.isIntersecting) { hlidac.unobserve(e.target); nakresli(e.target as HTMLElement); } }), { rootMargin: '200px' });
+  document.querySelectorAll<HTMLElement>('.pmap').forEach((el) => hlidac.observe(el));
+</script>
+
+<style is:global>
+  .pmap-wrap { margin: .6rem 0 1rem; max-width: 56rem; }
+  .pmap { height: 280px; border: 1px solid var(--line); border-radius: var(--radius); z-index: 0; background: var(--accent-soft); }
+  .pmap-ico { display: flex; align-items: center; justify-content: center; gap: 2px; background: #fff; border: 1px solid #8a7a66; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  .pmap-ico svg { width: 20px; height: 20px; }
+  .pmap .leaflet-popup-content { font-size: .85rem; line-height: 1.4; }
+  .pmap-wrap ul { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .5rem 0 0; padding: 0; list-style: none; font-size: .92rem; }
+  .pmap-wrap li { display: flex; align-items: flex-start; gap: .35rem; }
+  .vylet { margin-top: .8rem; padding: .6rem .9rem .7rem; background: var(--accent-soft); border-radius: var(--radius); font-size: .92rem; }
+  .vylet h3 { margin: 0; font-size: .95rem; }
+  .vylet p { margin: .2rem 0 0; line-height: 1.7; }
+  .pmap-wrap li svg { display: block; width: 18px; height: 18px; margin-top: .15rem; }
+</style>

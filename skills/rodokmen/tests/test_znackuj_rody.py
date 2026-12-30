@@ -57,6 +57,14 @@ class Znackovani(Zaklad):
         self.assertEqual(self.znackuj().returncode, 0)
         self.assertIn(f"<p>Rod {znacka()} žil v Holicích.</p>", c.read_text(encoding="utf-8"))
 
+    def test_mesto_neni_rod(self):
+        telo = "<p>Archiv v Hradci Králové, Hradec\u00a0Králové, ze Dvora Králové.</p>"
+        c = self.stranka("mesto.html", telo + "<p>Rod Králové.</p>")
+        self.assertEqual(self.znackuj().returncode, 0)
+        t = c.read_text(encoding="utf-8")
+        self.assertIn(telo, t)
+        self.assertIn(f"Rod {znacka('kralove', 'Králové', '#5FA8EF')}.", t)
+
     def test_vic_rodu_a_delsi_nazev_ma_prednost(self):
         site = {"lines": {**SITE["lines"], "novak": {"k": 10, "slug": "novak", "name": "Novák", "color": "#111111"}}}
         self.site.write_text(json.dumps(site, ensure_ascii=False), encoding="utf-8")

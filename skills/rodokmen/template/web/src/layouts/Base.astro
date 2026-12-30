@@ -48,6 +48,12 @@ const current = (url) => ((url === '/' ? path === '/' : path.startsWith(url)) ? 
         const open = document.body.classList.toggle('nav-open');
         btn.setAttribute('aria-expanded', String(open));
       });
+      // klávesa „/“ otevře hledání (ne při psaní do pole)
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+        e.preventDefault();
+        location.href = '/hledat/';
+      });
     </script>
     <main class={full ? 'full' : wide || wider ? 'wide' : ''} data-pagefind-body>
       <slot />

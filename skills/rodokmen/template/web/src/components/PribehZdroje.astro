@@ -1,0 +1,30 @@
+---
+// Zdroje pod příběhem: zápisy, na které text odkazuje, a řádky „Zápisy:“ a „Zdroj:“ (tools/zdroje_pribehu.py). Podle forku mosladil.
+import { records, zdrojePribehu, href } from '../lib/data.js';
+const { slug } = Astro.props;
+// [text](adresa) v řádku „Zdroj:“ → odkaz
+const casti = (t) => t.split(/(\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/).filter(Boolean).map((x) => {
+  const m = x.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+  return m ? { text: m[1], url: m[2] } : { text: x };
+});
+const zdroje = (zdrojePribehu[slug] ?? []).filter((z) => z.text || records[z.zapis]);
+---
+{zdroje.length > 0 && (
+  <details class="pribeh-zdroje">
+    <summary>Zdroje ({zdroje.length})</summary>
+    <ul>{zdroje.map((z) => {
+      const r = records[z.zapis];
+      if (!r) return <li>{casti(z.text).map((c) => (c.url ? <a href={c.url}>{c.text}</a> : c.text))}</li>;
+      const kniha = [r.archive, r.volume, r.scan && `snímek ${r.scan}`].filter(Boolean).join(' · ');
+      return <li><a href={href.record(r.key)}>{r.title}</a>{r.date && !r.title.includes(r.date) && <>, {r.date}</>}<span class="small muted">{kniha}</span></li>;
+    })}</ul>
+  </details>
+)}
+
+<style>
+  .pribeh-zdroje { max-width: 42rem; margin: 1.8rem 0; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; padding: 0.3rem 0; }
+  ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+  li { margin: 0.45rem 0; overflow-wrap: anywhere; }
+  li span { display: block; }
+</style>

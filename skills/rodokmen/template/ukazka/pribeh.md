@@ -29,3 +29,6 @@ přijela do Holic železnice a kovárna kromě koní kovala i kola vozů pro cuk
 a v červnu 1919 si vzal [Josefu Pokornou](/osoba/josefa-pokorna-1895/), dceru sedláka z Dolní Rovně. Kul až do smrti v roce 1944.
 Syn [František](/osoba/frantisek-novak-1921/) se v kovárně ještě vyučil, ale po válce nastoupil jako zámečník do továrny.
 Výheň v čp. 112 vyhasla. Dům ale v rodině zůstal a kovadlina stojí na dvoře dodnes.
+
+Zápisy: holice_snatek_vaclav_novak_katerina_rysava_1786, ukazka_snatek_jan_novak_josefa_pokorna_1919
+Zdroj: vyprávění rodiny (smyšlené, jako celá ukázka)

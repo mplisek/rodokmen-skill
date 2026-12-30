@@ -17,6 +17,8 @@ export const zajimavostHref = (h2, { i, title }) => {
   const h = i === undefined ? h2.find((x) => x.text === title) : h2[i];
   return h ? `/zajimavosti/#${h.slug}` : '/zajimavosti/';
 };
+/** Zdroje pod příběhem podle slugu ('' = jediný příběh): [{ zapis: klíč } | { text }] (tools/zdroje_pribehu.py). */
+export const zdrojePribehu = site.zdrojePribehu ?? {};
 /** Přehled příjmení (tools/prijmeni.py). */
 export const prijmeni = site.prijmeni ?? { seznam: [], bez: 0 };
 /** Co ještě najít (tools/co_najit.py); bez práva denik prázdné. */

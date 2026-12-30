@@ -219,7 +219,41 @@ def _cely_stav(st):
             and isinstance(st.get("odmitnuti", []), list) and all(map(cas, st.get("odmitnuti", []))))
 
 
+def _beh():
+    """[značka spuštění počítače, sekundy od něj] – změna hodin je nemění; None = nejde zjistit."""
+    try:
+        if os.name == "nt":   # tahle větev registru vzniká při každém startu znovu, čas jejího zápisu pak zůstává
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION") as k:
+                return [str(winreg.QueryInfoKey(k)[2]), time.monotonic()]
+        if sys.platform == "darwin":   # značka spuštění tu bez podprocesu není; hodiny od startu poznají restart samy (jdou od nuly)
+            return ["mac", time.clock_gettime(time.CLOCK_MONOTONIC)]
+        with open("/proc/sys/kernel/random/boot_id", encoding="ascii") as f:
+            return [f.read().strip(), time.clock_gettime(time.CLOCK_BOOTTIME)]
+    except (OSError, AttributeError):
+        return None
+
+
+def _podrz_stopku(st):
+    """Hodiny posunuté dopředu by stopku ukončily dřív: podrží ji i sekundy od spuštění počítače, nejvýš po její délku.
+    st["hodiny"] = [spuštění, sekundy při zápisu, délka, stop]; po restartu a u starší stopky platí jen čas."""
+    z = st.get("hodiny")
+    if not (st.get("stop") and isinstance(z, list) and len(z) == 4 and all(type(x) in (int, float) for x in z[1:])
+            and z[3] == st["stop"] and 0 < z[2] <= max(STOPKY) and z[1] <= 1e12):
+        return st
+    beh = _beh()
+    if beh and beh[0] == z[0] and beh[1] >= z[1]:
+        konec = time.time() + z[2] - (beh[1] - z[1])
+        if beh[1] - z[1] < z[2] and konec > st["stop"] + 1:
+            st["stop"], st["hodiny"] = konec, [*z[:3], konec]
+    return st
+
+
 def _nacti(path):
+    return _podrz_stopku(_nacti_stav(path))
+
+
+def _nacti_stav(path):
     if path.startswith("pamet:"):
         return dict(_pamet.get(path, {}))
     try:
@@ -354,8 +388,10 @@ def zastav(host, duvod):
         ted = time.time()
         if st.get("stop", 0) <= ted:   # už zastavený web = odpověď na souběžný dotaz, ne nové odmítnutí
             odm = [t for t in st.get("odmitnuti", []) if t > ted - OKNO] + [ted]
-            st.update(stop=ted + STOPKY[min(len(odm), len(STOPKY)) - 1], duvod=duvod,
-                      kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
+            delka = STOPKY[min(len(odm), len(STOPKY)) - 1]
+            st.update(stop=ted + delka, duvod=duvod, kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
+            beh = _beh()
+            st["hodiny"] = [*beh, delka, st["stop"]] if beh else None
             _uloz(path, st)
     _ohlas(skupina, st)
     raise Zastaveno(KOD)

@@ -23,6 +23,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
 
 <script>
   import L from 'leaflet';
+  import { externiMapyHtml } from '../lib/externi-mapa.js';
   // jména pocházejí z dat (i z importovaného GEDCOM) – do HTML popupu a tooltipu jen jako text
   const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -91,7 +92,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
         });
         marker.bindPopup(
           `<a href="/misto/${esc(pl.slug)}/"><strong>${esc(pl.name)} →</strong></a>${pl.years ? ` <span class="y">${pl.years[0]}–${pl.years[1]}</span>` : ''}` +
-            sections.join(''),
+            sections.join('') + externiMapyHtml(pl.lat, pl.lon),
           { maxHeight: 300 }
         );
         marker.bindTooltip(`${esc(pl.name)}${count ? ` (${count})` : ''} · ${shown.map((ln: { k: number }) => esc((lines[ln.k] ?? lines[0]).name)).join(', ')}`);

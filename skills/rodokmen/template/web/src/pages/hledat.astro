@@ -1,19 +1,79 @@
 ---
+// Hledání: názvy (lidé, rody, obce, domy, příběhy) hned při psaní z /hledat.json, pod nimi nálezy v textu stránek (Pagefind).
 import Base from '../layouts/Base.astro';
 ---
 <Base title="Hledat">
-  <h1>Hledat</h1>
-  <p class="lead">Jména, místa, čísla domů, povolání – hledá se ve všech stránkách webu.</p>
-  <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
-  <div id="search"></div>
-  <script is:inline src="/pagefind/pagefind-ui.js"></script>
-  <script is:inline>
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.PagefindUI) {
-        new PagefindUI({ element: '#search', showSubResults: true, translations: { placeholder: 'Hledat jméno, místo…', zero_results: 'Nic nenalezeno pro [SEARCH_TERM]' } });
-      } else {
-        document.getElementById('search').textContent = 'Vyhledávání je dostupné až po sestavení webu (npm run build).';
-      }
-    });
-  </script>
+  <div data-pagefind-ignore="all">
+    <h1>Hledat</h1>
+    <p class="lead">Jméno, obec, číslo domu nebo slovo z textu. Háčky a čárky psát nemusíte.</p>
+    <input id="hledat" type="search" placeholder="Třeba Novák Holice" aria-label="Hledat" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+    <div id="nalezy" aria-live="polite"></div>
+  </div>
 </Base>
+
+<script>
+  import { hledej } from '../lib/hledani.js';
+  type Polozka = { t: string; n: string; u: string; p?: string; r?: string };
+
+  const SKUPINY = [['lide', 'Lidé', 8], ['rody', 'Rody', 4], ['mista', 'Obce a domy', 6], ['pribehy', 'Příběhy', 4]] as const;
+  const pole = document.querySelector<HTMLInputElement>('#hledat')!, ven = document.querySelector<HTMLElement>('#nalezy')!;
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let seznam: Promise<Polozka[]> | null = null, pagefind: Promise<any> | null = null;
+  const nactiSeznam = () => (seznam ??= fetch('/hledat.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }));
+  const cesta = '/pagefind/pagefind.js';   // vzniká až při sestavení; v náhledu `npm run dev` není
+  const nactiPagefind = () => (pagefind ??= import(/* @vite-ignore */ cesta).catch(() => null));
+  let kolik: Record<string, number> = {}, cislo = 0;
+
+  const radek = (u: string, nazev: string, popis: string, roky = '') =>
+    `<li><a href="${esc(u)}">${esc(nazev)}</a>${roky ? ` <span class="muted">${esc(roky)}</span>` : ''}<span class="small muted popis">${popis}</span></li>`;
+  const oddil = (klic: string, nadpis: string, radky: string[], celkem: number, max: number) => (radky.length
+    ? `<section><h2>${nadpis} <span class="muted">${celkem}</span></h2><ul>${radky.join('')}</ul>${celkem > max ? `<button type="button" data-vic="${klic}">Ukázat další</button>` : ''}</section>` : '');
+
+  async function ukaz() {
+    const ja = ++cislo, q = pole.value.trim();
+    if (q.length < 2) { ven.innerHTML = ''; return; }
+    let nalez: Polozka[] = [];
+    try { nalez = hledej(await nactiSeznam(), q); } catch { seznam = null; }   // bez seznamu zbývá hledání v textu
+    if (ja !== cislo) return;
+    let html = SKUPINY.map(([t, nadpis, zaklad]) => {
+      const max = kolik[t] ?? zaklad, x = nalez.filter((y) => y.t === t);
+      return oddil(t, nadpis, x.slice(0, max).map((y) => radek(y.u, y.n, esc(y.p), y.r)), x.length, max);
+    }).join('');
+    ven.innerHTML = html + '<p class="muted">Hledám v textu stránek…</p>';
+    await new Promise((ok) => setTimeout(ok, 250));   // v textu až když se přestane psát
+    if (ja !== cislo) return;
+    const pf = await nactiPagefind();
+    if (pf) {
+      const max = kolik.text ?? 6, v = await pf.search(q);
+      const data = await Promise.all(v.results.slice(0, max).map((x: any) => x.data()));
+      if (ja !== cislo) return;
+      html += oddil('text', 'V textu stránek', data.map((d) => radek(d.url, d.meta.title ?? d.url, d.excerpt)), v.results.length, max);   // excerpt je z našeho webu, už ošetřený
+    }
+    ven.innerHTML = html || '<p>Nic jsme nenašli. Zkuste jen příjmení nebo obec.</p>';
+  }
+
+  pole.addEventListener('focus', () => { nactiSeznam().catch(() => { seznam = null; }); nactiPagefind(); });   // ať první písmeno nečeká na síť
+  pole.addEventListener('input', () => {
+    kolik = {};
+    history.replaceState(null, '', pole.value.trim() ? `?q=${encodeURIComponent(pole.value.trim())}` : location.pathname);
+    ukaz();
+  });
+  pole.addEventListener('keydown', (e) => { if (e.key === 'Enter') ven.querySelector<HTMLAnchorElement>('a')?.click(); });
+  ven.addEventListener('click', (e) => {
+    const k = (e.target as Element).closest<HTMLElement>('[data-vic]')?.dataset.vic;
+    if (k) { kolik[k] = (kolik[k] ?? 8) + 30; ukaz(); }
+  });
+  pole.value = new URLSearchParams(location.search).get('q') ?? '';
+  pole.focus();
+  ukaz();
+</script>
+
+<style is:global>
+  #hledat { width: 100%; max-width: 36rem; font: inherit; font-size: 1.15rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+  #nalezy h2 { font-size: 1.15rem; margin: 1.4rem 0 0.3rem; }
+  #nalezy ul { list-style: none; margin: 0; padding: 0; }
+  #nalezy li { padding: 0.35rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  #nalezy .popis { display: block; }
+  #nalezy mark { background: var(--accent-soft); color: inherit; }
+  #nalezy button { margin-top: 0.5rem; font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--accent); cursor: pointer; }
+</style>

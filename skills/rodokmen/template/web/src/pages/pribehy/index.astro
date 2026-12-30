@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Rod from '../../components/Rod.astro';
+import PribehZdroje from '../../components/PribehZdroje.astro';
 import { docs, config, lineByK, href, stories } from '../../lib/data.js';
 import { Content, frontmatter } from '../../generated/pribeh.md';
 const line = lineByK[config.pribeh?.rod ?? 8];
@@ -31,6 +32,7 @@ const rodyStory = (s) => (s.rody ?? (s.rod ? [s.rod] : [])).map(Number).filter(B
       <h1>{frontmatter.title}</h1>
       {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
       <div class="prose"><Content /></div>
+      <PribehZdroje slug="" />
 
       <div class="next-step">
         <p><strong>Chcete víc?</strong> Další objevy z rodokmenu najdete v zajímavostech.</p>
