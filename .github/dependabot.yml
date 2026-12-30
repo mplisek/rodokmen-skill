@@ -1,0 +1,33 @@
+# Hlídání verzí knihoven: Dependabot jednou týdně otevře PR, testy na něm běží samy (workflows/testy.yml).
+# Ve forku se musí jednou zapnout: Settings → Advanced Security → Dependabot version updates.
+# Nehlídá: `overrides` v package.json (vite – zvedá se ručně) a obraz nginx:stable-alpine v Dockerfile (nemá číslo verze).
+version: 2
+updates:
+  # šablona rodinného webu (astro, leaflet, pagefind, @netlify/blobs); změna se k projektům dostane až vydáním
+  - package-ecosystem: npm
+    directory: /skills/rodokmen/template/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Prague
+    cooldown:
+      default-days: 7   # čerstvou verzi nechat týden uležet; bezpečnostních oprav se to netýká
+    open-pull-requests-limit: 5
+    groups:
+      web-drobne:   # malé verze v jednom PR, velké každá zvlášť
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "Šablona webu"
+
+  # akce v .github/workflows (checkout, setup-python, setup-node)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Prague
+    groups:
+      akce:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
