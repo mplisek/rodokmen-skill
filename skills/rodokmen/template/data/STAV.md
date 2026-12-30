@@ -19,6 +19,7 @@ pak poslední řádky deníku (`python3 -I tools/rejstrik.py denik --posledni 3`
 | `data/zvyrazneni.json` | Rámečky – které místo výřezu čteme. |
 | `data/denik.jsonl` | Deník VŠECH hledání, i neúspěšných (zapisuje `tools/denik.py pridej`, ručně ne). |
 | `data/ukoly.md` | Plán bádání: co hledat dál (prostý seznam, hotové se maže). |
+| `data/k_navratu.md` | Co teď nejde prověřit a kdy to zkusit znovu. |
 | `data/udaje_od_rodiny.md` | Co řekla rodina, rodinné dokumenty. |
 | `data/zajimavosti.md`, `data/pribeh.md` | Texty na web. |
 | `data/archivni_dotazy.md` | Co by šlo zjistit jen v archivu nebo na úřadě. |

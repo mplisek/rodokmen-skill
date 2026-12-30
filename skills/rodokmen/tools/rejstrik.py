@@ -18,6 +18,7 @@ Použití (z kořene projektu; na Windows `python -I -X utf8 tools/rejstrik.py �
   rejstrik.py denik 443-445           vypíše řádky deníku (zkráceně; --cele celé); denik --posledni 3 = konec deníku
   rejstrik.py misto Lhota             předci, zápisy a texty spojené s místem (regulární výraz z mista.json)
   rejstrik.py ukoly [XS,S]            úkoly z data/ukoly.md podle velikosti (bez velikosti počty; „bez“ = neoznačené)
+  rejstrik.py navrat                  stopy z data/k_navratu.md: čemu nastal čas, co čeká na uživatele, kde chybí údaj
   rejstrik.py rod 15                  přehled rodu (číslo 8–15 z LINES): osoby po generacích se stavem
   rejstrik.py tema [vojáci]           témata zajímavostí (štítek téma:) a texty k jednomu tématu
   rejstrik.py podklady rod 15         podklad ke kapitole → pracovni/podklady/rod_15.md (také: osoba 8, misto Lhota,
@@ -35,7 +36,7 @@ Propojení textu s osobou: číslo osoby „č. 84“ / „#84“, klíč zápis
 jméno má víc předků a rok u jména rozhodl / nerozhodl, jak='side' zmínka bočního příbuzného z SIDE → jeho předek)
 jsou vodítko, ne jistota; jisté je jen jak='citace'/'stitek'. Jména se hledají ve všech pádech (Pešek/Peška, Karel/Karla).
 """
-import hashlib, json, os, re, runpy, sqlite3, sys, time, unicodedata
+import datetime, hashlib, json, os, re, runpy, sqlite3, sys, time, unicodedata
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -992,6 +993,49 @@ def ukoly(vyber=""):
         print(f"žádný úkol velikosti {', '.join(chci)}")
 
 
+def navrat(dnes=None):
+    """Stopy, které nešlo prověřit (reference/data.md → k_navratu.md). Datum ve sloupci Znovu = odkdy to zkusit znovu."""
+    dnes = dnes or datetime.date.today()
+    hlava, radky = None, []
+    try:
+        with open(os.path.join(ROOT, "data", "k_navratu.md"), encoding="utf-8-sig") as f:
+            for r in f:
+                b = [x.strip() for x in re.split(r"(?<!\\)\|", r.strip())[1:-1]] if r.lstrip().startswith("|") else []
+                if not b or set("".join(b)) <= set("-: "):
+                    continue
+                if hlava is None:
+                    hlava = b
+                else:
+                    radky.append(dict(zip(hlava, b + [""] * len(hlava))))
+    except OSError:
+        return print("Žádné stopy k návratu (data/k_navratu.md není).")
+    if radky and not {"Znovu", "Kdo"} <= set(hlava):
+        sys.exit("data/k_navratu.md nemá sloupce Znovu a Kdo – uprav hlavičku podle reference/data.md.")
+    cas, clovek, neuplne, ceka = [], [], [], 0
+    for r in radky:
+        popis = " | ".join(kratce(x, 110) for x in list(r.values())[:4])
+        dny = []
+        for den, mes, rok in re.findall(r"(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})", r["Znovu"]):
+            try:
+                dny.append(datetime.date(int(rok), int(mes), int(den)))
+            except ValueError:
+                pass
+        if any(r[s] in ("", "?") for s in hlava if s != "Deník"):
+            neuplne.append(popis)
+        nastal = bool(dny) and max(dny) <= dnes   # podmínka bez data („až archiv obnoví web“) čeká
+        if "uživatel" in r["Kdo"].lower() and (nastal or not dny):
+            clovek.append(f"{popis} → {r['Znovu'] or '?'}")
+        elif nastal:
+            cas.append(popis)
+        else:
+            ceka += 1
+    for nadpis, seznam in (("Nastal čas zkusit znovu", cas), ("Čeká na uživatele", clovek), ("Chybí údaj (doplň)", neuplne)):
+        if seznam:
+            print(f"## {nadpis}: {len(seznam)}")
+            print("\n".join(f"- {x}" for x in seznam[:40]) + (f"\n- … a dalších {len(seznam) - 40}" if len(seznam) > 40 else ""))
+    print(f"Stop celkem {len(radky)}, dál čeká {ceka}.")
+
+
 def main(a):
     if {"-h", "--help"} & set(a):
         print(__doc__)
@@ -1006,6 +1050,8 @@ def main(a):
     cmd, rest = a[0], a[1:]
     if cmd == "ukoly":   # jen textový soubor, rejstřík nepotřebuje
         return ukoly(" ".join(rest))
+    if cmd == "navrat":
+        return navrat()
     c = otevri()
     if cmd == "hledej":
         zdroj, n, q = None, 20, []

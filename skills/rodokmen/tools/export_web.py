@@ -164,7 +164,7 @@ def stranky_s_daty(site, generovane, texty):
         zapisy=bool(site["records"]), dokumenty=bool(site["docs"]),
         hledame=bool([i for i in site["issues"] if i.get("stav") != "vyřešeno"]) or generovane.get("otazky.md", False)
         or generovane.get("dotazy.md", False),
-        novinky=bool(site.get("novinky")), denik=generovane.get("denik.md", False), poznamky=bool(site["config"].get("poznamky")))
+        novinky=bool(site.get("novinky")), najit=bool((site.get("najit") or {}).get("polozky")), denik=generovane.get("denik.md", False), poznamky=bool(site["config"].get("poznamky")))
 
 
 def text_pro_misto(text):
@@ -2056,6 +2056,15 @@ def main():
     if not isinstance(spojit, list) or any(not isinstance(x, list) or any(not isinstance(t, str) for t in x) for x in spojit):
         sys.exit('CHYBA: web.json → prijmeni_spojit má být seznam skupin, např. [["Kolár", "Kolář"]].')
     site["prijmeni"] = prijmeni.prehled(people, lines, spojit)
+    # Co ještě najít: pracovní seznam pro toho, kdo bádá – vidí ho správce a přístup s právem denik, a jen své lidi
+    site["najit"] = dict(polozky=[], zbytek=0)
+    if vidi_denik:
+        import co_najit
+        misto_slug = {x["name"]: x["slug"] for x in places}
+        chybi = co_najit.seznam(co_najit.z_webu(people), co_najit.vzory_obci(jload("mista.json", {})), jload("svazky.json", {}))
+        site["najit"] = dict(polozky=[dict(slug=x["k"], partner=x["partner"], druh=x["druh"], roky=co_najit.roky_text(x), obec=x["obec"], obecAsi=x["obec_asi"],
+                                           misto=misto_slug.get(x["obec"]), skupina=x["skupina"], urad=x["urad"], kniha=x["kniha"]) for x in chybi if x["skupina"] != 3],
+                             zbytek=sum(x["skupina"] == 3 for x in chybi))
     import vydani
     generovane, hledame_md, nadpisy_zajimavosti = {}, {}, {}
     # Zdroje textů pro web (ADR 0002, 0003): deník z data/denik.jsonl a veřejné otázky z data/verejne_otazky.json; dokud nejsou,

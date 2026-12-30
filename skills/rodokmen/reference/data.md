@@ -278,6 +278,11 @@ Viz `web.md`.
   Jak psát: `pribehy.md`.
 - Poznámky pro Clauda v markdownu piš jako `<!-- … -->` – na web nejdou.
 - `udaje_od_rodiny.md` – volný text (kdo co řekl, `st="fam"`).
+- **`k_navratu.md`** – stopy, které teď nejde prověřit; jinde jejich seznam nevede a na web nejde. Tabulka
+  `| Kniha nebo adresa | Snímky, rozsah | Koho a co hledáme | Proč to teď nejde | Znovu | Kdo | Deník |`. **Znovu** = datum
+  („31. 12. 2026“), odkdy to zkusit, nebo podmínka („až archiv obnoví web“); po dalším neúspěchu ho posuň. **Kdo** = Claude,
+  nebo uživatel (přihlášení, ověření v prohlížeči, platba, knihovna). Neznámý údaj „?“ doplň při první příležitosti. Vyřízený řádek smaž,
+  výsledek patří do deníku. Co jde hledat hned, je v `ukoly.md`, žádosti úřadům v `zadosti.md`.
 - **Stránka „Co hledáme“ má tři části** – každá věc patří tam, kde se dá vyřešit, a jen jednou. Texty pro rodinu jsou
   **veřejné otázky v `data/verejne_otazky.json`** (zapisuje je `python3 -I tools/otazky.py`, na web jde jen záznam, který
   uživatel potvrdil: `otazky.py potvrd <id> --kdo …`). **Plán bádání `ukoly.md` se na web nikdy nepřenáší.**

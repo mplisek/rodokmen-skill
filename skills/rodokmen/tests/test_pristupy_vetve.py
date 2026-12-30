@@ -74,7 +74,7 @@ ID = {"petr": "petrova-rodina", "stary": "stary-zapis", "nova": "nova-prava", "d
       "dva_obracene": "dva-koreny-obracene", "va": "vetev-a", "vb": "vetev-b"}
 
 STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa",
-           "predci", "jmena", "prijmeni", "zapisy", "dokumenty", "hledame", "novinky", "denik", "poznamky"}
+           "predci", "jmena", "prijmeni", "zapisy", "dokumenty", "hledame", "novinky", "najit", "denik", "poznamky"}
 
 
 def sha(klic):
@@ -274,6 +274,18 @@ class PristupyVetve(unittest.TestCase):
         self.assertEqual({k for k, s in self.site.items() if s["stranky"]["denik"]}, {"vb"})
 
     # --- 10. stránky ---
+    def test_co_najit_jen_s_pravem_denik(self):
+        self.assertTrue(self.vse["stranky"]["najit"])
+        for klic, site in self.site.items():
+            with self.subTest(pristup=klic):
+                polozky = site["najit"]["polozky"]
+                self.assertEqual(site["stranky"]["najit"], bool(polozky))
+                if not site["pristup"]["prava"]["denik"]:
+                    self.assertEqual(site["najit"], {"polozky": [], "zbytek": 0})
+                for x in polozky:
+                    for s in filter(None, (x["slug"], x["partner"])):
+                        self.assertIn("Z", site["people"][s]["doklady"])      # žijící ani skrytý v seznamu není
+
     def test_prijmeni_jen_z_osob_pristupu(self):
         for k, site in self.site.items():
             with self.subTest(pristup=k):

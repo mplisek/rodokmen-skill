@@ -69,6 +69,9 @@ def main(tmp, cast):
         over(len(v_seznamu) == len(set(v_seznamu)) and len(v_seznamu) + p["bez"] == len(data["people"]), "Příjmení: každá osoba právě jednou")
         over(v_seznamu and all(f'href="/osoba/{s}/"' in prijmeni for s in v_seznamu) and 'href="/prijmeni/"' in cti(dist, "index.html"),
              "Příjmení: odkazy na osoby a položka v menu")
+        najit = cti(dist, "co-najit", "index.html")
+        over(data["najit"]["polozky"] and all(f'href="/osoba/{x["slug"]}/"' in najit for x in data["najit"]["polozky"]) and 'href="/co-najit/"' in cti(dist, "index.html"),
+             "Co ještě najít: odkazy na osoby a položka v menu")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 

@@ -1,0 +1,57 @@
+---
+// Co ještě najít: události předků bez zápisu, od nejsnazší. Seznam skládá tools/co_najit.py při npm run data; stránku vidí jen
+// správce a přístup s právem denik, ostatním zůstane prázdná a není v menu.
+import Base from '../layouts/Base.astro';
+import PersonLink from '../components/PersonLink.astro';
+import { href, najit, people } from '../lib/data.js';
+
+const DRUH = { N: ['*', 'narození'], O: ['×', 'svatba'], Z: ['†', 'úmrtí'] };
+const NAJEDNOU = 40;
+const skupiny = [
+  [1, 'Známe rok i obec', 'Stačí najít správnou knihu a projít jeden až tři roky.'],
+  [2, 'Známe jen přibližné roky', 'Rozmezí je odhad podle dětí, svatby a úmrtí. Říká, kde začít, ne kdy se to stalo.'],
+  [4, 'Požádat matriční úřad', 'Kniha ještě není v archivu nebo není online, zápis vydá úřad.'],
+].map(([s, nadpis, popis]) => ({ nadpis, popis, polozky: najit.polozky.filter((x) => x.skupina === s && people[x.slug]) })).filter((s) => s.polozky.length);
+const casti = (p) => [p.slice(0, NAJEDNOU), p.slice(NAJEDNOU)].filter((c) => c.length);
+---
+<Base title="Co ještě najít">
+  <h1>Co ještě najít</h1>
+  <p class="lead">Narození, svatby a úmrtí předků, ke kterým nemáme zápis. Nahoře to nejsnazší.</p>
+  {skupiny.map((s) => (
+    <section>
+      <h2>{s.nadpis} <span class="muted small">({s.polozky.length})</span></h2>
+      <p class="muted">{s.popis}</p>
+      {casti(s.polozky).map((cast, i) => {
+        const Obal = i ? 'details' : 'div';
+        return (
+          <Obal>
+            {i > 0 && <summary>Ukázat další ({cast.length})</summary>}
+            <ul class="najit">
+              {cast.map((x) => (
+                <li>
+                  <span class="druh"><span aria-hidden="true">{DRUH[x.druh][0]}</span> {DRUH[x.druh][1]}</span>
+                  <span class="kdo"><PersonLink slug={x.slug} showYears={false} />{x.partner && people[x.partner] && <> a <PersonLink slug={x.partner} showYears={false} /></>}</span>
+                  <span class="kde">
+                    {x.roky}, {x.obec ? <>{x.obecAsi && 'asi '}{x.misto ? <a href={href.place(x.misto)}>{x.obec}</a> : x.obec}</> : 'obec neznáme'}
+                    {x.kniha && <span class="small muted"> · kniha {/^https?:/.test(x.kniha.url) ? <a href={x.kniha.url} target="_blank" rel="noopener">{x.kniha.nazev}</a> : x.kniha.nazev}</span>}
+                    {x.urad && x.skupina !== 4 && <span class="small muted"> · možná ještě na matričním úřadě</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Obal>
+        );
+      })}
+    </section>
+  ))}
+  {!skupiny.length && <p>V této verzi webu tu nic není.</p>}
+  {najit.zbytek > 0 && <p class="muted">Dalších událostí bez zápisu: {najit.zbytek}. Zatím o nich víme málo na to, aby šly hledat.</p>}
+</Base>
+
+<style>
+  .najit { list-style: none; padding: 0; margin: 0 0 1rem; }
+  .najit li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.4fr); gap: .2rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .druh { color: var(--muted); }
+  summary { padding: .5rem 0; cursor: pointer; }
+  @media (max-width: 640px) { .najit li { grid-template-columns: minmax(0, 1fr); } }
+</style>

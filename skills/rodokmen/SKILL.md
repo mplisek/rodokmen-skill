@@ -36,7 +36,7 @@ import stromu), `zapisy.md` (deník, otázky, pevná pole čtení), `pribehy.md`
 ## Na začátku každé konverzace
 
 1. Jsi ve složce projektu? (`data/STAV.md` existuje.) → Přečti `data/STAV.md` (i „Pravidla od uživatele“ – platí pro celé
-   sezení), poslední řádky deníku `python3 -I tools/rejstrik.py denik --posledni 3` a pokračuj podle „Rozpracováno“;
+   sezení), poslední řádky deníku `python3 -I tools/rejstrik.py denik --posledni 3`, stopy, kterým nastal čas (`rejstrik.py navrat`), a pokračuj podle „Rozpracováno“;
    co čeká na uživatele, je v „Čeká na rozhodnutí“, plán dalšího hledání v `data/ukoly.md`. Krátce shrň, kde jste skončili.
    **Verze:** spusť `python3 -I SKILL_DIR/tools/verze.py <složka projektu>` a řiď se posledním řádkem:
    - `NOVA_VERZE_SKILLU` → jednou větou řekni, že vyšla nová verze, a poraď, jak aktualizovat skill (vypíše jak);
@@ -93,7 +93,7 @@ prameny mimo ČR: `reference/metodika.md`.
 
 Základní smyčka pro každou osobu:
 
-1. **Vyber cíl a začni od nejmladšího zápisu.** Vezmi nejmladšího předka bez dokladu a hledej jeho **nejmladší
+1. **Vyber cíl a začni od nejmladšího zápisu.** Co chybí a jde najít nejsnáz, vypíše `tools/co_najit.py`. Vezmi nejmladšího předka bez dokladu a hledej jeho **nejmladší
    známou událost**: úmrtí (ve 20. století uvádí datum a místo narození i rodiče), pak sňatek (rodiče a bydliště obou
    snoubenců), a teprve z nich křest. **Nikdy nehledej křest naslepo** po stovkách snímků bez rejstříku, když je známé
    úmrtí nebo sňatek. Není-li nejmladší událost online, začni nejmladším svazkem, který online je (křty sourozenců,
@@ -125,6 +125,7 @@ Základní smyčka pro každou osobu:
 6. **Zapiš hledání do deníku** – i neúspěšné – `python3 -I tools/denik.py pridej …` (když nešlo přes `nalez.py`): rozsah
    (roky, snímky) a u neúspěšného, jestli s dokladem, nebo jen orientačně (Pomocníci níže). **Zjevně související výskyt**
    po cestě (vzácné příjmení rodu, stejný dům, jméno z rodinného vyprávění) zapiš se snímkem – je to stopa, ne doklad.
+   Co teď nejde přečíst nebo ověřit (portál, limit, jen v knihovně), zapiš hned i do `data/k_navratu.md` (`data.md`).
 7. Spusť `python3 -I tools/kontrola.py` a oprav chyby. Hlásí i časovou návaznost (věk rodičů, dítě po smrti rodiče)
    a stejnou osobu na dvou číslech bez `SAME`; po migraci nebo větší opravě i `tools/audit_dat.py`.
 
@@ -294,7 +295,7 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 
 ## Soubory projektu
 
-`data/`: `STAV.md` (vstupní bod: pravidla od uživatele, rozpracováno, čeká na rozhodnutí), `ukoly.md` (plán bádání),
+`data/`: `STAV.md` (vstupní bod: pravidla od uživatele, rozpracováno, čeká na rozhodnutí), `ukoly.md` (plán bádání), `k_navratu.md` (co teď nejde prověřit),
 `osoby.py` (předci, `LINES`, `RODINA`, `SIDE`, `ISSUES`, `HYPOTEZY`, `SAME`), `zaznamy.json`, `svazky.json`, `prepisy.json`,
 `zvyrazneni.json`, `denik.jsonl` (deník, jen přes `denik.py`), `udaje_od_rodiny.md`, `archivni_dotazy.md`,
 `verejne_otazky.json` (Co hledáme, jen přes `otazky.py`), `opravy.jsonl`, `zadosti.md`, `zajimavosti.md`, `pribeh.md`,
@@ -331,7 +332,8 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 | `vyrez.py`, `ramecek.py`, `overit.py` | výřez (zlomky stránky; `--kontrast`, `--zacernit` u dokladů), rámeček (zlomky výřezu), ověření čtení na dvou polovinách |
 | `zapis.py`, `oprava.py`, `svazky.py` | zápis položky; změny osob (i povýšení a smazání), dokumentů a míst s historií; svazek z prohlížeče |
 | `denik.py`, `otazky.py`, `ucastnici.py` | deník (`pridej`, `over`, `migruj`); otázky pro Co hledáme (`pridej`, `potvrd`, `ze-souboru`); účastníci zápisů |
-| `rejstrik.py` | rejstřík dat v SQLite (Hledání v datech) |
+| `rejstrik.py`, `co_najit.py` | rejstřík dat v SQLite (Hledání v datech); události předků bez zápisu od nejsnazší |
+| `index_matrik.py` | zápisy přečtené jinými čtenáři podle obce (společný index matrik) – `matriky.md` |
 | `kontrola.py`, `audit_dat.py` | kontrola dat (citlivé údaje, časová návaznost, procesní údaje); rozpory v datech bez čtení snímků |
 | `graf.py`, `rodiny.py`, `chronologie.py`, `datumy.py` | rodina jako graf (dvojníci, `SAME`); kandidáti stejného jména; časová návaznost; čtení dat |
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |

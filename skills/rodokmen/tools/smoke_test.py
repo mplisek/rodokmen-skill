@@ -38,6 +38,7 @@ TESTY = [
     ("vezni", ["vezni.py", "hledat", "--prijmeni", "Novák", "--jmeno", "Josef", "--stran", "1"], "Josef", False),
     ("arolsen", ["arolsen.py", "hledat", "Novák Josef 1905", "--max", "3"], "|", False),
     ("mauthausen", ["mauthausen.py", "hledat", "Novak", "--stran", "1"], "Novak", False),
+    ("index_matrik", ["index_matrik.py", "Holice", "--typ", "N"], "snímek", False),
     ("matricula", ["matricula.py", "oblasti"], "oesterreich", False),
 ]
 SIT = ("urlopen error", "timed out", "Connection", "connection", "Name or service", "Temporary failure", "CERTIFICATE", "HTTP Error 403",

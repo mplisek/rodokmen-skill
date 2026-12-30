@@ -7,7 +7,7 @@ Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), př�
 mapa (OpenStreetMap; název obce v bublině vede na stránku místa s časovou osou lidí a událostí v obci), vějíř přes celou obrazovku s hledáním, časová osa (pruhy životů předků a pod nimi, co spolu
 časově nesedí – stejná pravidla jako `kontrola.py`, ověřený údaj skryje `overeno`), seznam předků (přepínač jen roky / celá data narození a úmrtí; značky * × † ukazují, co je doložené zápisem a co zbývá – počítá je
 `tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji, v poznámce osoby nebo u její položky rejstříku změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), příjmení (kdy, kde a u koho se které vyskytuje; počítá `tools/prijmeni.py`), zápisy (s výřezem, rámečkem, přepisem
-a překladem), stránka osoby, rodiny, „Co hledáme“, výzkumný deník, hledání.
+a překladem), stránka osoby, rodiny, „Co hledáme“, „Co ještě najít“ (události předků bez zápisu od nejsnazší, `tools/co_najit.py`; jen s právem `denik`), výzkumný deník, hledání.
 
 ## Příkazy (ve složce `web/`)
 
@@ -303,7 +303,7 @@ rodokmenu. Ve `web.json`:
   (`pridej "Jméno" --pristup <id>`), ve `web.json` je u nich jen otisk klíče. Starší `data/pozvanky.json` převede
   `pozvanky.py prevest`; odkazy na celý web (bez přístupu) zůstávají v `data/pozvanky.json`.
 - **Práva** (`prava`, nevyplněné = `false`): `texty` = texty bez vazby na osobu nebo rod (příběh, zajímavosti,
-  „Co hledáme“, hypotézy, úvod), `denik` = celý výzkumný deník, i s hledáním v cizích větvích (správce ho vidí vždy,
+  „Co hledáme“, hypotézy, úvod), `denik` = stránka „Co ještě najít“ (jen vlastní lidé) a celý výzkumný deník, i s hledáním v cizích větvích (správce ho vidí vždy,
   nikdo jiný bez tohoto práva), `poznamky` = tlačítko Připomínka a přehled poznámek, `soukrome` = plné údaje
   žijících z vlastní větve, kteří mají zapsaný souhlas, a údaje označené jako soukromé (`soukromi.md`). Starší `"texty": true` / `"poznamky": true` přímo v přístupu platí jako v `prava`.
   Přístup bez `koren` vidí všechno včetně textů, deník jen s právem `denik`.

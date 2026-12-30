@@ -64,6 +64,8 @@ zhruba po roce 1910 často online nebudou (kniha pokračuje za rok 1926, lhůta 
    Velké fary mají rejstříky i jako **samostatné svazky** (např. rejstřík oddaných přes 300 let) – hledej je nejdřív.
    **Když matrika chybí** (není online nebo se nedochovala), zkus rejstřík – bývá vedený zvlášť a přežil i tam, kde kniha
    ne. Zápis v rejstříku dokládá datum, místo a otce; zapiš ho jako `prob` (opis, ne originál) a matriku zkus později.
+   **Zápis mohl přečíst už někdo jiný:** `tools/index_matrik.py <obec> --jmeno <příjmení>` hledá ve společném indexu čtenářů.
+   Vypíše knihu a snímek; je to jen vodítko a prázdný výsledek nic nedokazuje (podrobnosti `--help`).
 4. **Bez indexu: neber snímek po snímku, půl interval** – nejdřív ověř, že kniha není řazená po vsích (níže), a hledej uvnitř
    oddílu své vsi. Snímek odhadni ze známých bodů rok ↔ snímek (karta knihy, okraje oddílu), přečti rok, přidej ho k bodům
    a odhad zpřesni. Kolem nalezeného místa přečti ještě asi 3 snímky na obě strany (zpětné dopisky). Neznáš-li rok, půlením

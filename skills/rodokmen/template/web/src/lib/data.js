@@ -19,6 +19,8 @@ export const zajimavostHref = (h2, { i, title }) => {
 };
 /** Přehled příjmení (tools/prijmeni.py). */
 export const prijmeni = site.prijmeni ?? { seznam: [], bez: 0 };
+/** Co ještě najít (tools/co_najit.py); bez práva denik prázdné. */
+export const najit = site.najit ?? { polozky: [], zbytek: 0 };
 export const hledame = site.hledame ?? { rodina: [], prameny: [], otevrene: [] };
 /** Počet rodů slovem pro nadpisy („Osm rodů“). */
 export const linesTitle = (n) => (['Žádný rod', 'Jeden rod', 'Dva rody', 'Tři rody', 'Čtyři rody', 'Pět rodů', 'Šest rodů', 'Sedm rodů', 'Osm rodů'][n] ?? `${n} rodů`);
