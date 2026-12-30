@@ -10,6 +10,34 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.6 – 30. 12. 2026
+
+Formát dat projektu se nemění. Kontrola může v dosavadních datech ukázat nová upozornění. Export GEDCOM vynechá víc textů než dřív
+(viz Opravy); kolik, vypíše v souhrnu.
+
+### Nové
+
+- Stránka osoby má mapku míst života (narození, sňatek, bydliště, úmrtí, hrob) s nápadem na „výlet po stopách“ a pod jménem odkazy
+  na příběhy, zajímavosti a otevřené otázky, které o osobě píšou. Obce a domy jdou otevřít v Google Maps a Mapy.com.
+- Hledání ukazuje osoby, rody, obce, domy a příběhy hned při psaní, pod nimi nálezy v textu stránek; otevře ho i klávesa `/`.
+- Pod příběhem je seznam zdrojů: zápisy, na které text odkazuje, a řádky `Zápisy:` a `Zdroj:`. Příběh bez zdroje export připomene.
+- Stránka „Co ještě najít“ a `co_najit.py`: události předků bez zápisu od nejsnazší, s odhadem let a knihou. Na webu jen s právem `denik`.
+- `data/k_navratu.md` a `rejstrik.py navrat`: co teď nejde prověřit a kdy to zkusit znovu.
+- `index_matrik.py`: zápisy, které už přečetli jiní badatelé, podle obce.
+- `kontrola.py` hlásí křest s jinou matkou než ve stromu, rodiče ze zápisu, kteří ve stromu chybí, a obec přes 40 km od zbytku rodiny.
+- `mista.py` u nové obce vypíše okres a kraj.
+
+### Opravy
+
+- Soukromí v GEDCOM: texty, které říkají, kdo údaj poskytl nebo zápis přepsal, a jména lidí, kteří mohou žít, se vynechají ze všech polí
+  včetně přepisů, odkazů, popisů svazků a jmen obrázků. Jména ve starých zápisech zůstanou.
+- Soukromí: kdo má v údajích jen „křest 1966“ bez data narození, je chráněný jako žijící. „Doložen 1724–1728“ není narození a úmrtí.
+- Šetrnost k archivům: posun hodin počítače dopředu nezkrátí pauzu, kterou si archiv vynutil.
+- „Hradec Králové“ a „Dvůr Králové“ se na webu neoznačí jako rod Králové.
+- Časová osa obce neztrácí úmrtí u zápisu „* 1710 † 1741“.
+
+Část nápadů a kódu je z forků mosladil, Psi-Hotel-Chyne, ochaloup, mpeterka a miloslavPansky – děkujeme.
+
 ## 0.13.1-fork.5 – 30. 12. 2026
 
 Formát dat projektu se nemění. Kontrola může v dosavadních datech ukázat nová upozornění a na mapě může ubýt bodů (viz Opravy).
