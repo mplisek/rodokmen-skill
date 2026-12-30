@@ -10,6 +10,33 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.7 – 30. 12. 2026
+
+Formát dat projektu se nemění. **Máte-li web s více přístupy a dějiny domů (`data/stavby.py`), aktualizujte a web znovu nasaďte:**
+opravuje se únik textů mezi větvemi (viz Opravy).
+
+### Nové
+
+- Dům s dějinami má vlastní stránku: hospodáři jako kapitoly s lety, pramenem a událostmi své doby, další lidé a co zatím nevíme.
+  Události se k hospodářům řadí podle roku; bez známých hospodářů se dělí po stoletích.
+- Stránka osoby ukazuje rodinu jako malý strom, linii předků a dobu, ve které člověk žil. Místní události doplníte do `data/web.json`
+  (`udalosti`).
+- Výřez zápisu se otevře v prohlížeči s přepisem vedle.
+- Menu má pět skupin s ikonami, hledání se otevře v okně. Vějíř má výběr osoby a přibližuje se Ctrl + kolečkem.
+- Zajímavosti jde vybrat a seřadit po tématech (řádky `Téma:` a `Řada:`), ostatní web sbalí. `vzorce.py` najde, co se v rodině opakuje.
+- Zápisy a domy jdou filtrovat. Zápisy, Co ještě najít a na mobilu i Předci ukážou nejdřív část, zbytek se rozbalí.
+- Mapa rodu spojí obce, které by se překrývaly, do jedné kuličky; po přiblížení se rozdělí.
+- Ukázková rodina má sedm domů, tři i s dějinami.
+
+### Opravy
+
+- Soukromí: web s více přístupy měl ve zdroji stránky Domy dějiny všech domů, i z cizí větve. Přístup teď dostane jen své domy;
+  kdo nezná všechny lidi domu, uvidí jen své lidi, události ze zápisů, které vidí, čísla domu a památkovou ochranu.
+- Přístupnost: ovládání mapy klávesnicí, kontrast, větší plochy pro klepnutí, nic nepřetéká do stran ani na úzkém mobilu.
+- U hospodáře domu je vidět i pramen zapsaný textem.
+- Přihlašovací stránka přebírá barvy projektu; úvod a Statistiky uvádějí stejný počet předků.
+- Vydání nezastaví pomocný soubor `data/domy/chybi.txt`.
+
 ## 0.13.1-fork.6 – 30. 12. 2026
 
 Formát dat projektu se nemění. Kontrola může v dosavadních datech ukázat nová upozornění. Export GEDCOM vynechá víc textů než dřív
