@@ -1,9 +1,10 @@
 # Hlídání verzí knihoven: Dependabot jednou týdně otevře PR, testy na něm běží samy (workflows/testy.yml).
 # Ve forku se musí jednou zapnout: Settings → Advanced Security → Dependabot version updates.
-# Nehlídá: `overrides` v package.json (vite – zvedá se ručně) a obraz nginx:stable-alpine v Dockerfile (nemá číslo verze).
+# Nehlídá obraz nginx:stable-alpine v Dockerfile (nemá číslo verze). vite je v devDependencies jen kvůli hlídání: `overrides`
+# na něj odkazuje ($vite), aby Astro i vše pod ním mělo jednu verzi; proto se zvedají spolu v jednom PR.
 version: 2
 updates:
-  # šablona rodinného webu (astro, leaflet, pagefind, @netlify/blobs); změna se k projektům dostane až vydáním
+  # šablona rodinného webu (astro, vite, leaflet, pagefind, @netlify/blobs); změna se k projektům dostane až vydáním
   - package-ecosystem: npm
     directory: /skills/rodokmen/template/web
     schedule:
