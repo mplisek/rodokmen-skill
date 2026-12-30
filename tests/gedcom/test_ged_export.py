@@ -619,6 +619,32 @@ SAME = {6: 2, 7: 2}
         shutil.rmtree(os.path.dirname(d), ignore_errors=True)
 
 
+def test_snatek_vdovy():
+    """Dva sňatky ženy: svědek a první muž stejného příjmení nesmí přitáhnout druhý sňatek k prvnímu páru (originál #351)."""
+    d = projekt(False)
+
+    def snatky(fakta, muz="† 3. 4. 1890 Lhota"):
+        with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
+            f.write(_osoby([(1, "Petr Malý", "* 1886", "doc", ["* 1886 Lhota", "† 1950 Lhota"], []), (2, "Jan Malý", "1855–1890", "doc", [muz], []),
+                            (3, "Anna Nová", "1860–1930", "doc", fakta, [])]))
+        ged, recs, _ = nacti_zip((export(d, "--prepsat"), os.path.join(d, "pracovni", "rodokmen.zip"))[1])
+        return [gi.first(m, "DATE") for m in sub(fam_of(recs, "@I2@", "@I3@"), "MARR")], str(ged)
+    try:
+        prvni = "× 1. 9. 1885 Lhota, Jan Malý"
+        for druhy in ("× 12. 9. 1899 Lhota, Karel Bílý; svědek Josef Malý", "× 12. 9. 1899 Lhota, Karel Bílý, vdova po Janu Malém",
+                      "× 12. 9. 1899 Lhota, Karel Malý"):
+            datum, ged = snatky([prvni, druhy])
+            ok(f"první sňatek zůstal u prvního páru: {druhy[20:]}", datum == ["1 SEP 1885"], datum)
+            ok("druhý muž se z exportu neztratil", "Karel" in ged)
+            datum, _ = snatky([druhy])
+            ok("jen druhý sňatek: první pár datum nedostane", datum in ([], [None], [""]), datum)
+        ok("sňatek po smrti muže se páru nepřiřadí ani podle celého jména", "1 SEP 1885" not in snatky([prvni], "† 3. 4. 1880 Lhota")[0])
+        ok("odhadnuté úmrtí sňatek nevyloučí", snatky([prvni], "† asi 1884 Lhota")[0] == ["1 SEP 1885"])
+        ok("„vdova po …“ před ženichem", snatky(["× 1. 9. 1885 Lhota, vdova po Karlu Bílém, Jan Malý"])[0] == ["1 SEP 1885"])
+    finally:
+        shutil.rmtree(os.path.dirname(d), ignore_errors=True)
+
+
 def test_same_predek_bez_radku():
     """Bratranec a sestřenice mají společného dědečka: jeho číslo u sestřenice je alias bez vlastního řádku v osoby.py."""
     d = projekt(False)
@@ -840,6 +866,7 @@ if __name__ == "__main__":
     test_umely()
     test_same_dve_cisla()
     test_same_bez_radku()
+    test_snatek_vdovy()
     test_same_predek_bez_radku()
     test_vystup()
     print(f"\n{sum(vysledky)}/{len(vysledky)} v pořádku")

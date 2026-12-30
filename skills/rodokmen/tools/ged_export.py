@@ -48,6 +48,8 @@ STATUS = {"doc": "doloženo matrikou", "prob": "pravděpodobné", "fam": "údaj 
           "mh": "jen z cizího rodokmenu", "unk": "neznámé"}
 QUAY = {"doc": "3", "prob": "2"}
 KIND_EVENT = {"N": "BIRT", "O": "MARR", "Z": "DEAT"}
+O_JINYCH = re.compile(r"\bvdov\w*\s+po\b[^,;]*|\b(?:svěd[ek]|svědc|družb|družič|oddáv|oddal|příbuzn|bratr|švagr)[^;]*", re.I)   # část údaje „×“ o jiných lidech
+PRESNOST = re.compile(r"\b(?:\d+|JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b")   # den, měsíc, rok: „1 SEP 1885“ je stejně přesné jako „12 SEP 1899“
 MARKERS = {"*": "BIRT", "†": "DEAT", "×": "MARR"}
 CZ_MONTHS = {m: i for i, ms in enumerate((
     "leden ledna", "únor února", "březen března", "duben dubna", "květen května", "červen června",
@@ -829,25 +831,33 @@ class Export:
                 if x:
                     self.fams_of.setdefault(x, []).append(f["id"])
 
+    def konec_paru(self, *osoby):
+        """Rok, po kterém už se pár vzít nemohl (první doložené úmrtí z obou); jen odhadnuté úmrtí se nepočítá."""
+        return min((e["year"] for k in osoby for e in self.info[k]["events"] if e["tag"] in UMRTI and e["year"]
+                    and re.match(r"(?:BEF )?(?:\d|[A-Z]{3} \d{4}$)", e["date"]) and not re.match(r"(?:AFT|ABT|EST|CAL) ", e["date"])), default=9999)
+
     def marriage(self, f):
         """Sňatek páru: fakt „×“ jmenující partnera; z obou vezme nejpřesnější datum a místo."""
         h, w = f["h"], f["w"]
         if not h or not w:
             return None, []
-        cands = []
+        cands, konec = [], self.konec_paru(h, w)
         for k, other in ((h, w), (w, h)):
             name = re.sub(r"\([^)]*\)", "", self.P[other]["n"]).replace("?", "").split()
             surname = _stems(name[-1]) if len(name) > 1 else set()
             given = _stems(" ".join(name[:-1] if len(name) > 1 else name))
-            mine = [(e, _stems(re.sub(r"\([^)]*\)", "", e["raw"][1:]))) for e in self.info[k]["marr"]]
-            # partner podle příjmení (Novák ~ Nováková); jen křestní jméno („× 1734 Týniště Dorota“), když příjmení nesedí
-            hit = [e for e, st in mine if st & surname] or [e for e, st in mine if st & given]
+            # jen část údaje o páru: svědek nebo první muž („vdova po …“) stejného příjmení není partner (originál #351)
+            mine = [(e, _stems(O_JINYCH.sub("", re.sub(r"\([^)]*\)", "", e["raw"][1:])))) for e in self.info[k]["marr"]
+                    if not e["year"] or e["year"] <= konec]
+            # celé jméno, pak příjmení (Novák ~ Nováková), pak jen křestní jméno („× 1734 Týniště Dorota“)
+            hit = ([e for e, st in mine if st & surname and st & given] or [e for e, st in mine if st & surname]
+                   or [e for e, st in mine if st & given])
             for e in hit:
                 e["used"] = True
                 cands.append(e)
         if not cands:
             return None, []
-        best = max(cands, key=lambda e: (e["date_ok"] and bool(e["date"]), len(e["date"]), bool(e["plac"])))
+        best = max(cands, key=lambda e: (e["date_ok"] and bool(e["date"]), len(PRESNOST.findall(e["date"])), bool(e["plac"])))
         if not best["plac"]:
             with_place = [e for e in cands if e["plac"]]
             if with_place:
