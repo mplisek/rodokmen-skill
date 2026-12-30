@@ -1,5 +1,6 @@
 ---
-// Mapa míst, kde žili předci (Leaflet + OpenStreetMap); jedna tečka za místo, barvy rodů v ní jako koláč.
+// Mapa míst, kde žili předci (Leaflet + OpenStreetMap); jedna tečka za místo, barvy rodů v ní jako koláč. Tečky, které by se
+// při daném přiblížení překrývaly, jsou spojené do jedné (lib/shluky.js).
 import 'leaflet/dist/leaflet.css';
 import site from '../data/site.json';
 import { lineByK, people, href } from '../lib/data.js';
@@ -24,6 +25,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
 <script>
   import L from 'leaflet';
   import { externiMapyHtml } from '../lib/externi-mapa.js';
+  import { shluky } from '../lib/shluky.js';
   // jména pocházejí z dat (i z importovaného GEDCOM) – do HTML popupu a tooltipu jen jako text
   const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -59,13 +61,28 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
     const layer = L.layerGroup().addTo(map);
     const visible = new Set(Object.keys(lines));
     const bounds: L.LatLngExpression[] = places.map((pl: { lat: number; lon: number }) => [pl.lat, pl.lon]);
+    const CIL = 24;   // nejmenší plocha, do které jde klepnout
+    const prumer = (n: number) => Math.round(2 * (compact ? 5 + Math.sqrt(n) * 1.6 : 7 + Math.sqrt(n) * 2.2));
+    const viditelne = (pl: any) => pl.lines.filter((ln: { k: number }) => visible.has(String(ln.k)));
+    const osob = (shown: { people: string[] }[]) => shown.reduce((a, ln) => a + ln.people.length, 0);
+    let slozeni = '';
     const draw = () => {
+      const skupiny = shluky(places.filter((pl: any) => viditelne(pl).length).map((pl: any) => {
+        const b = map.project([pl.lat, pl.lon]);
+        return { x: b.x, y: b.y, vaha: osob(viditelne(pl)), pl };
+      }), (n: number) => Math.max(CIL, prumer(n))).map((s) => s.map((b: any) => b.pl));
+      const nove = JSON.stringify([[...visible], skupiny.map((s: any[]) => s.map((pl) => pl.slug))]);
+      if (nove === slozeni) return;   // přiblížení, které nic nerozdělilo: otevřené okénko nechat být
+      slozeni = nove;
       layer.clearLayers();
-      for (const pl of places) {
-        const shown = pl.lines.filter((ln: { k: number }) => visible.has(String(ln.k)));
-        if (!shown.length) continue;
-        const count = shown.reduce((a: number, ln: { people: string[] }) => a + ln.people.length, 0);
-        const size = pl.house ? 12 : Math.round(2 * (compact ? 5 + Math.sqrt(count) * 1.6 : 7 + Math.sqrt(count) * 2.2));
+      for (const clenove of skupiny) {
+        const pl = clenove[0], vic = clenove.length > 1;
+        const podleRodu = new Map<number, { k: number; people: string[] }>();
+        for (const ln of clenove.flatMap(viditelne)) podleRodu.set(ln.k, { k: ln.k, people: [...new Set([...(podleRodu.get(ln.k)?.people ?? []), ...ln.people])] });
+        const shown = vic ? [...podleRodu.values()] : viditelne(pl);
+        const count = osob(shown);
+        const size = pl.house && !vic ? 12 : prumer(osob(viditelne(pl)));
+        const plocha = Math.max(CIL, size), hypoteza = clenove.every((x: any) => x.hypothesis);
         const total = shown.reduce((a: number, ln: { people: string[] }) => a + Math.max(ln.people.length, 1), 0);
         let from = 0;
         const stops = shown.map((ln: { k: number; people: string[] }) => {
@@ -78,11 +95,28 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
         const bg = shown.length > 1 ? `conic-gradient(${stops.join(',')})` : (lines[shown[0].k] ?? lines[0]).color;
         const icon = L.divIcon({
           className: 'fmap-pin',
-          html: `<span style="width:${size}px;height:${size}px;background:${esc(bg)};opacity:${pl.hypothesis ? 0.45 : 0.92}${pl.hypothesis ? ';border-style:dashed' : ''}"></span>`,
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
+          html: `<span style="width:${size}px;height:${size}px;background:${esc(bg)};opacity:${hypoteza ? 0.45 : 0.92}${hypoteza ? ';border-style:dashed' : ''}${vic ? ';box-shadow:0 0 0 2px #fff,0 0 0 3px #3b2e22' : ''}"></span>`,
+          iconSize: [plocha, plocha],
+          iconAnchor: [plocha / 2, plocha / 2],
         });
         const marker = L.marker([pl.lat, pl.lon], { icon });
+        layer.addLayer(marker);
+        if (vic) {
+          const obci = `${clenove.length} ${clenove.length < 5 ? 'místa' : 'míst'} blízko sebe`, okno = L.DomUtil.create('div');
+          okno.innerHTML = `<strong>${obci}</strong><ul class="pl-obce">${clenove.map((x: any) => {
+            const n = new Set(viditelne(x).flatMap((ln: { people: string[] }) => ln.people)).size;
+            return `<li><a href="/misto/${esc(x.slug)}/">${esc(x.name)}</a> <span class="y">${n || 'hypotéza'}</span></li>`;
+          }).join('')}</ul><button type="button">Přiblížit</button>`;
+          okno.querySelector('button')!.addEventListener('click', () => {
+            map.closePopup();
+            map.fitBounds(L.latLngBounds(clenove.map((x: any) => [x.lat, x.lon])), { padding: [40, 40], maxZoom: 16 });
+            el.focus();   // značka, ze které se přiblížilo, zmizí
+          });
+          marker.bindPopup(okno, { maxHeight: 300 });
+          marker.bindTooltip(`${clenove.slice(0, 3).map((x: any) => esc(x.name)).join(', ')}${clenove.length > 3 ? '…' : ''}`);
+          marker.getElement()?.setAttribute('aria-label', `${obci}: ${clenove.map((x: any) => x.name).join(', ')}`);
+          continue;
+        }
         const sections = shown.map((ln: { k: number; people: string[] }) => {
           const line = lines[ln.k] ?? lines[0];
           const head = line.slug ? `<a href="/rod/${esc(line.slug)}/">${esc(line.name)}</a>` : esc(line.name);
@@ -97,14 +131,14 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
           { maxHeight: 300 }
         );
         marker.bindTooltip(`${esc(pl.name)}${count ? ` (${count})` : ''} · ${shown.map((ln: { k: number }) => esc((lines[ln.k] ?? lines[0]).name)).join(', ')}`);
-        // značka jde vybrat klávesou Tab a otevřít Enterem; popis až při vykreslení, dřív prvek neexistuje
-        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', `${pl.name}, předků: ${count}`));
-        layer.addLayer(marker);
+        // značka jde vybrat klávesou Tab a otevřít Enterem
+        marker.getElement()?.setAttribute('aria-label', `${pl.name}, předků: ${count}`);
       }
     };
-    draw();
     if (bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [20, 20], maxZoom: 11 });
     else map.setView([49.8, 15.5], 7);
+    draw();
+    map.on('zoomend', draw);
     el.parentElement?.querySelectorAll<HTMLInputElement>('.fmap-legend input').forEach((cb) =>
       cb.addEventListener('change', () => {
         if (cb.checked) visible.add(cb.dataset.line!);
@@ -126,6 +160,9 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
   .leaflet-popup-content { font-size: 0.85rem; line-height: 1.4; }
   .leaflet-popup-content .y { color: #6e6153; }
   .leaflet-popup-content .pl { border-left: 4px solid var(--c); padding-left: 0.35rem; margin-top: 0.4rem; }
-  .fmap-pin { background: none; border: 0; }
+  .leaflet-popup-content .pl-obce { list-style: none; margin: 0.3rem 0; padding: 0; }
+  .leaflet-popup-content .pl-obce li { padding: 0.25rem 0; }
+  .leaflet-popup-content button { font: inherit; min-height: 2.25rem; padding: 0 0.9rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .fmap-pin { background: none; border: 0; display: grid; place-items: center; }
   .fmap-pin span { display: block; border-radius: 50%; border: 1px solid #3b2e22; box-sizing: border-box; }
 </style>

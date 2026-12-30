@@ -1,0 +1,14 @@
+---
+// Doložení jednoho údaje v dějinách domu (pages/dum): zápisy a pramen na vlastním řádku, delší poznámka sbalená.
+import { href } from '../lib/data.js';
+const { zapisy = [], zdroj = '', note = '' } = Astro.props;
+---
+{(zapisy.length > 0 || zdroj) && <p class="pramen">{zapisy.map((z, i) => <>{i > 0 && ', '}<a href={href.record(z.key)}>zápis {z.date}</a></>)}{zapisy.length > 0 && zdroj && ' · '}{zdroj}</p>}
+{note && (note.length > 120 ? <details class="poznamka"><summary>Poznámka</summary><p>{note}</p></details> : <p class="pramen">{note}</p>)}
+
+<style>
+  .pramen { margin: 0.2rem 0; font-size: 0.88rem; color: var(--muted); }
+  .poznamka { font-size: 0.88rem; }
+  .poznamka p { margin: 0 0 0.4rem; }
+  .poznamka summary { cursor: pointer; color: var(--accent); padding: 0.7rem 0; }
+</style>

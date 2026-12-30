@@ -4,13 +4,13 @@ import Filtr from '../components/Filtr.astro';
 import 'leaflet/dist/leaflet.css';
 import data from '../data/domy.json';
 import stavbyData from '../data/stavby.json';
+import { mnozne } from '../lib/dum.js';
 const domy = data.domy;
 // dějiny staveb (data/stavby.py → tools/stavby.py): klíč = id domu; bez nich je stránka beze změny
 const S: Record<string, any> = stavbyData.stavby || {};
 const STAV: Record<string, string> = { doc: 'doloženo', lit: 'z literatury', prob: 'pravděpodobně', fam: 'od rodiny', unk: 'neznámé' };
 const stav = (st: string) => (st && st !== 'doc' ? STAV[st] || '' : '');
 const kratce = Object.fromEntries(Object.entries(S).map(([k, v]: [string, any]) => [k, { nazev: v.nazev, typ_text: v.typ_text, popis: v.popis }]));
-const rozsah = (od: string, do_: string) => (od && do_ ? `${od} – ${do_}` : od ? `od ${od}` : do_ ? `do ${do_}` : '');
 // barvy rodů jako na stránce Rody a ve vějíři; domy bez rodu šedě
 const BEZ = { slug: '', name: 'ostatní', color: '#a39a8e' };
 const rody = [...data.rody, BEZ]
@@ -32,11 +32,12 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   {domy.length === 0 && <p class="lead">Zatím tu nejsou žádné domy.</p>}
   {/* domy přidá výstup skillu stare-adresy (data/domy/domy.geojson); bez nich je stránka skrytá z menu */}
   {domy.length > 0 && <>
-  <p class="lead">{domy.length} adres z matrik („obec, číslo popisné“) dohledaných na indikačních skicách stabilního katastru
-    (1824–1843) a porovnaných s dnešní mapou. Barva domu je barva rodu, jako ve vějíři. Při oddálení je u každé obce jedna
-    značka s počtem domů – kliknutím se na obec přiblížíte. Klikněte na dům – uvidíte, kdo v něm žil, a výřez staré skici.
-    {Object.keys(S).length > 0 && <> U domů s dějinami (hostince, rodové usedlosti…) je v seznamu pod mapou rozbalovací
-    „Dějiny domu“: držitelé, obyvatelé, co se v domě dělo a co zatím nevíme.</>}</p>
+  <p class="lead">{mnozne(domy.length, 'adresa', 'adresy', 'adres')} z matrik na staré i dnešní mapě. Klikněte na dům a uvidíte, kdo v něm žil.</p>
+  <details class="jak">
+    <summary>Jak mapa funguje</summary>
+    <p>Domy jsou dohledané na indikačních skicách stabilního katastru (1824–1843) a porovnané s dnešní mapou. Barva domu je barva
+      rodu, jako ve vějíři. Při oddálení je u každé obce jedna značka s počtem domů, kliknutím se na obec přiblížíte.</p>
+  </details>
 
   {domy.length > 5 && <Filtr popis="Filtr domů" placeholder="Obec, číslo popisné nebo jméno" />}
   <div class="dmap" data-domy={payload}></div>
@@ -62,45 +63,7 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
               <div class="stavba">
                 <p class="snazev"><strong>{s.nazev}</strong> <span class="muted">· {s.typ_text}</span>{stav(s.st) && <span class="muted"> · {stav(s.st)}</span>}</p>
                 {s.popis && <p>{s.popis}</p>}
-                <details>
-                  <summary>Dějiny domu</summary>
-                  {s.cisla.length > 0 && <p class="small">Číslo popisné v čase: {s.cisla.map((c: string[]) => (c[0] ? `${c[0]}: ${c[1]}` : c[1])).join(' · ')}</p>}
-                  {s.udalosti.length > 0 && <>
-                    <h4>Co se v domě dělo</h4>
-                    <ul class="sl">
-                      {s.udalosti.map((u: any) => (
-                        <li><b>{u.rok}</b> – {u.text}{stav(u.st) && <span class="muted"> ({stav(u.st)})</span>}
-                          {u.zapisy.length > 0 && <span class="small"> · {u.zapisy.map((z: any, i: number) => <>{i > 0 && ', '}<a href={`/zdroj/${z.key}/`}>zápis {z.date}</a></>)}</span>}
-                          {u.zdroj && <span class="muted small"> · {u.zdroj}</span>}
-                          {u.note && <span class="muted small"> · {u.note}</span>}</li>
-                      ))}
-                    </ul></>}
-                  {s.drzitele.length > 0 && <>
-                    <h4>Držitelé domu</h4>
-                    <ul class="sl">
-                      {s.drzitele.map((h: any) => (
-                        <li>{rozsah(h.od, h.do) && <b>{rozsah(h.od, h.do)} – </b>}
-                          {h.slug ? <a href={`/osoba/${h.slug}/`}>{h.name}</a> : h.name}
-                          {h.jak && <span class="muted"> · {h.jak}</span>}{stav(h.st) && <span class="muted"> ({stav(h.st)})</span>}
-                          {h.zapisy.length > 0 && <span class="small"> · {h.zapisy.map((z: any, i: number) => <>{i > 0 && ', '}<a href={`/zdroj/${z.key}/`}>zápis {z.date}</a></>)}</span>}
-                          {h.note && <span class="muted small"> · {h.note}</span>}</li>
-                      ))}
-                    </ul></>}
-                  {s.obyvatele.length > 0 && <>
-                    <h4>Kdo v domě žil nebo pracoval</h4>
-                    <ul class="sl">
-                      {s.obyvatele.map((h: any) => (
-                        <li>{h.slug ? <a href={`/osoba/${h.slug}/`}>{h.name}</a> : h.name}
-                          {h.role && <span class="muted"> · {h.role}</span>}{stav(h.st) && <span class="muted"> ({stav(h.st)})</span>}
-                          {h.zapisy.length > 0 && <span class="small"> · {h.zapisy.map((z: any, i: number) => <>{i > 0 && ', '}<a href={`/zdroj/${z.key}/`}>zápis {z.date}</a></>)}</span>}
-                          {h.note && <span class="muted small"> · {h.note}</span>}</li>
-                      ))}
-                    </ul></>}
-                  {s.pamatka && s.pamatka.chranena && <p class="small">Památkově chráněno{s.pamatka.rejstrik ? ` (${s.pamatka.rejstrik})` : ''}{s.pamatka.odkaz && <> · <a href={s.pamatka.odkaz} target="_blank" rel="noopener">Památkový katalog</a></>}.</p>}
-                  {s.otevrene.length > 0 && <>
-                    <h4>Co zatím nevíme</h4>
-                    <ul class="sl">{s.otevrene.map((t: string) => <li>{t}</li>)}</ul></>}
-                </details>
+                <p><a class="dejiny" href={`/dum/${d.id}/`}>Dějiny domu →</a></p>
               </div>
             ))}
           </li>
@@ -181,7 +144,7 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
     const zap = d.zapisy.length
       ? '<p class="dzap"><span class="y">Zmínka v zápisech:</span> ' + d.zapisy.map((z: any) => `<a href="/zdroj/${esc(z.key)}/">${esc(z.title)}</a>`).join(', ') + '</p>' : '';
     const sb = stavby[d.id];
-    const stavba = sb ? `<p><strong>${esc(sb.nazev)}</strong> <span class="y">· ${esc(sb.typ_text)}</span><br><span class="y">${esc(sb.popis)}</span></p>` : '';
+    const stavba = sb ? `<p><strong>${esc(sb.nazev)}</strong> <span class="y">· ${esc(sb.typ_text)}</span><br><span class="y">${esc(sb.popis)}</span><br><a href="/dum/${esc(d.id)}/">Dějiny domu →</a></p>` : '';
     m.bindPopup(
       `<strong class="dtit">${esc(d.obec)} čp. ${esc(d.cp)}</strong>` +
       (d.rod ? `<span class="y"> · ${esc(r.name)}</span>` : '') + stavba + who + zap +
@@ -289,11 +252,9 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   .small { font-size: 0.85rem; }
   .stavba { margin: 0.3rem 0 0.9rem 1.1rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
   .stavba p { margin: 0.2rem 0; }
-  .stavba details { margin: 0.3rem 0; }
-  .stavba summary { cursor: pointer; font-weight: 600; }
-  .stavba h4 { margin: 0.7rem 0 0.15rem; font: 700 0.9rem var(--serif); }
-  .stavba ul.sl { list-style: disc; padding-left: 1.2rem; margin: 0.1rem 0 0.3rem; }
-  .stavba ul.sl li { margin: 0.2rem 0; }
+  .dejiny { display: inline-block; padding: 0.6rem 0; font-weight: 600; }
+  .jak summary { cursor: pointer; color: var(--accent); padding: 0.6rem 0; }
+  .jak p { max-width: 46rem; margin: 0 0 0.6rem; }
   :global(.leaflet-popup-content .y) { color: #6e6153; font-size: 0.85em; }
   :global(.leaflet-popup-content p) { margin: 0.4rem 0 0; }
   :global(.dtit) { font: 700 1rem var(--serif); }

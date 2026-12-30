@@ -151,8 +151,8 @@ stránkách). V menu je, jen když nějaký dokument existuje; text vybízí rod
   Na stránkách osob a zápisů jsou odkazy na domy. Výřezy skic na veřejném webu jen s citací archivu (podmínky
   v návodu stare-adresy).
   U domů, které mají záznam v `data/stavby.py` (`tools/stavby.py`, `reference/stavby.md`), je v seznamu pod mapou
-  název a typ stavby, popis a rozbalovací **Dějiny domu** (čísla popisná v čase, události, držitelé, obyvatelé,
-  „Co zatím nevíme“); nejistý údaj je označený („pravděpodobně“). Žijící a držitelé po roce 1950 bez souhlasu se
+  název a typ stavby, popis a odkaz na stránku **Dějiny domu** (`/dum/<id>/`): čísla popisná v čase, držitelé s událostmi
+  své doby (řadí se podle roku; bez držitelů po stoletích), obyvatelé a „Co zatím nevíme“; nejistý údaj je označený („pravděpodobně“). Žijící a držitelé po roce 1950 bez souhlasu se
   na web nedostanou. Stavba, jejíž dům není v `domy.geojson`, se nezobrazí – export na to upozorní.
 
 ## Zveřejnění na Cloudflare (výchozí, zdarma)

@@ -238,7 +238,7 @@ větve). Poloha domu zůstává v `data/domy/`, stavba na ni odkazuje polem `dum
 (`doc` / `lit` / `prob` / `fam` / `unk`) a zdroj (`r` = klíče ze `zaznamy.json`, nebo `zdroj` textem). Osoby se
 odkazují Kekulého číslem z `P` nebo klíčem z `RODINA`. `python3 -I tools/stavby.py kontrola` hlídá existenci osob a
 zápisů, povinné zdroje a soukromí; `tools/stavby.py kandidati` navrhne domy z `osoby.py`. Export (`export_web.py`)
-zapíše `web/src/data/stavby.json`; na stránce Domy je u domu rozbalovací „Dějiny domu“. Úplný formát a postup
+zapíše `web/src/data/stavby.json`; dům má pak na webu stránku „Dějiny domu“ (`/dum/<id>/`). Úplný formát a postup
 bádání: `reference/stavby.md`.
 
 ## `dokumenty.json` – rodinné fotky a dokumenty na webu

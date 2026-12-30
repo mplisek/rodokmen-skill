@@ -5,6 +5,7 @@ Pouští ho scripts/testy.py (i na GitHubu), obě části souběžně, každou v
 deníku a otázek je vždy značka a vztahy jsou vidět z obou stran.
 """
 import json, os, re, shutil, subprocess, sys, tempfile, time
+from html import unescape
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -93,10 +94,19 @@ def main(tmp, cast):
              "osoba: doba, ve které žila; bez úmrtí ne")
         over('class="lpo"' in re.sub(r' data-astro-[^ >]+', "", cti(dist, "index.html")) and "Jakub Novák" in cti(dist, "index.html"), "úvod: linie po otci")
         domy = cti(dist, "domy", "index.html")
-        over('class="filtr"' in domy and all(f'id="{d}"' in domy for d in ("holice-112", "holice-41", "slatinany-5", "dolni-roven-7")) and len(re.findall(r"<summary[^>]*>Dějiny domu", domy)) == 3,
-             "Domy: filtr, domy ukázky a dějiny u tří z nich")
-        over(all(x in domy for x in ("1771–1805: čp. 96", "Tomáš Vzorek", "Památkově chráněno", "Kdo kovárnu postavil?", "(od rodiny)", "(z literatury)", "(neznámé)"))
-             and '/zdroj/holice_snatek_vaclav_novak_katerina_rysava_1786/' in domy, "Domy: čísla v čase, lidé mimo rodokmen, památka, otázky, stavy a zápisy")
+        dejiny = json.loads(cti(web, "src", "data", "stavby.json"))["stavby"]
+        over('class="filtr"' in domy and all(f'id="{d}"' in domy for d in ("holice-112", "holice-41", "slatinany-5", "dolni-roven-7"))
+             and set(re.findall(r'href="/dum/([^/"]+)/"', domy)) == set(dejiny) == set(os.listdir(os.path.join(dist, "dum"))) and len(dejiny) == 3,
+             "Domy: filtr, domy ukázky a odkaz na dějiny u tří z nich")
+        dum = {k: re.sub(r' data-astro-[^ >]+', "", cti(dist, "dum", k, "index.html").split("<main", 1)[1].split("</main>")[0]) for k in dejiny}
+        text = {k: unescape(h) for k, h in dum.items()}
+        zle = [(k, x) for k, s in dejiny.items() for u in s["drzitele"] + s["obyvatele"] + s["udalosti"]
+               for x in [u.get("zdroj"), u.get("text"), u.get("name"), u.get("jak"), u.get("role"), u.get("note"), *(f"/zdroj/{z['key']}/" for z in u["zapisy"])] if x and x not in text[k]]
+        over(not zle, f"dům: každý člověk, událost, pramen i zápis z dat je na stránce {zle[:3]}")
+        over(not any(re.search(r"\b(od|do) (před|po)\b", h) or re.search(r"<h[23][^>]*>\s*</h", h) for h in text.values()), "dům: období slovy a žádný prázdný nadpis")
+        over(all(x in text["holice-112"] for x in ("1771–1805", "čp. 96", "Tomáš Vzorek", "Kdo kovárnu postavil?")) and any("Památkově chráněno" in h for h in text.values())
+             and all(any(f">{x}</span>" in h for h in text.values()) for x in ("od rodiny", "z literatury", "neznámé")), "dům: čísla v čase, lidé mimo rodokmen, památka, otázky a stavy")
+        over('href="/dum/holice-112/"' in cti(dist, "osoba", "jan-novak-1824", "index.html") and "/dum/holice-112/" in {x["u"] for x in seznam}, "osoba a hledání: odkaz na dějiny domu")
         over("Ve vsi hořelo" in cti(dist, "osoba", "jan-novak-1824", "index.html"), "osoba: místní událost z web.json")
         zapisy, s_obrazkem = cti(dist, "zapisy", "index.html"), next(r["key"] for r in data["records"] if r["img"])
         over(zapisy.count("data-filtr=") == len(data["records"]) and 'class="filtr"' in zapisy, "Zápisy: filtr a každý zápis v něm")
@@ -137,6 +147,9 @@ def main(tmp, cast):
             if f.endswith(".html") and "Václav Novák" in cti(d, f)]
     over(not cizi, "otcova větev ve verzi matky není")
     matka = cti(dist, "_p", "matcina-rodina", "domy", "index.html")
+    dum_matky = os.path.join(dist, "_p", "matcina-rodina", "dum")
+    over("dolni-roven-7" not in os.listdir(dum_matky) and "slatinany-5" in os.listdir(dum_matky)
+         and not any(x in cti(dum_matky, d, "index.html") for d in os.listdir(dum_matky) for x in ("Ryšav", "Smrtí Jana", "Tomáš Vzorek")), "dům: verze matky nemá stránky, lidi ani texty z otcovy strany")
     over(not any(x in matka for x in ("Ryšav", "Smrtí Jana", "Tomáš Vzorek", "dolni-roven-7")) and "Mlýn Kučerových" in matka, "Domy: verze matky nemá domy, lidi ani texty z otcovy strany")
     lide = {v: {x["u"] for x in json.loads(cti(dist, "_p", v, "hledat.json")) if x["t"] == "lide"} for v in ("vse", "matcina-rodina")}
     over(lide["matcina-rodina"] < lide["vse"] and "Václav Novák" not in cti(dist, "_p", "matcina-rodina", "hledat.json"), "seznam pro hledání má jen osoby přístupu")

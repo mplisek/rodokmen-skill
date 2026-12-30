@@ -1,6 +1,7 @@
 // Data exported from the research repo by tools/export_web.py (re-run `npm run data` after changes).
 import site from '../data/site.json';
 import stories from '../generated/pribehy.json';
+import dejiny from '../data/stavby.json';
 
 export const { people, families, lines, stats, issues, hypotheses, docs, config, timeline } = site;
 export { stories };
@@ -55,6 +56,7 @@ export const href = {
   line: (slug) => `/rod/${slug}/`,
   record: (key) => `/zdroj/${key}/`,
   place: (slug) => `/misto/${slug}/`,
+  dum: (id) => (dejiny.stavby?.[id] ? `/dum/${id}/` : `/domy/#${id}`),   // dům bez dějin má jen místo na mapě domů
 };
 
 /** Sortable number from dates like "12. 5. 1811", "3/1867", "12/1790", "1797". */

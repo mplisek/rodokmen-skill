@@ -11,6 +11,7 @@ const skupiny = PORADI.map((k) => ({ k, rows: list.filter((r) => r.kind === k) }
 const kotva = (k) => `druh-${k.toLowerCase()}`;
 const rodyZapisu = (r) => [...new Set(r.people.map((s) => people[s]?.lineSlug).filter(Boolean))];
 const rody = Object.values(lines).sort((a, b) => a.k - b.k).filter((l) => list.some((r) => rodyZapisu(r).includes(l.slug)));
+const NAJEDNOU = 10;   // v každém oddílu; filtr hledá ve všech
 const rejstriku = list.filter((r) => r.index).length;
 ---
 <Base title="Zápisy z matrik">
@@ -25,8 +26,8 @@ const rejstriku = list.filter((r) => r.index).length;
       <div class="table-box zapisy"><table>
         <thead><tr><th>Datum</th><th>Zápis</th><th>Týká se</th></tr></thead>
         <tbody>
-          {g.rows.map((r) => (
-            <tr data-filtr={r.summary} data-rody={rodyZapisu(r).join(' ')} data-rok={(String(r.date).match(/\d{4}/) || [''])[0]}>
+          {g.rows.map((r, i) => (
+            <tr class={i >= NAJEDNOU ? 'dalsi' : undefined} data-filtr={r.summary} data-rody={rodyZapisu(r).join(' ')} data-rok={(String(r.date).match(/\d{4}/) || [''])[0]}>
               <td class="small z-datum">{r.date}</td>
               <td><a href={href.record(r.key)}>{r.title}</a>{r.index && <> <span class="kind kind-index">rejstřík</span></>}<div class="small muted">{r.volume || r.vdesc}</div>
                 {r.orig && (
@@ -41,12 +42,34 @@ const rejstriku = list.filter((r) => r.index).length;
           ))}
         </tbody>
       </table></div>
+      {g.rows.length > NAJEDNOU && <button type="button" class="vic" data-vic hidden>Ukázat dalších {g.rows.length - NAJEDNOU}</button>}
     </section>
   ))}
 </Base>
 
+<script>
+  // dlouhý oddíl ukáže první zápisy a tlačítko; s filtrem (components/Filtr.astro) jsou vidět všechny nalezené
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-vic]')) {
+    const oddil = b.closest('section')!;
+    oddil.classList.add('kratky');
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      oddil.classList.remove('kratky');
+      b.remove();
+      oddil.querySelector<HTMLElement>('tr.dalsi a')?.focus();
+    });
+  }
+  const vse = document.querySelectorAll('[data-filtr]').length;
+  document.addEventListener('filtr', (e) => document.body.classList.toggle('filtruje', (e as CustomEvent<Set<Element>>).detail.size < vse));
+</script>
+
 <style>
   .z-datum { white-space: nowrap; }
+  .vic { font: inherit; min-height: 2.75rem; margin: 0.6rem 0 0; padding: 0 1rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: var(--accent); cursor: pointer; }
+  .vic:hover { background: var(--accent-soft); }
+  @media screen {   /* v tisku jsou všechny */
+    :global(body:not(.filtruje) .kratky tr.dalsi), :global(body.filtruje) .vic { display: none !important; }
+  }
   /* na mobilu zápis přes celou šířku: datum, název a kniha, pod tím koho se týká */
   @media (max-width: 760px) {
     .zapisy thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

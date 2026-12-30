@@ -1,0 +1,135 @@
+---
+// Dějiny jednoho domu (data/stavby.py): hospodáři jako kapitoly, další lidé a co zatím nevíme. Bez hospodářů po stoletích.
+import Base from '../../layouts/Base.astro';
+import Prameny from '../../components/Prameny.astro';
+import domyData from '../../data/domy.json';
+import stavbyData from '../../data/stavby.json';
+import { href } from '../../lib/data.js';
+import { kapitoly, lideDomu, mnozne, obdobi, rok } from '../../lib/dum.js';
+
+export function getStaticPaths() {
+  return domyData.domy.filter((d) => stavbyData.stavby?.[d.id]).map((d) => ({ params: { id: d.id } }));
+}
+const DLOUHE = 10;   // víc událostí: v kapitolách jsou sbalené
+const STAV = { lit: 'z literatury', prob: 'pravděpodobně', fam: 'od rodiny', unk: 'neznámé' };
+const s = stavbyData.stavby[Astro.params.id];
+const d = domyData.domy.find((x) => x.id === Astro.params.id);
+const lide = lideDomu(s);
+const casti = kapitoly(s);
+const dalsi = lide.filter((x) => !x.drzel);
+const roky = s.udalosti.map((u) => rok(u.rok)).filter(Boolean);
+const fakta = [s.typ_text, `${d.obec} čp. ${d.cp}`, roky.length && [...new Set([Math.min(...roky), Math.max(...roky)])].join('–'),
+  lide.length && mnozne(lide.length, 'člověk', 'lidé', 'lidí')].filter(Boolean);
+const dlouhe = s.udalosti.length > DLOUHE;
+// role hospodáře jen u jeho první kapitoly (dům mohl držet dvakrát)
+const videni = new Set();
+const bydlel = (h) => {
+  const klic = h.slug || h.name;
+  if (videni.has(klic)) return null;
+  videni.add(klic);
+  return lide.find((x) => x.klic === klic)?.bydlel;
+};
+const spoj = (a, b) => [...new Map([...a, ...b].map((z) => [z.key, z])).values()];
+---
+<Base title={s.nazev}>
+  <p class="crumbs"><a href="/domy/">Domy</a> › <span>{d.obec}</span></p>
+  <h1>{s.nazev}</h1>
+  <p class="muted">{fakta.join(' · ')}{STAV[s.st] && <> <span class="stav">{STAV[s.st]}</span></>}</p>
+  {s.popis && <p class="uvod">{s.popis}</p>}
+  {s.cisla.length > 0 && (
+    <dl class="cisla" aria-label="Číslo popisné v čase">{s.cisla.map(([kdy, cislo]) => <div><dt>{kdy || 'číslo'}</dt><dd>{cislo}</dd></div>)}</dl>
+  )}
+  <p><a href={`/domy/#${d.id}`}>Ukázat na mapě domů →</a></p>
+
+  {casti.length > 0 && (
+    <>
+      <h2>{s.drzitele.length ? 'Hospodáři a jejich doba' : 'Co se v domě dělo'}</h2>
+      {dlouhe && <p class="ovladani" hidden><button type="button" data-rozbalit>Rozbalit všechny události</button></p>}
+      {casti.map((c) => {
+        const h = c.hospodar, b = h && bydlel(h), Obal = dlouhe ? 'details' : 'div';
+        return (
+          <section class="kapitola">
+            <h3>{h ? <>{h.slug ? <a href={href.person(h.slug)}>{h.name}</a> : h.name} <span class="leta">{obdobi(h.od, h.do)}</span>{STAV[h.st] && <span class="stav">{STAV[h.st]}</span>}</> : c.nadpis}</h3>
+            {h && (
+              <>
+                {b?.role && <p>{b.role}</p>}
+                {h.jak && <p class="muted">Jak dům získal: {h.jak}</p>}
+                <Prameny zapisy={spoj(h.zapisy, b?.zapisy ?? [])} zdroj={[...new Set([h.zdroj, b?.zdroj])].filter(Boolean).join('; ')} note={[h.note, b?.note].filter(Boolean).join(' ')} />
+              </>
+            )}
+            {c.udalosti.length > 0 && (
+              <Obal class="udalosti">
+                {dlouhe && <summary>{mnozne(c.udalosti.length, 'událost', 'události', 'událostí')}</summary>}
+                <ol>
+                  {c.udalosti.map((u) => (
+                    <li><b>{u.rok || '?'}</b><div>
+                      <p>{u.text}{STAV[u.st] && <> <span class="stav">{STAV[u.st]}</span></>}</p>
+                      <Prameny zapisy={u.zapisy} zdroj={u.zdroj} note={u.note} />
+                    </div></li>
+                  ))}
+                </ol>
+              </Obal>
+            )}
+          </section>
+        );
+      })}
+      {s.drzitele.length > 0 && s.udalosti.length > 0 && <p class="small muted">Události jsou u hospodářů podle roku. Kde léta neznáme přesně, je zařazení jen přibližné.</p>}
+    </>
+  )}
+
+  {dalsi.length > 0 && (
+    <>
+      <h2>{s.drzitele.length ? 'Další lidé v domě' : 'Lidé v domě'}</h2>
+      <ul class="lide">
+        {dalsi.map((x) => (
+          <li><span>{x.slug ? <a href={href.person(x.slug)}>{x.name}</a> : x.name}{STAV[x.st] && <> <span class="stav">{STAV[x.st]}</span></>}</span>
+            <div>{x.role && <p>{x.role}</p>}<Prameny zapisy={x.bydlel.zapisy} zdroj={x.bydlel.zdroj} note={x.bydlel.note} /></div></li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {s.otevrene.length > 0 && (
+    <>
+      <h2>Co zatím nevíme</h2>
+      <ul class="otazky">{s.otevrene.map((t) => <li>{t}</li>)}</ul>
+    </>
+  )}
+  {s.pamatka?.chranena && <p class="small">Památkově chráněno{s.pamatka.rejstrik ? ` (${s.pamatka.rejstrik})` : ''}{s.pamatka.odkaz && <> · <a href={s.pamatka.odkaz} target="_blank" rel="noopener">Památkový katalog</a></>}.</p>}
+</Base>
+
+<script>
+  const vse = document.querySelector<HTMLButtonElement>('[data-rozbalit]'), casti = [...document.querySelectorAll<HTMLDetailsElement>('details.udalosti')];
+  if (vse) {
+    const popis = () => { vse.textContent = casti.every((d) => d.open) ? 'Sbalit všechny události' : 'Rozbalit všechny události'; };
+    vse.parentElement!.hidden = false;
+    vse.addEventListener('click', () => { const otevrit = !casti.every((d) => d.open); casti.forEach((d) => { d.open = otevrit; }); });
+    casti.forEach((d) => d.addEventListener('toggle', popis));
+  }
+  addEventListener('beforeprint', () => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+</script>
+
+<style>
+  p { margin: 0.2rem 0; }
+  .crumbs { margin-bottom: 0.6rem; }
+  p.uvod { font-size: 1.1rem; max-width: 42rem; margin: 0.6rem 0 1rem; }
+  .stav { display: inline-block; font: 600 0.78rem/1.5 var(--sans); color: var(--prob); background: var(--accent-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+  .cisla { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 1rem 0; }
+  .cisla dt { font-size: 0.85rem; color: var(--muted); }
+  .cisla dd { margin: 0; font-weight: 600; }
+  .ovladani button { font: 600 0.95rem var(--sans); min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--ohraniceni-pole); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .ovladani button:hover { background: var(--accent-soft); }
+  .kapitola { max-width: 46rem; padding: 1.1rem 0 0.6rem; }
+  .kapitola + .kapitola { border-top: 2px solid var(--nadpis); }
+  .kapitola h3 { font-size: 1.4rem; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.7rem; }
+  .leta { color: var(--muted); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .udalosti { margin-top: 0.8rem; }
+  .udalosti > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 2.75rem; padding: 0.6rem 0; }
+  .udalosti ol, .lide { list-style: none; margin: 0; padding: 0; }
+  .udalosti li, .lide li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.2rem 1rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+  .udalosti b { font-variant-numeric: tabular-nums; }
+  .lide, .otazky { max-width: 46rem; }
+  .lide li { grid-template-columns: 14rem minmax(0, 1fr); }
+  .otazky li { margin: 0.4rem 0; }
+  @media (max-width: 560px) { .udalosti li, .lide li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }
+</style>

@@ -12,7 +12,7 @@ export function GET() {
       k: [...(p.zap ?? []), ...(p.places ?? []).map((m) => m.name)].join(' ') })),
     ...Object.values(lines).map((l) => ({ t: 'rody', n: l.name, u: href.line(l.slug), p: l.desc || 'rod', g: 0 })),
     ...site.places.map((m) => ({ t: 'mista', n: m.name, u: href.place(m.slug), p: m.years ? `obec · ${m.years[0]}–${m.years[1]}` : 'obec', g: 0 })),
-    ...domy.domy.map((d) => ({ t: 'mista', n: `${d.obec} čp. ${d.cp}`, u: `/domy/#${d.id}`, p: 'dům', g: 1 })),
+    ...domy.domy.map((d) => ({ t: 'mista', n: `${d.obec} čp. ${d.cp}`, u: href.dum(d.id), p: 'dům', g: 1 })),
     ...pribehy,
   ];
   return new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });

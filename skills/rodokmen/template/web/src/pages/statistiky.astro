@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import st from '../data/statistiky.json';
-import { root, href, lines } from '../lib/data.js';
+import { root, href, lines, stats } from '../lib/data.js';
 
 const p = st.prehled;
 const cz = (n) => (n == null ? '–' : String(n).replace('.', ','));
@@ -28,7 +28,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
     Počítá se jen z údajů, které o předcích opravdu máme, takže čísla jsou orientační.</p>
 
   <div class="stat-tiles">
-    {[[p.predku, 'osob v přímé linii'], [p.dolozeno, 'doloženo z matrik'], [p.predku ? p.generaci + 1 : 0, 'generací'],
+    {[[stats.ancestors, 'známých předků'], [stats.documented, 'doloženo z matrik'], [p.predku ? p.generaci + 1 : 0, 'generací'],
       [p.nejstarsi_narozeni, 'nejstarší narození'], [p.zapisu, 'přečtených zápisů'], [p.prijmeni, 'rodových příjmení']]
       .filter(([v]) => v).map(([v, t]) => <div class="tile"><b>{v}</b><span>{t}</span></div>)}
   </div>
@@ -90,7 +90,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
         {st.snatek_mesice.map((m) => (
           <div class="mcol" title={`${m.name}: ${m.count}`}>
             <span class="mbar" style={`height:${pct(m.count, maxOf(st.snatek_mesice))}%`}></span>
-            <span class="mlbl">{MS[st.snatek_mesice.indexOf(m)]}</span>
+            <span class="mlbl">{MS[st.snatek_mesice.indexOf(m)][0]}<span class="zbytek">{MS[st.snatek_mesice.indexOf(m)].slice(1)}</span></span>
           </div>
         ))}
       </div>
@@ -213,8 +213,8 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
   .months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 120px; align-items: end; }
   .mcol { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
   .mbar { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
-  .mlbl { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+  .mlbl { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; }
   .small { font-size: 0.85rem; }
-  @media (max-width: 560px) { .bar-row { grid-template-columns: 6.5rem minmax(2rem, 1fr) auto; } }
+  @media (max-width: 560px) { .zbytek { display: none; } .bar-row { grid-template-columns: 6.5rem minmax(2rem, 1fr) auto; } }
   @media (max-width: 360px) { .val { white-space: normal; } .bar-row { grid-template-columns: 5.5rem minmax(2rem, 1fr) minmax(0, 7rem); } }
 </style>

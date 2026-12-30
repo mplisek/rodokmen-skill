@@ -5,7 +5,7 @@ import Menu from '../components/Menu.astro';
 import Poznamky from '../components/Poznamky.astro';
 const siteName = config.nazev || 'Rodokmen';
 // druh stránky: podle něj hledání dělí nálezy v textu (components/Hledani.astro)
-const druh = [['lide', /^\/(osoba|rodina)\//], ['pribehy', /^\/(pribehy|zajimavosti)\//], ['zapisy', /^\/zdroj\//]].find(([, re]) => re.test(Astro.url.pathname))?.[0] ?? 'ostatni';
+const druh = [['lide', /^\/(osoba|rodina)\//], ['pribehy', /^\/(pribehy|zajimavosti|dum)\//], ['zapisy', /^\/zdroj\//]].find(([, re]) => re.test(Astro.url.pathname))?.[0] ?? 'ostatni';
 const { title, description = config.popis || siteName, wide = false, wider = false, full = false } = Astro.props;
 ---
 <!doctype html>

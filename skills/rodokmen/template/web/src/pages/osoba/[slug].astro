@@ -97,7 +97,7 @@ const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista'
         <p>Obce: {p.places.map((m, i) => <>{i > 0 && ', '}<a href={href.place(m.slug)}>{m.name}</a></>)}</p>
       )}
       {myDomy.length > 0 && (
-        <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={`/domy/#${d.id}`}>{d.obec} čp. {d.cp}</a></>)} <span class="muted small">(na mapě domů)</span></p>
+        <p>{p.sex === 'F' ? 'Žila' : 'Žil'} v domě: {myDomy.map((d, i) => <>{i > 0 && ', '}<a href={href.dum(d.id)}>{d.obec} čp. {d.cp}</a></>)}</p>
       )}
       {p.pins?.length > 0 && <PersonMap pins={p.pins} color={line?.color} />}
     </>

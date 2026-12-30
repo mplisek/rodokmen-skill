@@ -7,6 +7,8 @@ import PrepinacDat from '../components/PrepinacDat.astro';
 import ZnackyLegenda from '../components/ZnackyLegenda.astro';
 import { people, genName } from '../lib/data.js';
 const list = Object.values(people).filter((p) => !p.extra).sort((a, b) => a.k - b.k);
+// od 4. generace jde řádků moc na mobil: tam začínají sbalené (skript dole)
+const SBALIT_OD = 4;
 const gens = [...new Set(list.map((p) => p.gen))];
 ---
 <Base title="Předci">
@@ -16,8 +18,8 @@ const gens = [...new Set(list.map((p) => p.gen))];
   <PrepinacDat />
   <div class="predci" data-zobrazeni="roky">
   {gens.map((g) => (
-    <>
-      <h2 id={`generace-${g}`}>{genName(g)} <span class="muted small">({list.filter((p) => p.gen === g).length} z {2 ** g})</span></h2>
+    <details open data-gen={g} data-sbalit={g >= SBALIT_OD ? '' : undefined}>
+      <summary><h2 id={`generace-${g}`}>{genName(g)} <span class="muted small">({list.filter((p) => p.gen === g).length} z {2 ** g})</span></h2></summary>
       <div class="table-box"><table>
         <colgroup><col class="c-k" /><col class="c-jmeno" /><col class="c-zivot" /><col /><col class="c-rod" /><col class="c-stav" /></colgroup>
         <thead><tr><th>#</th><th>Jméno</th><th>Život</th><th>Vztah</th><th>Rod</th><th>Stav</th></tr></thead>
@@ -37,16 +39,33 @@ const gens = [...new Set(list.map((p) => p.gen))];
           ))}
         </tbody>
       </table></div>
-    </>
+    </details>
   ))}
   </div>
   <ZnackyLegenda />
 </Base>
 
+<script>
+  const casti = [...document.querySelectorAll<HTMLDetailsElement>('.predci details')];
+  if (matchMedia('(max-width: 760px)').matches) for (const d of casti) if (d.dataset.sbalit !== undefined) d.open = false;
+  const otevri = (hash: string) => {
+    const nadpis = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null, cast = nadpis?.closest('details');
+    if (cast) { cast.open = true; nadpis!.scrollIntoView(); }
+  };
+  otevri(location.hash);
+  addEventListener('hashchange', () => otevri(location.hash));
+  // znovu klepnutý odkaz na tutéž generaci adresu nezmění
+  document.querySelectorAll<HTMLAnchorElement>('.chips a[href^="#"]').forEach((a) => a.addEventListener('click', () => otevri(a.hash)));
+  addEventListener('beforeprint', () => casti.forEach((d) => { d.open = true; }));
+</script>
+
 <style>
   /* všechny generace mají stejně široké sloupce, aby při posouvání zůstaly pod sebou */
   .predci table { table-layout: fixed; width: 100%; }
   @media (min-width: 761px) { .predci table { min-width: 61rem; } }   /* pod 760 px řádky místo tabulky (PrepinacDat.astro) */
+  .predci summary { cursor: pointer; padding: 0.35rem 0; }
+  .predci summary h2 { display: inline; border: 0; }
+  .predci details { margin: 0.8rem 0; }
   .predci col.c-k { width: 4rem; }
   .predci col.c-jmeno { width: 21%; }
   .predci col.c-zivot { width: 8.5rem; }

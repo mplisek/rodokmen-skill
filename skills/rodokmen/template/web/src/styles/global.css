@@ -211,7 +211,7 @@ main.full { max-width: none; padding: 0; }
 .next-step .btn { margin: 0.4rem 0.4rem 0 0; }
 
 /* transcription + translation */
-.transcript summary { cursor: pointer; font-weight: 600; color: var(--accent); font-size: 0.9rem; }
+.transcript summary { cursor: pointer; padding: 0.7rem 0; font-weight: 600; color: var(--accent); font-size: 0.9rem; }
 .transcript summary:hover { text-decoration: underline; }
 .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.6rem; }
 .tr-grid h4 { margin: 0 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }

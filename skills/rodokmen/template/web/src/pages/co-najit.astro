@@ -6,7 +6,7 @@ import PersonLink from '../components/PersonLink.astro';
 import { href, najit, people } from '../lib/data.js';
 
 const DRUH = { N: ['*', 'narození'], O: ['×', 'svatba'], Z: ['†', 'úmrtí'] };
-const NAJEDNOU = 40;
+const NAJEDNOU = 10;
 const skupiny = [
   [1, 'Známe rok i obec', 'Stačí najít správnou knihu a projít jeden až tři roky.'],
   [2, 'Známe jen přibližné roky', 'Rozmezí je odhad podle dětí, svatby a úmrtí. Říká, kde začít, ne kdy se to stalo.'],
@@ -52,6 +52,6 @@ const casti = (p) => [p.slice(0, NAJEDNOU), p.slice(NAJEDNOU)].filter((c) => c.l
   .najit { list-style: none; padding: 0; margin: 0 0 1rem; }
   .najit li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.4fr); gap: .2rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
   .druh { color: var(--muted); }
-  summary { padding: .5rem 0; cursor: pointer; }
+  summary { padding: .65rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
   @media (max-width: 640px) { .najit li { grid-template-columns: minmax(0, 1fr); } }
 </style>

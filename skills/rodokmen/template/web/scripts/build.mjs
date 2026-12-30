@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { npx as spustNpx, python } from "./python.mjs";
+import { barvyPrihlaseni } from "./barvy_prihlaseni.mjs";
 import { chybejiciStranky, zmizeleStranky } from "./uplnost.mjs";
 import { zamkni } from "./zamek.mjs";
 
@@ -45,6 +46,8 @@ function zapisStranky(id, dir) {
 
 function sestav(outDir) {
   npx("astro", "build", "--outDir", outDir);
+  const prihlaseni = join(web, outDir, "prihlaseni.html");
+  if (existsSync(prihlaseni)) writeFileSync(prihlaseni, barvyPrihlaseni(readFileSync(prihlaseni, "utf8"), readFileSync(join(web, "src", "styles", "global.css"), "utf8")));
   // jednotná značka rodu v textech všech stránek (ADR 0004); před pagefind, ať hledání zná hotový text
   const z = python("znackuj_rody.py", [join(web, outDir), "--site", join(web, "src", "data", "site.json")]);
   if (z.status !== 0) process.exit(z.status ?? 1);
