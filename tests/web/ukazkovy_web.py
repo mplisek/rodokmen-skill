@@ -64,6 +64,11 @@ def main(tmp, cast):
         over("dk-hledat" in predci and 'id="legenda"' in predci, "Předci: značky doložení s legendou")
         zle = [s for s in data["lines"] if 'id="legenda"' not in cti(dist, "rod", s, "index.html")]
         over(data["lines"] and not zle, f"stránky rodů: legenda značek {zle[:3]}")
+        prijmeni, p = cti(dist, "prijmeni", "index.html"), data["prijmeni"]
+        v_seznamu = [s for x in p["seznam"] for s in x["lide"]]
+        over(len(v_seznamu) == len(set(v_seznamu)) and len(v_seznamu) + p["bez"] == len(data["people"]), "Příjmení: každá osoba právě jednou")
+        over(v_seznamu and all(f'href="/osoba/{s}/"' in prijmeni for s in v_seznamu) and 'href="/prijmeni/"' in cti(dist, "index.html"),
+             "Příjmení: odkazy na osoby a položka v menu")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")
         return
 
@@ -99,6 +104,7 @@ def main(tmp, cast):
     cizi = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(dist, "_p", "matcina-rodina")) for f in fs
             if f.endswith(".html") and "Václav Novák" in cti(d, f)]
     over(not cizi, "otcova větev ve verzi matky není")
+    over('href="/prijmeni/"' in cti(dist, "_p", "matcina-rodina", "index.html"), "Příjmení jsou i ve verzi přístupu")
     for v in verze:   # názvy rodů přístupu mají jiná data, proto jim --site chybí
         out = kontrola_webu(os.path.join(dist, "_p", v), "--site", site if v == "vse" else os.path.join(tmp, "neni.json"),
                             "--data", os.path.join(projekt, "data"))

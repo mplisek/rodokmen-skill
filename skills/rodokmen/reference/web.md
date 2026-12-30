@@ -6,7 +6,7 @@ platí pro čistou instalaci i sestavení webu.
 Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), příběh, zajímavosti, rody, stránka rodu (přepínač jen roky / celá data),
 mapa (OpenStreetMap; název obce v bublině vede na stránku místa s časovou osou lidí a událostí v obci), vějíř přes celou obrazovku s hledáním, časová osa (pruhy životů předků a pod nimi, co spolu
 časově nesedí – stejná pravidla jako `kontrola.py`, ověřený údaj skryje `overeno`), seznam předků (přepínač jen roky / celá data narození a úmrtí; značky * × † ukazují, co je doložené zápisem a co zbývá – počítá je
-`tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji, v poznámce osoby nebo u její položky rejstříku změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), zápisy (s výřezem, rámečkem, přepisem
+`tools/doklady.py` ze zápisů osoby, slova „nedochoval se“ a „online není“ v údaji, v poznámce osoby nebo u její položky rejstříku změní barvu), jména (jak často se která křestní jména v rodokmenu opakují, rozpad na rody), příjmení (kdy, kde a u koho se které vyskytuje; počítá `tools/prijmeni.py`), zápisy (s výřezem, rámečkem, přepisem
 a překladem), stránka osoby, rodiny, „Co hledáme“, výzkumný deník, hledání.
 
 ## Příkazy (ve složce `web/`)
@@ -116,6 +116,7 @@ commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu
 - Šablona `web.json` je prázdná – název nastav hned, jak znáš příjmení výchozí osoby (`kontrola.py` hlásí zbytky ukázky).
 - `puvodni_jmena`: `true` = jména osob na webu a ve vějíři v původních tvarech ze zápisů (pole `zap` v `osoby.py`,
   „Catharina Nowakin / Kateřina Nováková“). Výchozí je dnešní spisovná podoba; původní tvar je pak jen řádkem na stránce osoby.
+- `prijmeni_spojit`: skupiny tvarů, které stránka Příjmení nespojí sama, např. `[["Kolár", "Kolář"]]`; název určí první tvar.
 - `citlive_schvaleno`: seznam úryvků textu, které uživatel na webu schválil (např. `["oběsil se ve stodole"]`) –
   `kontrola.py` je pak nehlásí jako `CITLIVÉ`. Úryvek musí obsahovat hlášené slovo; když se text změní, hlásí se znovu.
 - `mapa_bez_obce_schvaleno`: čísla doložených předků, u kterých obec v zápisu nejde určit (nečitelná, zaniklá) –

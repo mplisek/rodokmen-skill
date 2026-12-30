@@ -74,7 +74,7 @@ ID = {"petr": "petrova-rodina", "stary": "stary-zapis", "nova": "nova-prava", "d
       "dva_obracene": "dva-koreny-obracene", "va": "vetev-a", "vb": "vetev-b"}
 
 STRANKY = {"pribeh", "zajimavosti", "statistiky", "osobnosti", "rody", "mapa", "domy", "vejir", "osa",
-           "predci", "jmena", "zapisy", "dokumenty", "hledame", "novinky", "denik", "poznamky"}
+           "predci", "jmena", "prijmeni", "zapisy", "dokumenty", "hledame", "novinky", "denik", "poznamky"}
 
 
 def sha(klic):
@@ -274,6 +274,16 @@ class PristupyVetve(unittest.TestCase):
         self.assertEqual({k for k, s in self.site.items() if s["stranky"]["denik"]}, {"vb"})
 
     # --- 10. stránky ---
+    def test_prijmeni_jen_z_osob_pristupu(self):
+        for k, site in self.site.items():
+            with self.subTest(pristup=k):
+                lide = [x for e in site["prijmeni"]["seznam"] for x in e["lide"]]
+                self.assertEqual(site["stranky"]["prijmeni"], bool(lide))
+                self.assertLessEqual(set(lide), set(site["people"]))
+                self.assertEqual(len(lide) + site["prijmeni"]["bez"], len(site["people"]))
+                self.assertNotIn("prijmeni_spojit", site["config"])
+        self.assertTrue(self.site["petr"]["stranky"]["prijmeni"])
+
     def test_stranky_ukazka_bez_domu(self):
         stranky = self.site["petr"]["stranky"]
         self.assertEqual(set(stranky), STRANKY)

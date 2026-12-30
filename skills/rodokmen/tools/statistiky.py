@@ -220,7 +220,7 @@ def main():
             "generaci": max(gens) if gens else 0,
             "zapisu": len(recs),
             "nejstarsi_narozeni": years_b[0].year if years_b else None,
-            "prijmeni": len({(p.get("modern") or p["name"]).split()[-1].replace("ová", "") for p in anc}),
+            "prijmeni": sum(1 for x in (site.get("prijmeni") or {}).get("seznam", []) if x["predku"]),   # stejně jako na stránce Příjmení
             "mist": len(places),
         },
         "generace": [{"gen": g, "pocet": gens[g], "max": 2 ** g, "dolozeno": sum(1 for p in anc if p.get("gen", 0) == g and p.get("st") == "doc")}

@@ -160,7 +160,7 @@ def stranky_s_daty(site, generovane, texty):
     return dict(
         pribeh=bool(site["config"].get("maPribeh")), zajimavosti=generovane.get("zajimavosti.md", False),
         statistiky=bool(predci), osobnosti=bool(predci), rody=bool(site["lines"]), mapa=bool(site["places"]),
-        domy=domy, vejir=bool(predci), osa=bool(site.get("timeline")), predci=bool(predci), jmena=bool(predci),
+        domy=domy, vejir=bool(predci), osa=bool(site.get("timeline")), predci=bool(predci), jmena=bool(predci), prijmeni=bool((site.get("prijmeni") or {}).get("seznam")),
         zapisy=bool(site["records"]), dokumenty=bool(site["docs"]),
         hledame=bool([i for i in site["issues"] if i.get("stav") != "vyřešeno"]) or generovane.get("otazky.md", False)
         or generovane.get("dotazy.md", False),
@@ -1940,7 +1940,7 @@ def main():
     stories = vidi_story
     multi_stories = multi_stories and bool(stories)
     has_story = bool(stories)
-    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "pristupy")}   # odpovědi nikdy na web
+    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "pristupy", "prijmeni_spojit")}   # odpovědi nikdy na web
     # poznámky ke stránkám (tlačítko „Připomínka“, /poznamky/): podle přístupu, jinak web.json „poznamky“
     vse = next((p for p in pristupy or [] if p["id"] == "vse"), None)
     public_cfg["poznamky"] = bool(pristup["poznamky"] if pristup else vse["poznamky"] if vse else cfg.get("poznamky"))
@@ -2046,6 +2046,11 @@ def main():
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
                 timeline=timeline_data(P, SAME, slugs, people, line_of, {k for k in skryti_p if k in slugs}))
 
+    import prijmeni
+    spojit = cfg.get("prijmeni_spojit") or []
+    if not isinstance(spojit, list) or any(not isinstance(x, list) or any(not isinstance(t, str) for t in x) for x in spojit):
+        sys.exit('CHYBA: web.json → prijmeni_spojit má být seznam skupin, např. [["Kolár", "Kolář"]].')
+    site["prijmeni"] = prijmeni.prehled(people, lines, spojit)
     import vydani
     generovane, hledame_md, nadpisy_zajimavosti = {}, {}, {}
     # Zdroje textů pro web (ADR 0002, 0003): deník z data/denik.jsonl a veřejné otázky z data/verejne_otazky.json; dokud nejsou,
