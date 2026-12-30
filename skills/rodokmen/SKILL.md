@@ -215,7 +215,7 @@ schválit; ověření a zápis do dat děláš ty.
 - Přesné zadání: svazek, snímky, koho hledat, struktura pramene, výsledek po **pevných polích** (klíč, snímek,
   souřadnice), pasti z `matriky.md` a brzda (při hlášce „zastavený“ skončit). Rejstřík po sloupcích
   (`mapa_knihy.py … --sloupce`). Nové osoby dočasně (`nova1`), čísla určíš ty. Výsledky
-  hledání v katalogu ať čte do poslední stránky.
+  hledání v katalogu ať čte do poslední stránky, v knize bez rejstříku ať hledá půlením (`matriky.md`, bod 4).
 - Pomocník píše jen do `pracovni/pom_<větev>/`, **do `data/` nikdy**. Zapisuješ ty; výstupy nemaž, dokud nejsou vytěžené.
 - **Záporný výsledek pomocníka („prošel jsem snímky 20–60, není tam“) není hotový výsledek** – chybné „není“ schová
   předka natrvalo. Přijmi ho jen s dokladem (`matriky.md` → Doklad záporného výsledku).
