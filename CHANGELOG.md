@@ -10,6 +10,21 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.8 – 31. 12. 2026
+
+Formát dat projektu se nemění. Mění se knihovny webu, po aktualizaci projektu proto spusťte ve `web/` `npm ci`.
+
+### Nové
+
+- Domy jsou karty: na kartě je adresa, popis a odkaz na dějiny a mapu; lidé a zápisy z matrik se rozbalí na klepnutí.
+  U domu bez dějin karta ukáže rovnou nejvýš čtyři předky. Okénko v mapě je kratší.
+- Na úvodu je „Po otci až k dnešku“ vpravo vedle úvodního textu a statistik, na mobilu pod nimi.
+
+### Opravy
+
+- Nadpis úvodu se neopakuje, když je stejný jako název webu.
+- Knihovny webu: vite 8.4, Pagefind 1.6 a `@netlify/blobs` 11. Nasazení na Netlify bere verzi `@netlify/blobs` z `web/package.json`.
+
 ## 0.13.1-fork.7 – 30. 12. 2026
 
 Formát dat projektu se nemění. **Máte-li web s více přístupy a dějiny domů (`data/stavby.py`), aktualizujte a web znovu nasaďte:**

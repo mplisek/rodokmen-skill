@@ -146,11 +146,12 @@ stránkách). V menu je, jen když nějaký dokument existuje; text vybízí rod
   a prohlížeč, který Claude ovládá). V projektu pak stačí „Projdi adresy v mém rodokmenu a udělej mapu domů předků“ –
   adresy „Obec čp. N“ čte z `data/osoby.py`, výstup patří do `data/domy/`, potom `npm run data && npm run build`.
   Adresy, které na mapě chybí, vypíše export do `data/domy/chybi.txt` (podklad pro další kolo).
-  Podklad ČÚZK (mapa / letecký snímek), domy shluknuté podle obcí, barva podle rodu, v okénku lidé, kteří v domě
-  žili (přímí předci první, boční příbuzní s odkazem na kartičku u předka), výřez skici a jedna věta o jistotě polohy.
+  Podklad ČÚZK (mapa / letecký snímek), domy shluknuté podle obcí, barva podle rodu, v okénku nejvýš pět lidí,
+  kteří v domě žili (přímí předci první), výřez skici a jedna věta o jistotě polohy. Všichni lidé a zápisy jsou na kartě domu
+  pod mapou (boční příbuzní s odkazem na kartičku u předka).
   Na stránkách osob a zápisů jsou odkazy na domy. Výřezy skic na veřejném webu jen s citací archivu (podmínky
   v návodu stare-adresy).
-  U domů, které mají záznam v `data/stavby.py` (`tools/stavby.py`, `reference/stavby.md`), je v seznamu pod mapou
+  U domů, které mají záznam v `data/stavby.py` (`tools/stavby.py`, `reference/stavby.md`), je na kartě pod mapou
   název a typ stavby, popis a odkaz na stránku **Dějiny domu** (`/dum/<id>/`): čísla popisná v čase, držitelé s událostmi
   své doby (řadí se podle roku; bez držitelů po stoletích), obyvatelé a „Co zatím nevíme“; nejistý údaj je označený
   („pravděpodobně“). Žijící a držitelé po roce 1950 bez souhlasu se
