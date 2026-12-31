@@ -98,6 +98,11 @@ def main(tmp, cast):
         over('class="filtr"' in domy and all(f'id="{d}"' in domy for d in ("holice-112", "holice-41", "slatinany-5", "dolni-roven-7"))
              and set(re.findall(r'href="/dum/([^/"]+)/"', domy)) == set(dejiny) == set(os.listdir(os.path.join(dist, "dum"))) and len(dejiny) == 3,
              "Domy: filtr, domy ukázky a odkaz na dějiny u tří z nich")
+        umisteni = json.loads(cti(web, "src", "data", "domy.json"))["domy"]
+        karty = {d["id"]: domy.split(f'id="{d["id"]}"', 1)[1].split('class="akce"')[0] for d in umisteni}
+        zle = [d["id"] for d in umisteni if not all(f'/osoba/{p["slug"]}/' in karty[d["id"]] for p in d["predci"]) or not all(f'/zdroj/{z["key"]}/' in karty[d["id"]] for z in d["zapisy"])
+               or (d["zapisy"] and karty[d["id"]].index("/zdroj/") < karty[d["id"]].index("<details"))]
+        over(not zle, f"Domy: karta má všechny lidi i zápisy, zápisy sbalené {zle[:3]}")
         dum = {k: re.sub(r' data-astro-[^ >]+', "", cti(dist, "dum", k, "index.html").split("<main", 1)[1].split("</main>")[0]) for k in dejiny}
         text = {k: unescape(h) for k, h in dum.items()}
         zle = [(k, x) for k, s in dejiny.items() for u in s["drzitele"] + s["obyvatele"] + s["udalosti"]

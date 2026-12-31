@@ -18,10 +18,12 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
 <Base title="" wide>
   <h1>{config.nazev || 'Rodokmen'}</h1>
 
+  <div class="zacatek">
+  <div class="uvodni">
   {!!(uvod.nadpis || uvod.odstavce?.length) && (
     <section class="teaser">
       <div>
-        {uvod.nadpis && <h2>{uvod.nadpis}</h2>}
+        {uvod.nadpis && uvod.nadpis !== (config.nazev || 'Rodokmen') && <h2>{uvod.nadpis}</h2>}
         {(uvod.odstavce ?? []).map((t) => <p>{t}</p>)}
         {config.maPribeh && <a class="btn" href="/pribehy/">{config.pribeh?.tlacitko || (config.maVicePribehu ? defaultStoryButton : `Přečíst: ${pribeh.title}`)} →</a>}
       </div>
@@ -49,7 +51,9 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
   </div>
   {stats.updated && <p class="updated">Poslední aktualizace: {stats.updated}</p>}
 
+  </div>
   <LiniePoOtci />
+  </div>
 
   {cards.length > 0 && (
     <>
@@ -94,3 +98,11 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
   <div class="fan-preview"><a class="cover" href="/vejir/" aria-label="Otevřít vějíř předků přes celou obrazovku"></a><Fragment set:html={fan} /></div>
   <p><a class="btn" href="/vejir/">Otevřít vějíř předků přes celou obrazovku →</a> <a href="/predci/" style="margin-left:1rem;display:inline-block;padding:0.4rem 0">nebo seznam všech předků</a></p>
 </Base>
+
+<style>
+  /* na širší obrazovce linie po otci vpravo vedle úvodu a čísel */
+  @media (min-width: 900px) {
+    .zacatek:has(.lpo) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(19rem, 2fr); gap: 2.5rem; align-items: start; margin-bottom: 1.5rem; }
+    .zacatek :global(.lpo h2) { margin-top: 0.6rem; }
+  }
+</style>

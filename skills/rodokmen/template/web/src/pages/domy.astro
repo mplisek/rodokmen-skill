@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Filtr from '../components/Filtr.astro';
+import DumKarta from '../components/DumKarta.astro';
 import 'leaflet/dist/leaflet.css';
 import data from '../data/domy.json';
 import stavbyData from '../data/stavby.json';
@@ -8,8 +9,6 @@ import { mnozne } from '../lib/dum.js';
 const domy = data.domy;
 // dějiny staveb (data/stavby.py → tools/stavby.py): klíč = id domu; bez nich je stránka beze změny
 const S: Record<string, any> = stavbyData.stavby || {};
-const STAV: Record<string, string> = { doc: 'doloženo', lit: 'z literatury', prob: 'pravděpodobně', fam: 'od rodiny', unk: 'neznámé' };
-const stav = (st: string) => (st && st !== 'doc' ? STAV[st] || '' : '');
 const kratce = Object.fromEntries(Object.entries(S).map(([k, v]: [string, any]) => [k, { nazev: v.nazev, typ_text: v.typ_text, popis: v.popis }]));
 // barvy rodů jako na stránce Rody a ve vějíři; domy bez rodu šedě
 const BEZ = { slug: '', name: 'ostatní', color: '#a39a8e' };
@@ -24,7 +23,6 @@ const JIST = {
   C: 'Poloha jen podle dnešního čísla popisného – starý dům mohl stát jinde.',
   D: 'Známe jen obec, ne přesné místo.',
 };
-const obce = [...new Set(domy.map((d) => d.obec))];
 const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
 ---
 <Base title="Domy předků" wide>
@@ -48,29 +46,10 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   </div>
 
   <h2>Seznam domů</h2>
-  {obce.map((o) => (
-    <section class="obec" data-filtr-oddil>
-      <h3>{o}</h3>
-      <ul>
-        {domy.filter((d) => d.obec === o).map((d) => (
-          <li id={d.id} data-filtr={d.obec}>
-            <span class="dot" style={`background:${barva[d.rod || '']}`}></span>
-            <a href="#" data-goto={d.id}><strong>čp. {d.cp}</strong></a>
-            {d.predci.length > 0 && <> – {d.predci.map((p, i) => <>{i > 0 && ', '}<a href={`/osoba/${p.slug}/${p.bocni ? '#' + p.bocni : ''}`}>{p.name}</a></>)}</>}
-            {d.predci.length === 0 && d.osoby && <span class="muted"> – {d.osoby}</span>}
-            {d.zapisy.length > 0 && <span class="small"> · zápisy: {d.zapisy.map((z, i) => <>{i > 0 && ', '}<a href={`/zdroj/${z.key}/`}>{z.date}</a></>)}</span>}
-            {[S[d.id]].filter(Boolean).map((s) => (
-              <div class="stavba">
-                <p class="snazev"><strong>{s.nazev}</strong> <span class="muted">· {s.typ_text}</span>{stav(s.st) && <span class="muted"> · {stav(s.st)}</span>}</p>
-                {s.popis && <p>{s.popis}</p>}
-                <p><a class="dejiny" href={`/dum/${d.id}/`}>Dějiny domu →</a></p>
-              </div>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
+  <ul class="domy">
+    {[...domy].sort((a, b) => a.obec.localeCompare(b.obec, 'cs') || String(a.cp).localeCompare(String(b.cp), 'cs', { numeric: true }))
+      .map((d) => <DumKarta d={d} s={S[d.id]} barva={barva[d.rod || '']} />)}
+  </ul>
   <p class="muted small">Zdroje: indikační skici stabilního katastru (Národní archiv, Moravský zemský archiv, Zemský archiv v Opavě); ČÚZK – Archiv on-line; dnešní adresy RÚIAN (ČÚZK).
     Podklad mapy © ČÚZK (ZTM, Ortofoto ČR), CC BY 4.0. Polohy dohledány nástrojem „stare-adresy“.</p>
   </>}
@@ -123,6 +102,7 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   const on: Record<string, boolean> = Object.fromEntries(rody.map((r: any) => [r.slug, true]));
   let filtr: Set<string> | null = null;   // domy, které prošly filtrem nad mapou (components/Filtr.astro)
   const vidim = (d: any) => on[d.rod || ''] && (!filtr || filtr.has(d.id));
+  const V_OKNE = 5;   // lidí v okénku; všichni jsou v seznamu pod mapou
   const markers: Record<string, L.Marker> = {};
   const bounds: L.LatLngExpression[] = [];
   for (const d of domy) {
@@ -134,24 +114,22 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
     });
     const m = L.marker([d.lat, d.lon], { icon, title: `${d.obec} čp. ${d.cp}`, keyboard: true });
     const who = d.predci.length
-      ? '<ul class="dwho">' + d.predci.map((p: any) =>
+      ? '<ul class="dwho">' + d.predci.slice(0, V_OKNE).map((p: any) =>
           `<li><span class="dot" style="background:${rod(p.rod).color}"></span><a href="/osoba/${esc(p.slug)}/${p.bocni ? '#' + esc(p.bocni) : ''}">${esc(p.name)}</a>` +
           `${p.years ? ` <span class="y">${esc(p.years)}</span>` : ''}` +
           // boční příbuzný nemá vlastní stránku: jméno vede na jeho kartičku, „viz …“ na předka
           (p.bocni ? `<br><span class="y">z rodiny – viz <a href="/osoba/${esc(p.slug)}/">${esc(p.rel)}</a></span>`
-            : p.rel ? `<br><span class="y">${esc(p.rel)}</span>` : '') + '</li>').join('') + '</ul>'
+            : p.rel ? `<br><span class="y">${esc(p.rel)}</span>` : '') + '</li>').join('') + '</ul>' + (d.predci.length > V_OKNE ? `<p class="y">a další (${d.predci.length - V_OKNE})</p>` : '')
       : (d.osoby ? `<p class="y">${esc(d.osoby)}</p>` : '');
-    const zap = d.zapisy.length
-      ? '<p class="dzap"><span class="y">Zmínka v zápisech:</span> ' + d.zapisy.map((z: any) => `<a href="/zdroj/${esc(z.key)}/">${esc(z.title)}</a>`).join(', ') + '</p>' : '';
     const sb = stavby[d.id];
     const stavba = sb ? `<p><strong>${esc(sb.nazev)}</strong> <span class="y">· ${esc(sb.typ_text)}</span><br><span class="y">${esc(sb.popis)}</span><br><a href="/dum/${esc(d.id)}/">Dějiny domu →</a></p>` : '';
     m.bindPopup(
       `<strong class="dtit">${esc(d.obec)} čp. ${esc(d.cp)}</strong>` +
-      (d.rod ? `<span class="y"> · ${esc(r.name)}</span>` : '') + stavba + who + zap +
+      (d.rod ? `<span class="y"> · ${esc(r.name)}</span>` : '') + stavba + (sb ? '' : who) +
       (d.vyrez ? `<a href="${esc(d.vyrez)}" target="_blank"><img src="${esc(d.vyrez)}" alt="výřez staré skici" class="dimg"></a>` : '') +
       `<p class="y">${d.skica ? `${archiv(d.skica)}, indikační skica ${d.skica_url ? `<a href="${esc(d.skica_url)}" target="_blank" rel="noopener">${esc(d.skica)}</a>` : esc(d.skica)}${d.skica_rok ? ` (${esc(d.skica_rok)})` : ''}, ČÚZK – Archiv. ` : ''}${esc(jist[d.jistota] || '')}` +
       `${d.dnes_na_miste?.length ? ` Dnes: ${esc(d.dnes_na_miste[0].split(',')[0])}.` : ''}</p>` + externiMapyHtml(d.lat, d.lon),
-      { maxWidth: 280 });
+      { maxWidth: 280, maxHeight: Math.round(el.clientHeight / 2) - 50 });   // vejde se nad dům uprostřed mapy
     markers[d.id] = m;
     bounds.push([d.lat, d.lon]);
   }
@@ -243,16 +221,10 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
 </script>
 
 <style>
+  .domy { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
   .dmap { height: 70vh; min-height: 420px; border: 1px solid var(--line); border-radius: var(--radius); margin: 1rem 0 0.5rem; }
   .dlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.9rem; margin-bottom: 1rem; }
   :global(.dmap .dot), .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: -1px; border: 1px solid #3b2e22; }
-  .obec ul { list-style: none; padding-left: 0; margin: 0.2rem 0 0.8rem; }
-  .obec li { margin: 0.2rem 0; }
-  .obec h3 { margin: 1rem 0 0.2rem; }
-  .small { font-size: 0.85rem; }
-  .stavba { margin: 0.3rem 0 0.9rem 1.1rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
-  .stavba p { margin: 0.2rem 0; }
-  .dejiny { display: inline-block; padding: 0.6rem 0; font-weight: 600; }
   .jak summary { cursor: pointer; color: var(--accent); padding: 0.6rem 0; }
   .jak p { max-width: 46rem; margin: 0 0 0.6rem; }
   :global(.leaflet-popup-content .y) { color: #6e6153; font-size: 0.85em; }
@@ -260,7 +232,7 @@ const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
   :global(.dtit) { font: 700 1rem var(--serif); }
   :global(.dwho) { list-style: none; padding: 0; margin: 0.4rem 0 0; }
   :global(.dwho li) { margin: 0.25rem 0; line-height: 1.25; }
-  :global(.dimg) { display: block; max-width: 240px; margin-top: 6px; border: 1px solid #ccc; }
+  :global(.leaflet-popup-content .dimg) { display: block; width: 240px; height: 150px; object-fit: cover; margin-top: 6px; border: 1px solid #ccc; }   /* pevná výška: okénko se měří dřív, než se obrázek načte */
   :global(.dpin) { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
     color: #2b2118; font: 700 0.7rem/1 var(--sans); box-shadow: 0 1px 3px #0007; font-variant-numeric: tabular-nums; }
   :global(.dpin-d) { opacity: 0.6; border-style: dashed; }

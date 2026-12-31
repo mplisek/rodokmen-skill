@@ -1,0 +1,61 @@
+---
+// Jeden dům v seznamu na stránce Domy: co to bylo a kdo tu žil v jednom pohledu; všichni lidé a zápisy až po rozbalení.
+import { dateKey, href, people } from '../lib/data.js';
+import { mnozne, rok } from '../lib/dum.js';
+const { d, s, barva } = Astro.props;   // d = dům z domy.json, s = jeho dějiny (nebo nic)
+const NAJEDNOU = 4;
+const podleLet = (a, b) => (rok(a.years) ?? 9999) - (rok(b.years) ?? 9999);
+const jePrimy = (p) => !p.bocni && !people[p.slug]?.extra;   // sourozenec s vlastní stránkou přímý předek není
+const primi = d.predci.filter(jePrimy).sort(podleLet), bocni = d.predci.filter((p) => !jePrimy(p)).sort(podleLet);
+const zapisy = [...d.zapisy].sort((a, b) => dateKey(a.date) - dateKey(b.date));
+const roky = zapisy.map((z) => rok(z.date)).filter(Boolean);
+const adresa = `${d.obec} čp. ${d.cp}`;
+const fakta = [s && adresa, s?.typ_text, roky.length > 0 && `v zápisech ${[...new Set([roky[0], roky.at(-1)])].join('–')}`].filter(Boolean);
+const odkaz = (p) => `${href.person(p.slug)}${p.bocni ? '#' + p.bocni : ''}`;
+// s dějinami stačí popis; bez nich pár předků, a když jsou všichni vidět, není co rozbalovat
+const ukazka = s?.popis ? [] : (primi.length ? primi : bocni).slice(0, NAJEDNOU);
+const skupiny = [['Přímí předci', primi], ['Další příbuzní', bocni]].filter(([, x]) => x.length);
+---
+<li class="dum" id={d.id} data-filtr={adresa} style={`--c:${barva}`}>
+  <h3>{s ? <a href={href.dum(d.id)}>{s.nazev}</a> : adresa}</h3>
+  {fakta.length > 0 && <p class="fakta">{fakta.join(' · ')}</p>}
+  {s?.popis && <p>{s.popis}</p>}
+  {ukazka.length > 0 && <ul class="lide">{ukazka.map((p) => <li><a href={odkaz(p)}>{p.name}</a> <span class="leta">{p.years}</span></li>)}</ul>}
+  {d.predci.length === 0 && d.osoby && <p class="fakta">{d.osoby}</p>}
+  {d.predci.length > ukazka.length && (
+    <details>
+      <summary>{ukazka.length > 0 ? 'Všichni lidé v domě' : 'Lidé v domě'} ({d.predci.length})</summary>
+      {skupiny.map(([nadpis, lide]) => (
+        <>
+          {skupiny.length > 1 && <h4>{nadpis}</h4>}
+          <ul class="lide">{lide.map((p) => <li><a href={odkaz(p)}>{p.name}</a> <span class="leta">{p.years}</span></li>)}</ul>
+        </>
+      ))}
+    </details>
+  )}
+  {zapisy.length > 0 && (
+    <details>
+      <summary>{mnozne(zapisy.length, 'zápis', 'zápisy', 'zápisů')} z matrik a sčítání</summary>
+      <ul class="lide">{zapisy.map((z) => <li><a href={href.record(z.key)}>{z.title}</a> <span class="leta">{z.date}</span></li>)}</ul>
+    </details>
+  )}
+  <p class="akce">{s && <a class="btn" href={href.dum(d.id)}>Dějiny domu →</a>}<a href={`#${d.id}`} data-goto={d.id}>Ukázat na mapě</a></p>
+</li>
+
+<style>
+  .dum { display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius); padding: 1rem 1.1rem; }
+  .dum[hidden] { display: none; }
+  .dum p { margin: 0.35rem 0; }
+  h3 { margin: 0; font-size: 1.25rem; }
+  h4 { margin: 0.6rem 0 0.1rem; font: 600 0.88rem var(--sans); color: var(--muted); }
+  .fakta { color: var(--muted); font-size: 0.92rem; }
+  .lide { list-style: none; margin: 0.3rem 0; padding: 0; }
+  .lide li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.3rem 0; border-top: 1px solid var(--line); }
+  .lide li:first-child { border-top: 0; }
+  .leta { flex: none; max-width: 45%; text-align: right; color: var(--muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 0.6rem 0; }
+  details[open] .lide { max-height: 22rem; overflow-y: auto; }
+  .akce { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-top: auto; padding-top: 0.6rem; }
+  .akce .btn { margin-top: 0; }
+  .akce a:not(.btn) { padding: 0.5rem 0; }
+</style>
