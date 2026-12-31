@@ -209,20 +209,25 @@ PRESUNUTO = {"web/src/pages/dum/[id].astro": "web/src/pages/domy/[id].astro"}   
 
 def presun(dst, cek):
     """Soubory přejmenované v šabloně přejmenuje i v projektu a v uložené šabloně, ať vlastní úpravy jdou s nimi a sloučí se na novém
-    místě. Je-li už v projektu nový soubor, nic nedělá (starý ohlásí aktualizuj jako odstraněný ze šablony)."""
+    místě. Jsou-li v projektu oba, nic nedělá (starý ohlásí aktualizuj jako odstraněný ze šablony). Přerušený přesun dokončí."""
     for stary, novy in PRESUNUTO.items():
         cesty = [(os.path.join(dst, *k, *stary.split("/")), os.path.join(dst, *k, *novy.split("/"))) for k in ((), (SABLONA,))]
-        if mimo(dst, *(c for par in cesty for c in par)) or not os.path.isfile(cesty[0][0]) or os.path.lexists(cesty[0][1]):
+        if mimo(dst, *(c for par in cesty for c in par)) or os.path.isfile(cesty[0][0]) == os.path.lexists(cesty[0][1]):
             continue
+        presunuto = False
         for z, na in cesty:
             if os.path.isfile(z) and not os.path.lexists(na):
                 os.makedirs(os.path.dirname(na), exist_ok=True)
                 os.replace(z, na)
-                if not os.listdir(os.path.dirname(z)):
+                presunuto = True
+                try:
                     os.rmdir(os.path.dirname(z))
+                except OSError:   # neprázdná, nebo ji na Windows drží synchronizace (OneDrive): prázdná složka nevadí
+                    pass
         if stary in cek:
             cek[novy] = cek.pop(stary)
-        print(f"Přesunuto: {stary} → {novy}")
+        if presunuto:
+            print(f"Přesunuto: {stary} → {novy}")
 
 
 def aktualizuj(src, dst, cast, jmena, zaloha, vysl, stary, cek):

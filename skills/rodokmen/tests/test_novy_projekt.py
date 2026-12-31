@@ -1,12 +1,17 @@
 """novy_projekt.py: založení, aktualizace staršího projektu (zálohy webu, nástroje, data), nastavení .claude/settings.json."""
+import contextlib
+import io
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pomocne import SKILL, novy_projekt_primo as novy_projekt  # noqa: E402
+from pomocne import SKILL, TOOLS, novy_projekt_primo as novy_projekt  # noqa: E402
+
+sys.path.insert(0, str(TOOLS))
 
 
 class NovyProjekt(unittest.TestCase):
@@ -69,6 +74,22 @@ class NovyProjekt(unittest.TestCase):
             self.assertIn("Přesunuto: web/" + stary, r.stdout)
             self.assertEqual((p / "web" / novy).read_text(encoding="utf-8"), text)
             self.assertFalse((p / "web" / stary).parent.exists())
+
+    def test_presun_dokonci_i_kdyz_slozku_drzi_jiny_program(self):
+        """OneDrive nedovolil smazat prázdnou složku: přesun nesmí spadnout a další běh dokončí i uloženou šablonu."""
+        import novy_projekt as np
+        stary, novy = next(iter(np.PRESUNUTO.items()))
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            for koren in (Path(d), Path(d) / np.SABLONA):
+                (koren / stary).parent.mkdir(parents=True)
+                (koren / stary).write_text("moje", encoding="utf-8")
+            with mock.patch.object(np.os, "rmdir", side_effect=PermissionError):
+                np.presun(d, {})
+            for koren in (Path(d), Path(d) / np.SABLONA):
+                self.assertTrue((koren / novy).is_file())
+            (Path(d) / np.SABLONA / novy).rename(Path(d) / np.SABLONA / stary)   # přerušeno po přesunu v projektu
+            np.presun(d, {})
+            self.assertTrue((Path(d) / np.SABLONA / novy).is_file())
 
     def test_sablona_dat_bez_front_s_denikem_a_planem(self):
         """Přechod na originál: deník denik.jsonl, plán ukoly.md, archivní dotazy originálu; fronty ani research_log.md ne."""
