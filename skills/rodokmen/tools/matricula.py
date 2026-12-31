@@ -3,7 +3,7 @@
 
 Matricula = církevní matriky Rakouska (i Vídně), Německa, Polska, Itálie, Lucemburska, Srbska (Banát) a Slovinska.
 Obrázky ale chrání token, který počítá JavaScript prohlížeče – ten nástroj NEnapodobuje. Snímek se čte v prohlížeči uživatele
-(Claude in Chrome / Playwright, viz `portaly.md` → Matricula) nebo si ho uživatel uloží; nástroj najde knihu a číslo snímku.
+(Playwright, viz `portaly.md` → Matricula) nebo si ho uživatel uloží; nástroj najde knihu a číslo snímku.
 
 Použití (z kořene projektu):
   matricula.py oblasti [cesta]        -> země/diecéze (bez cesty: země); cesta např. "oesterreich" nebo "oesterreich/wien"

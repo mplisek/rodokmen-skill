@@ -44,9 +44,8 @@ Python z python.org po instalaci nemá certifikáty (`CERTIFICATE_VERIFY_FAILED`
 Potřebuješ ho pro archivy, které nástroje nepouštějí (SOA Praha, MZA Brno, SOA Třeboň, ZA Opava, hledání v SOA
 Litoměřice). Když předci žili tam a nemáš nástroje `mcp__…playwright…`, nabídni doplněk Playwright:
 `/plugin install playwright@claude-plugins-official` (dej ho uživateli s `!` jako
-`claude plugin install playwright@claude-plugins-official`), pak restart Claude Code. Jinou možností je Claude in Chrome
-(`/chrome`); postupy v `portaly.md` jsou vyzkoušené hlavně s Playwrightem (snímek obrazovky do souboru), **ZA Opava
-jde jen v Claude in Chrome** (Playwright tamní ochrana proti robotům od 11/2026 nepustí).
+`claude plugin install playwright@claude-plugins-official`), pak restart Claude Code.
+**ZA Opavu a AHMP** chrání ochrana proti robotům: ověření řeší uživatel v okně Playwrightu a nemusí projít (`portaly.md`, ZA Opava) – řekni mu to předem.
 Bez prohlížeče ať uživatel posílá snímky obrazovky.
 
 **Prohlížeč pro portály bez skriptů** spouští a ovládá nástroj `tools/prohlizec.py` (vlastní instance Edge s vlastním profilem v `pracovni/`,

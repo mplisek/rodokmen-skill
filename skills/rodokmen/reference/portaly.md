@@ -9,9 +9,9 @@ Matriky jsou online u osmi státních archivů (a židovské ještě v Národní
 | SOA Plzeň | západní Čechy | Porta fontium – portafontium.eu | **ano – nástroj `portafontium.py`** |
 | SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá (postup níže) |
 | SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **částečně – `litomerice.py`, `soal_zoomify.py`** (portál může žádat ověření v prohlížeči, viz níže) |
-| AHMP | hl. m. Praha | do 30. 11. 2026 katalog.ahmp.cz, pak Archivní katalog digi.ahmp.cz/pragapublica | **do 30. 11. 2026 `ahmp_search.sh`, `ahmp_scan.py`**, pak jen v prohlížeči (Claude in Chrome, postup jako ZA Opava) |
+| AHMP | hl. m. Praha | do 30. 11. 2026 katalog.ahmp.cz, pak Archivní katalog digi.ahmp.cz/pragapublica | **do 30. 11. 2026 `ahmp_search.sh`, `ahmp_scan.py`**, pak jen v prohlížeči (postup jako ZA Opava) |
 | MZA Brno | jižní Morava, Vysočina z části | Acta Publica – <www.mza.cz/actapublica> | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
-| ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči, Claude in Chrome** – snímek obrazovky přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (postup níže; CAPTCHU řeší uživatel) |
+| ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči** (Playwright) – CAPTCHU řeší uživatel, pak pokračuješ ty (postup níže) |
 | Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | přihlášky **ano – `policie_prihlasky.py`**; židovské matriky **ano – `vademecum.py`**, kopie knih na zayt.org `zayt.py` |
 | Památník Terezín | čeští vězni v táborech (Buchenwald, Dachau, Mauthausen, Flossenbürg…), Malá pevnost, ghetto | pamatnik-terezin.cz/databaze | **ano – `vezni.py`** |
 | Arolsen Archives | vězni, oběti a nuceně nasazení, vysídlené osoby (DP) – desítky milionů jmen | collections.arolsen-archives.org | **ano – `arolsen.py`** |
@@ -27,15 +27,6 @@ jedním bezpečným dotazem ověří síťové nástroje a řekne, jestli portá
 nástroj i tento návod. Test nic nestahuje a souhlas s podmínkami portálů za uživatele nepotvrzuje. Pro pohraničí a mimo ČR viz `metodika.md`
 (Matricula pro Rakousko/Německo, Geneteka pro Polsko, FamilySearch a Slovakiana pro Slovensko) a níže. Hroby na Slovensku
 (i na několika českých hřbitovech) najde `tools/cintoriny.py`, viz oddíl Hroby a hřbitovy.
-
-**Claude in Chrome – výstup JavaScriptu** (platí pro všechny portály):
-
-- Výstup, který obsahuje adresu s parametry (`?`, `&`, `=`) nebo dlouhý hex, rozšíření zahodí jako
-  „[BLOCKED: Cookie/query string data]“. Vracej jen cestu (`location.pathname`, `new URL(a.href).pathname`) a hodnoty
-  parametrů zvlášť, případně znaky `?&=` nahraď mezerami; celou adresu slož až v shellu.
-- Výstup se ořízne asi na 1000 znaků (u seznamů asi 30 řádků) – delší seznamy vypisuj po částech (`.slice(0, 25)`, …).
-- Snímky obrazovky na těžkých stránkách padají na timeout; text čti přes `get_page_text` / `read_page` nebo
-  `innerText`.
 
 ## ARON (SOA Zámrsk) – hotové nástroje
 
@@ -145,8 +136,7 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   }
   ```
 
-  Souřadnice ber vždy z aktuálního snímku okna (po načtení stránky nebo `vp.reset()`), ne ze staršího. V Claude in
-  Chrome má snímek obrazovky jiné měřítko než CSS px – souřadnice z něj vynásob `innerWidth / šířka snímku`.
+  Souřadnice ber vždy z aktuálního snímku okna (po načtení stránky nebo `vp.reset()`), ne ze staršího.
 - **Globální hledání** (pole „Globální hledání…“ nahoře) prohledává i poznámky uživatelů u snímků a jmenný rejstřík sčítání
   1921. Dotaz **v uvozovkách** („Jméno Příjmení“) vrátí dobrovolnické výpisy rodin s číslem knihy a snímku; bez uvozovek
   desetitisíce výsledků. Dobrovolnický přepis je i dobré „druhé čtení“ už přečteného zápisu. Je to nápověda, zápis ověř na snímku.
@@ -222,8 +212,7 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
   celý název (`.ui-menu-item`, „Obec - obec X - okres Y“), Vyhledat. Seznam knih jedním `browser_evaluate`:
   `[...document.querySelectorAll('table tr')].map(r => [...r.cells].map(c => c.innerText.trim()).join(' | ') + ' | ' + (r.querySelector('a')?.getAttribute('href') ?? ''))`
   (kniha | původce | okres | lokality | roky N, O, Z, indexy | snímků | `/pages/MatrikaPage/matrikaId/<id>`).
-- Claude in Chrome: čitelný výřez bez dalšího načtení uloží `computer` `zoom` se `save_to_disk: true`; snímek, který zůstal na
-  „Načítám…“, obvykle spraví jedno obnovení stránky (podle zkušenosti uživatelů).
+- Snímek, který zůstal na „Načítám…“, obvykle spraví jedno obnovení stránky (podle zkušenosti uživatelů).
 - Popis knihy: `https://ebadatelna.soapraha.cz/pages/MatrikaPage/matrikaId/<id>` (archiválie
   `…/pages/ArchivaliePage/archivalieId/<id>`) – `document.body.innerText`. „Obecný popis matriky“ uvádí u knih psaných
   po vsích **rozvržení stran** („1–48 Ves A, 49–82 Ves B …“, každá ves může mít vlastní stránkování) – neodhaduj snímek
@@ -254,7 +243,7 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
      1600 px ke čtení stránky a soubor .json smaže).
   3. Jiný náhled nebo výřez z uloženého snímku bez sítě: `python3 -I tools/ebadatelna.py snimek <matrikaId> <snímek>
      pracovni/x.jpg [nahled] [x0,y0,x1,y1]` (archiválie `a-snimek`), dál `vyrez.py` jako u jiných archivů.
-  Bez Playwrightu (Claude in Chrome neumí výsledek uložit do souboru) ať snímek uloží uživatel (snímek obrazovky).
+  Bez Playwrightu ať snímek uloží uživatel (snímek obrazovky).
 - **Rejstříky hledej i vedle knihy:** samostatné knihy rejstříků leží pod sousedními `matrikaId` a v seznamu knih
   snadno zaniknou (popis „kniha obsahuje jen rejstřík“, pole „Narození / index“) – před listováním knihy bez rejstříku
   projdi popisy `matrikaId` ±5. Rejstřík bývá rozdělený na části (písmeno B 1784–1819, pak znovu B 1820–1880); projdi
@@ -281,7 +270,7 @@ Volej ho jedním příkazem na jeden krok. **Žádný pomocný skript ani nové 
 - Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4, klíč `ebad_<matrikaId>`, archiválie `ebad_a_<id>`).
   Denní údržba portálu kolem 4:44 (asi 2 minuty); večer a v noci bývá nedostupná (zhruba 22:45–0:45 a kolem 2:00).
 
-## AHMP Praha – do 30. 11. 2026 nástroje, pak jen v prohlížeči (Claude in Chrome)
+## AHMP Praha – do 30. 11. 2026 nástroje, pak jen v prohlížeči
 
 **Starý katalog katalog.ahmp.cz archiv 30. 11. 2026 ukončuje** (oznámení na katalogu a na <www.ahmp.cz>, novinka
 z 25. 8. 2026); nástroje pak skončí hláškou. Do té doby:
@@ -295,11 +284,11 @@ z 25. 8. 2026); nástroje pak skončí hláškou. Do té doby:
 a pasti: `vysledekDetail` přímou adresou, `showZoomifySeparate`, tlačítko „Uložit obrázek“ nefunguje). Nástroje
 nepouští (robots.txt „Disallow: /“, ochrana proti robotům). Úvodní stránka má stejné upozornění na automatizované
 prohlížení jako ZA Opava – platí tamní odstavec **Podmínky archivu** (vysvětli uživateli, nech rozhodnout jeho;
-jinak čte uživatel sám a posílá snímky obrazovky). Pracuj v **Claude in Chrome** tempem člověka, jen snímky, které
-čteš, žádné dávky ani pomocníci. Stránka s ověřením (`human/challenge`) může přijít kdykoli a není pokyn pokračovat.
+jinak čte uživatel sám a posílá snímky obrazovky). Prohlížeč je **Playwright** a střídání s uživatelem
+jako tam; pracuj tempem člověka, jen snímky, které čteš, žádné dávky ani pomocníci. Stránka s ověřením (`human/challenge`) může přijít kdykoli a není pokyn pokračovat.
 Hledání: dlaždice **Matriky** (nebo „Sbírka matrik“ na úvodní stránce) a obec
 v poli „Místo / Lokalita“; ID snímků a entitu zjistíš jako u ZA Opava. Čti ze **snímku obrazovky přiblíženého
-zápisu**; celý snímek složí `cache.py z-chromu` (dlaždice z `digi-images.ahmp.cz` drží Chrome jen **1 hodinu** –
+zápisu**; celý snímek složí `cache.py z-chromu` (dlaždice z `digi-images.ahmp.cz` drží prohlížeč jen **1 hodinu** –
 skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na <https://www.ahmp.cz/index.html?mid=75>
 (vnitřní Praha podle čísla popisného, vnější obvody podle obce); odkazy v nich vedou přímo na svazky.
 
@@ -342,10 +331,10 @@ Postupy o obsahu knih (11/2026, vyzkoušeno ve starém katalogu; zkratky svazků
 ## SOA Litoměřice (severní Čechy) – `tools/soal_zoomify.py`
 
 Stejný software jako ZA Opava (Digitální badatelna; Opava ale nástroje už nepouští) – platí i tamní pasti (`vysledekDetail` přímou adresou ukáže jiný
-svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
+svazek).
 
 - `https://digi.soalitomerice.cz/digitalnibadatelna/` má na vstupu automatické ověření (asi 15 s „počítání“, projde
-  samo) → knihu a cestu k obrázkům najdi v prohlížeči (Playwright nebo Claude in Chrome), snímky stahuj nástrojem.
+  samo) → knihu a cestu k obrázkům najdi v prohlížeči (Playwright), snímky stahuj nástrojem.
 - **Hledání:** ikona Matriky a obec do pole **„Místo / Lokalita“** (hlavní fulltext vrací všech ~18 000 matrik), Enter.
   Výsledky všechny najednou (počet na stránku přepni jedním výběrem, neprocházej stránky). Svazek otevři kliknutím
   ve výsledcích a **na detailu ověř signaturu**. Popis knihy uvádí „Územní rozsah“ (obce knihy) – čti ho první.
@@ -386,7 +375,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   požadavků na stránky portálu platí i pro něj (jeden `snimek`/`info`/`link` jsou ~4 požadavky).
 - **Sčítání lidu** (ikona Operáty, okresní archivy kraje): postup v `scitani.md`.
 
-## ZA Opava (severní Morava, Slezsko, Olomoucko, Litovelsko) – jen v prohlížeči, Claude in Chrome
+## ZA Opava (severní Morava, Slezsko, Olomoucko, Litovelsko) – jen v prohlížeči
 
 - Pozor na hranici: obce na Litovelsku a Olomoucku patří pod **ZA Opava**, ne pod MZA Brno.
 - Portál `https://digi.archives.cz/da/` zobrazuj běžným způsobem v prohlížeči. Pokud žádá ověření nebo CAPTCHA,
@@ -413,17 +402,19 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   **Podmínky archivu:** úvodní stránka badatelny uvádí, že aplikace není určena k automatizovanému prohlížení
   a vytěžování dat softwarovými nástroji. Správce skillu to vykládá tak, že jde o hromadné a automatické
   procházení a stahování (skripty, roboti, dávky), ne o čtení jednotlivých snímků, které uživatel vede a jeho
-  asistent v jeho vlastním prohlížeči otevírá na jeho pokyn a jeho tempem. Je to výklad, ne svolení archivu:
+  asistent v prohlížeči na jeho počítači otevírá na jeho pokyn a jeho tempem. Je to výklad, ne svolení archivu:
   řekni ho uživateli i se zněním oznámení a nech rozhodnout jeho. Když nesouhlasí on, nebo to nechceš dělat ty,
   použij jinou cestu (FamilySearch, nebo čte uživatel sám – viz níže); nikdy neskonči bez ní. Řekni mu to předem i s tím,
   že čtení můžeš odmítnout i uprostřed práce (třeba po stránce s ověřením) a že jeho pokyn na tom nemusí nic změnit.
-  **Prohlížeč: Claude in Chrome** (uživatel ho připojí příkazem `/chrome`) – v uživatelově Chromu ověření obvykle
-  proběhne bez CAPTCHY (24. 11. 2026). **Playwright ne:** od listopadu 2026 ho Radware pozná a po CAPTCHA se
-  ověření („Verifying your browser…“) točí donekonečna. **Vestavěný prohlížeč aplikace Claude** archiv odmítne hned
+  **Prohlížeč: Playwright, střídáte se.** Ty otevřeš viditelné okno a adresu. Objeví-li se přihlášení, ověření nebo
+  CAPTCHA, na stránku nesahej, řekni uživateli, co má v okně udělat, a počkej, až napíše, že je hotovo. Pak pokračuješ
+  v hledání a čtení ty. V listopadu 2026 se ověření („Verifying your browser…“) i po vyřešené CAPTCHA točilo donekonečna:
+  nepustí-li stránka dál ani po uživateli, neopakuj to, ochranu neobcházej a pokračuj bodem **Bez asistovaného
+  prohlížení**. **Vestavěný prohlížeč aplikace Claude** archiv odmítne hned
   („Anomaly detected“).
   Ověření projde jen v kartě v popředí. Okno aspoň 1400×900, v užším se nezobrazí filtry ani snímek. **CAPTCHU**
   (když přijde, pak zhruba po hodině) **vyřeší uživatel** v okně prohlížeče, ty nikdy.
-- **Bez asistovaného prohlížení** (uživatel nechce, Claude in Chrome nemá, nebo to odmítneš): matriky ZA Opava
+- **Bez asistovaného prohlížení** (ověření neprojde ani uživateli, uživatel nechce, nebo to odmítneš): matriky ZA Opava
   jsou i na FamilySearch (níže „Totéž na FamilySearch“), nebo čte uživatel sám – řekni mu svazek (signaturu)
   a číslo snímku, on snímek otevře, přiblíží zápis a pošle snímek obrazovky; ty z něj čteš a zapisuješ jako jindy
   (`vyrez.py` ze snímku obrazovky).
@@ -451,31 +442,32 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   `/da/showZoomifySeparate?imageNumberSeparate=N&myEntityUuid=<entita>&myImageUuid=<uuid>`.
 - **Čtení: snímek obrazovky přiblíženého zápisu** (výchozí, funguje na všech systémech). Na stránce
   `showZoomifySeparate` přibliž zápis `Z.Viewport.zoomAndPanToView(x, y, 0.5)` (souřadnice originálu, rozměr
-  v `Z.imageW`/`Z.imageH`; 1 = plné rozlišení na těžko čitelné místo), počkej 2–3 s, myš odsuň mimo zápis
-  (`hover` na okraj okna – jinak je kurzor v obraze) a ulož oblast zápisu: `computer` → `zoom` s `region` a
-  `save_to_disk` (ostřejší než celý snímek obrazovky). Soubor z výsledku zkopíruj do `pracovni/` a dál `vyrez.py`
-  jako u jiných archivů – přiblížený zápis je zároveň výřez pro web. Dlaždice nestahuj ani neskládej vlastním
+  v `Z.imageW`/`Z.imageH`; 1 = plné rozlišení na těžko čitelné místo), počkej 3–5 s, myš odsuň mimo zápis
+  (`browser_hover` na okraj okna – jinak je kurzor v obraze) a ulož snímek obrazovky: `browser_take_screenshot`
+  s `filename: "pracovni/<svazek>_<snímek>.png"`, dál `vyrez.py` jako u jiných archivů – přiblížený zápis je zároveň výřez pro web. Dlaždice nestahuj ani neskládej vlastním
   `fetch`/`new Image()` – to jsou dotazy navíc, které prohlížeč sám nedělá.
 - **Celý snímek (volitelně, z mezipaměti prohlížeče)** – na rejstřík nebo když se ke stránce budeš vracet. Funkční
   stažení badatelna nemá (tlačítko „Uložit obrázek“ u detailu svazku nic neudělá – chyba skriptu archivu
   `sendInput is not defined`; obraz z plátna prohlížeče vzít nejde, dlaždice nemají CORS). Dlaždice, které si
-  prohlížeč snímků načte, ale Chrome drží 10 hodin na disku a `cache.py` z nich snímek složí bez jediného dotazu
-  na archiv (ověřeno 24. 11. 2026 na macOS; na Windows má Chrome jiný formát mezipaměti, zatím neověřeno):
+  prohlížeč snímků načte, ale drží 10 hodin na disku a `cache.py` z nich snímek složí bez jediného dotazu
+  na archiv (ověřeno 24. 11. 2026 v Chromu na macOS; na Windows a v profilu Playwrightu zatím neověřeno):
   1. Už ho máš? `python3 -I tools/cache.py najdi "<adresa showZoomifySeparate…>" --nahled pracovni/nahled.jpg`.
-  2. Otevři snímek **jeho adresou** `showZoomifySeparate…` a projdi stránku po pohledech (`javascript_tool`;
-     2,5 s na pohled jako člověk, při polovičním rozlišení 4–6 pohledů):
+  2. Otevři snímek **jeho adresou** `showZoomifySeparate…` a projdi stránku po pohledech (`browser_evaluate`;
+     4 s na pohled jako člověk, při polovičním rozlišení 4–6 pohledů):
 
      ```js
-     await new Promise(r => setTimeout(r, 3000));
-     const z = 0.5;   // 1 = plné rozlišení (4× víc dlaždic), jen na těžko čitelné místo
-     const [W, H, vw, vh] = [Z.imageW, Z.imageH, Z.viewerW, Z.viewerH];
-     const sx = vw / z, sy = vh / z, nx = Math.ceil(W / sx), ny = Math.ceil(H / sy);
-     const stred = (n, i, s, D) => n === 1 ? D / 2 : Math.min(D - s / 2, s / 2 + i * s);
-     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-       Z.Viewport.zoomAndPanToView(stred(nx, i, sx, W), stred(ny, j, sy, H), z);
-       await new Promise(r => setTimeout(r, 2500));
+     async () => {
+       await new Promise(r => setTimeout(r, 3000));
+       const z = 0.5;   // 1 = plné rozlišení (4× víc dlaždic), jen na těžko čitelné místo
+       const [W, H, vw, vh] = [Z.imageW, Z.imageH, Z.viewerW, Z.viewerH];
+       const sx = vw / z, sy = vh / z, nx = Math.ceil(W / sx), ny = Math.ceil(H / sy);
+       const stred = (n, i, s, D) => n === 1 ? D / 2 : Math.min(D - s / 2, s / 2 + i * s);
+       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+         Z.Viewport.zoomAndPanToView(stred(nx, i, sx, W), stred(ny, j, sy, H), z);
+         await new Promise(r => setTimeout(r, 4000));
+       }
+       return [Z.imagePath, W + 'x' + H, nx * ny + ' pohledů'];
      }
-     [Z.imagePath, W + 'x' + H, nx * ny + ' pohledů']
      ```
 
   3. `python3 -I tools/cache.py z-chromu "<adresa showZoomifySeparate…>" <Z.imagePath> <W>x<H> pracovni/x.jpg
@@ -567,7 +559,7 @@ svazek, výstup JavaScriptu bez parametrů v Claude in Chrome).
   panstvích → „Celé panství“ / „Jednotlivé obce“; hledání `…/aron/arch-desc?q=<obec> pozemková kniha`). Bez přihlášení
   (na rozdíl od FamilySearch) a jsou tam i knihy, které na FamilySearch chybí. Pro Moravu je to první místo, kde gruntovní
   knihy hledat. Je to **web MZA, takže jen prohlížeč a žádné skripty** – dlaždice jdou přes IIPImage a dotaz na celý obrázek
-  vrací 403. Čtení: přetáhni zápis do středu, 3–4× klikni na lupu „+“ v liště a ulož díly (`zoom` se `save_to_disk`, levá
+  vrací 403. Čtení: přetáhni zápis do středu, 3–4× klikni na lupu „+“ v liště a ulož díly (`browser_take_screenshot`, levá
   a pravá půlka); při přechodu na další snímek se přiblížení ztratí. Vybledlý inkoust: `--kontrast` u `vyrez.py`.
 - **Badatelna MZA** (stav 11/2026): archiválie objedná jen podle přesné citace (fond, inv. č.), focení vlastním
   fotoaparátem je zdarma, skeny stojí asi 25 Kč za stranu.
@@ -692,7 +684,7 @@ Soukromý web s kopiemi knih z Národního archivu. Kdyby odmítal, čti knihu u
   Matricula nehledá podle obce ani jména – znáš-li farnost (z úmrtí, sňatku, od rodiny), ušetří to hodně času. **Obrázky ale chrání token počítaný
   JavaScriptem prohlížeče; nástroj ho nenapodobuje.** Snímek stáhne `node tools/matricula_snimek.js <cesta-knihy> <snímek> pracovni/x.jpg`: otevře knihu v pravém prohlížeči
   (Playwright: jednou `npm install playwright && npx playwright install chromium`), počká, až si stránka sama načte obrázek, a uloží ho (ověřeno na vídeňské knize, ~1,3 MB na snímek).
-  Hlídá, aby číslo snímku nepřesáhlo počet snímků knihy (prohlížeč jinak tiše dá poslední snímek). Stahuj jen to, co čteš. Bez Playwrightu: Claude in Chrome nebo ruční uložení.
+  Hlídá, aby číslo snímku nepřesáhlo počet snímků knihy (prohlížeč jinak tiše dá poslední snímek). Stahuj jen to, co čteš. Bez Playwrightu snímek uloží uživatel.
 - **Vídeň:** 567 farností pod `oesterreich/wien/<obvod>-<farnost>` (např. `01-am-hof`). Podle přednášky FamilySearch (2023) jsou oddací a úmrtní knihy
   online do 1938 a křty do 1922, mladší se postupně otevírají – ověř na portálu. Židovské matriky Vídně: Israelitische Kultusgemeinde a mikrofilmy ve
   Wiener Stadt- und Landesarchiv (WStLA). Bydliště před 1976: dotaz WStLA (online formulář). Hřbitovní databáze **friedhoefewien.at → Verstorbenensuche**
@@ -700,7 +692,7 @@ Soukromý web s kopiemi knih z Národního archivu. Kdyby odmítal, čti knihu u
 - **Srbsko (Matricula):** část Banátu a Vojvodiny (např. `serbien/subotica`) – ověř, jestli je tam hledaná fara. **Polsko** (Slezsko, Opolsko) viz Geneteka níže.
 - Bez přihlášení. Seznam knih: `…/de/oesterreich/<diecéze>/<farnost>/?page=N`; snímek knihy `…/<id>/?pg=<snímek>`
   (zároveň trvalý odkaz).
-- URL obrázku obsahuje `csrf` a `ctrl` počítané JavaScriptem → je potřeba prohlížeč (Playwright / Claude in Chrome):
+- URL obrázku obsahuje `csrf` a `ctrl` počítané JavaScriptem → je potřeba prohlížeč (Playwright):
   otevři knihu, klikni na stránku (`.docview-pagelink`), URL obrázku vezmi z `performance.getEntriesByType('resource')`
   a stáhni `bash tools/matricula_dl.sh "<url>" pracovni/x.jpg`. Víc stránek: soubor řádků „<snímek> <url>“ → `matricula_batch.sh`.
 - Rejstřík najdeš bez prohlížeče: HTML stránky knihy má seznam `labels` s popisky snímků („04-Index Taufe_0001“).
@@ -816,8 +808,7 @@ Stav ověřený v říjnu 2026 ze zkušebního prostředí skillu: slovenské (a
 
   a `python3 -I tools/cache.py uloz pracovni/fs.json pracovni/fs_<ark>.jpg --nahled pracovni/nahled.jpg` (snímek
   v plném rozlišení do mezipaměti i do `pracovni/`, json smaže). Dál `vyrez.py` jako u jiných archivů.
-- **Bez Playwrightu (Claude in Chrome neumí ukládat do souboru):** ať uživatel snímek stáhne tlačítkem Download
-  (nebo ho se souhlasem stáhneš ty) – soubor přijde do `~/Downloads` jako `<id snímku>.jpg`, chvíli může mít
+- **Bez Playwrightu:** ať uživatel snímek stáhne tlačítkem Download – soubor přijde do `~/Downloads` jako `<id snímku>.jpg`, chvíli může mít
   příponu `.tmp`. Přesuň **jen soubor s očekávaným názvem**, nikdy „nejnovější soubor ve Stažených“ (je tam i cizí).
   Žádné vlastní přijímače na localhostu ani jiné obcházení ochran prohlížeče.
 - **Vestavěný prohlížeč aplikace Claude** (desktop, i z cloudového vlákna propojeného s počítačem): FamilySearch
@@ -923,7 +914,7 @@ A když osoba „chybí“ v očekávaných matrikách (stěhovala se se službo
 
 Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`, ať to příště víš:
 
-1. Otevři portál v prohlížeči (Claude in Chrome / Playwright, pokud jsou k dispozici; jinak požádej uživatele).
+1. Otevři portál v prohlížeči (Playwright, je-li k dispozici; jinak požádej uživatele).
    Najdi fond „Sbírka matrik“ / „Matriky“ a svazek podle obce a let.
 2. **Snímek:** většina prohlížečů má tlačítko ke stažení obrázku – ulož do `pracovni/`. Když ne, podívej se v síťovém
    provozu, odkud se načítají dlaždice/obrázky (IIIF, DeepZoom, Zoomify), a stáhni celý obrázek touto cestou – jednotlivě,

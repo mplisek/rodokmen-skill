@@ -11,7 +11,7 @@
  * Správný snímek se pozná podle názvu souboru v adrese obrázku (končí popiskem snímku, např. „02-Taufe_0003“); když ho prohlížeč
  * nenačte nebo popisky nejdou přečíst, skript skončí chybou a nic neuloží (prohlížeč jinak číslo za koncem knihy tiše dá na poslední snímek).
  * Potřebuje balíček playwright: `npm install playwright` a `npx playwright install chromium` (jednou, ve složce projektu).
- * Bez Playwrightu otevři knihu v prohlížeči (Claude in Chrome) a snímek ulož ručně; trvalý odkaz je …/<kniha>/?pg=<snímek>.
+ * Bez Playwrightu otevři knihu v prohlížeči a snímek ulož ručně; trvalý odkaz je …/<kniha>/?pg=<snímek>.
  */
 const fs = require('fs');
 const path = require('path');

@@ -76,8 +76,8 @@ s přepisem a překladem, „Co hledáme“ a deník hledání. **[Podívejte se
   doplněk Playwright.
   Tyto archivy stahovací nástroje nepouštějí, Claude proto čte matriky přímo v jejich prohlížeči. Instalace
   v Claude Code: `/plugin install playwright@claude-plugins-official`, pak restart. Bez něj můžete Claudovi
-  posílat snímky obrazovky sami. Pro Prahu (AHMP) a severní Moravu a Slezsko (ZA Opava) je potřeba rozšíření
-  Claude in Chrome.
+  posílat snímky obrazovky sami. Prahu (AHMP) a severní Moravu a Slezsko (ZA Opava) chrání ochrana proti robotům,
+  která Playwright často nepustí – tam počítejte s tím, že snímky otevřete a pošlete sami.
 - Volitelně účet na [Cloudflare](https://www.cloudflare.com) (zdarma, založíte ho při zveřejnění), pokud chcete web zveřejnit pro rodinu.
 
 ## S jakými modely to vzniklo

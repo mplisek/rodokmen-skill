@@ -62,7 +62,7 @@ nebo Wikipedie obce.
 | MZA Brno (Morava) | `www.mza.cz/scitacioperaty/digisada/search` | **jen v prohlížeči** (níže), ověřeno |
 | SOA Třeboň (jižní Čechy) | `digi.ceskearchivy.cz` – stránka obce → Sčítání lidu | **jen v prohlížeči** (brzda); **jmenné rejstříky napříč archivem** (níže) |
 | SOA Litoměřice (severní Čechy) | Digitální badatelna `digi.soalitomerice.cz` → ikona **Operáty** | **sadu najít v prohlížeči, snímky `soal_zoomify.py`** (níže) |
-| ZA Opava (sev. Morava, Slezsko) | Digitální badatelna `digi.archives.cz/da/` → ikona **Sčítání** | **jen v prohlížeči, Claude in Chrome** (podmínky archivu, níže) |
+| ZA Opava (sev. Morava, Slezsko) | Digitální badatelna `digi.archives.cz/da/` → ikona **Sčítání** | **jen v prohlížeči** (podmínky archivu, níže) |
 | SOA Zámrsk (východní Čechy) | ARON – jen katalog fondů, **bez snímků** | online ne → FamilySearch (okresy Hradec Králové, Náchod, Trutnov…) |
 | SOA Praha (střední Čechy) | eBadatelna → Archiválie, typ **Sčítací operáty** (asi 260 sad, hlavně 1869) | **jen v prohlížeči** (brzda; níže) |
 | AHMP (Praha) | Praga Publica (`portaly.md` → AHMP) | ve starém katalogu operáty nenalezeny (11/2026), v novém `digi.ahmp.cz` neověřeno → pražské policejní přihlášky 1850–1914 |
@@ -85,8 +85,7 @@ s přihlášeným prohlížečem je v `portaly.md` → FamilySearch).
   → snímky (adresa `ark:/61903/3:1:…` = trvalý odkaz).
 - Kolekce nemusí mít všechny roky obce (Dolní Přím: jen 1869), další bývají ve **Katalogu** pod obcí
   („Czech Republic, <okres>, <obec>, census, 1869–1921“, filmy s ikonou fotoaparátu).
-- Cookie lištu odmítni (jen nezbytné). Rozšíření Claude in Chrome na stránce snímku nemusí smět dělat snímky
-  obrazovky – pak ať snímek uloží uživatel.
+- Cookie lištu odmítni (jen nezbytné).
 
 ### Porta fontium – `tools/portafontium.py`
 
@@ -149,10 +148,10 @@ s pauzou ≥ 10 s). Ověřeno 11/2026 na Lužici (SOkA Teplice).
 - Svazek ručně (`zapis.py svazky`, klíč např. `soal_<id>`): archiv = „SOkA Teplice – Sčítání lidu 1921 Teplice
   (NAD 1204)“, `svazek` = „Sčítání lidu 1921, soudní okres Bílina, Lužice čp. 1–74, karton 33“, `url` = permalink.
 
-### ZA Opava – jen v prohlížeči, Claude in Chrome
+### ZA Opava – jen v prohlížeči
 
 **Nejdřív si přečti `portaly.md` (ZA Opava) a drž se ho celého** – pro operáty platí totéž co pro matriky: **podmínky
-archivu** (vysvětli je uživateli a nech rozhodnout jeho), prohlížeč Claude in Chrome, CAPTCHU řeší uživatel, žádný
+archivu** (vysvětli je uživateli a nech rozhodnout jeho), okno Playwrightu otevřeš ty, CAPTCHU řeší uživatel, žádný
 `fetch` ani dávky, tempo a denní limit. Bez asistovaného prohlížení čte uživatel sám a posílá snímky obrazovky, nebo
 zkus FamilySearch (níže). Hledání a uspořádání sad ověřeno 11/2026 na Štěpánkovicích (Hlučínsko).
 
@@ -162,7 +161,7 @@ zkus FamilySearch (níže). Hledání a uspořádání sad ověřeno 11/2026 na 
   úřadů, ne v samostatném fondu. Velká obec = víc sérií podle čísel popisných.
 - **Sada = jedna řada snímků** (Štěpánkovice 1921: 614); snímek 1 je list s metadaty digitalizace. Trvalý odkaz
   `https://digi.archives.cz/da/permalink?xid=<id>` (`portaly.md` → ZA Opava).
-- **Čtení:** snímek obrazovky přiblíženého zápisu → `vyrez.py`; celý snímek volitelně z mezipaměti Chromu
+- **Čtení:** snímek obrazovky přiblíženého zápisu → `vyrez.py`; celý snímek volitelně z mezipaměti prohlížeče
   (`cache.py z-chromu`) – obojí postupem z `portaly.md` (ZA Opava; u sad sčítání zatím neověřeno). `soal_zoomify.py`
   ani jiné skripty nepoužívej, archiv je nepouští.
 - Svazek ručně: archiv podle detailu sady (ikona „i“: archiv a fond, např. „Okresní úřad Hlučín (NAD 158), inv. č. 46“),

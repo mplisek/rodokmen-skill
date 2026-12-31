@@ -24,7 +24,7 @@ def get(u):
     return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
 pl=get(f'https://katalog.ahmp.cz/pragapublica/permalink?xid={xid}&scan={scan}').decode('utf-8','replace')
 m=re.search(r'zoomifyImgPath = "([^"]+)"',pl)
-if not m: sys.exit("Starý katalog AHMP (katalog.ahmp.cz) skončil 30. 11. 2026. Matriky Prahy čti v Claude in Chrome v novém katalogu digi.ahmp.cz/pragapublica – snímek obrazovky přiblíženého zápisu nebo cache.py z-chromu (reference/portaly.md, AHMP).")
+if not m: sys.exit("Starý katalog AHMP (katalog.ahmp.cz) skončil 30. 11. 2026. Matriky Prahy čti v prohlížeči (Playwright) v novém katalogu digi.ahmp.cz/pragapublica; když ho ochrana nepustí, snímky obrazovky pošle uživatel (reference/portaly.md, AHMP).")
 path=m.group(1)
 props=get(path+'/ImageProperties.xml').decode()
 W=int(re.search(r'WIDTH="(\d+)"',props).group(1)); H=int(re.search(r'HEIGHT="(\d+)"',props).group(1)); T=int(re.search(r'TILESIZE="(\d+)"',props).group(1))

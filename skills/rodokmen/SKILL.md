@@ -106,10 +106,10 @@ Základní smyčka pro každou osobu:
    v 19. století). Začni `python3 -I tools/fary.py hledej <ves>` (společný přehled projektů; „PŘEKRYV“ = hledej v obou
    farách). Co chybí, hledej v katalogu podle **vsi** přes **všechny stránky výsledků** (MZA: `fary.py mza <ves>`) a zapiš
    `fary.py zapis` (`data.md`). Když se zápis dvakrát nenajde, vrať se k otázce, kde jinde se ves mohla zapisovat. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
-   `python3 -I tools/portafontium.py obec "Obec"`, Praha: `tools/ahmp_search.sh` (do 30. 11. 2026, pak Claude in Chrome), SOA Litoměřice `litomerice.py`,
+   `python3 -I tools/portafontium.py obec "Obec"`, Praha: `tools/ahmp_search.sh` (do 30. 11. 2026, pak v prohlížeči), SOA Litoměřice `litomerice.py`,
    židovské matriky `vademecum.py`, Vídeň `matricula.py`; další v `reference/portaly.md`. **SOA Praha, MZA Brno a SOA Třeboň
    jen v prohlížeči** – přes `tools/prohlizec.py` (vlastní prohlížeč s pauzami brzdy, `portaly.md`); **ZA Opava a AHMP (od 30. 11. 2026)
-   jen v Claude in Chrome** (snímek obrazovky zápisu, celý snímek `cache.py z-chromu`; Playwright je tam od listopadu blokovaný).
+   v okně doplňku Playwright** – otevřeš ho ty, přihlášení a CAPTCHU vyřeší uživatel, pak pokračuješ (`portaly.md`, ZA Opava).
    Sňatek hledej nejdřív ve farnosti nevěsty. Je-li ke svazku rejstřík, začni jím.
 4. **Než stáhneš, zeptej se, co už víš:** `rejstrik.py svazek <svazek>` (co už jsme prošli), **mapa knihy**
    `mapa.py hledej aron <svazek> --pismeno F | --rok 1856` (který snímek – jen rada), `pracovni_prehled.py --hledej "…"`.
@@ -188,9 +188,9 @@ pro každý web pro všechny procesy na počítači.
 - **Výpadky** (večer a v noci, údržba, prošlý certifikát): nástroj hlásí „neodpovídá“ a brzda po 3 neúspěšných
   spojeních za sebou web zastaví. Přepni na jiný archiv nebo práci. Kontrolu certifikátu nikdy nevypínej, na prošlý jen počkej.
 - **V prohlížeči** hlídá tempo `tools/prohlizec.py` (aspoň **10 s** mezi stránkami, u MZA 15 s). Kde čteš jinak
-  (Claude in Chrome, Playwright), hlídáš se sám: mezi dvěma stránkami nebo snímky (i přiblížením, které stáhne nové
-  dlaždice) aspoň 10 s **výslovným krokem** (`browser_batch`: první krok `computer` `wait` 10 s; Playwright
-  `browser_wait_for` s `time: 10`); má-li archiv v `portaly.md` delší tempo, platí to. Náhledy celé knihy jen
+  (doplněk Playwright), hlídáš se sám: mezi dvěma stránkami nebo snímky (i přiblížením, které stáhne nové
+  dlaždice) aspoň 10 s **výslovným krokem** (`browser_wait_for` s `time: 10`); má-li archiv v `portaly.md` delší tempo, platí to.
+  Mezi ostatními kroky na stránce (klik, vyplnění pole, posun) čekej 3–5 s. Náhledy celé knihy jen
   výjimečně. Na jednom archivu jen jeden prohlížeč, žádní pomocníci v prohlížeči,
   žádné souběžné dotazy ani smyčky přes celé svazky. Při 403, 429 nebo 503 (přijde i jen na styly
   a ikony, stránka má přitom 200 – po každé stránce projdi stavové kódy všech požadavků) hned skonči, zapiš to brzdě
@@ -312,7 +312,7 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 |---|---|
 | `aron_search.py`, `aron_img.py` | ARON (SOA Zámrsk): hledání svazků; snímek (úroveň `0` = plné rozlišení), trvalý odkaz, zápis svazku |
 | `portafontium.py`, `litomerice.py`, `soal_zoomify.py` | SOA Plzeň (Porta fontium, i gruntovní knihy), SOA Litoměřice (hledání, snímek Zoomify) |
-| `ahmp_search.sh`, `ahmp_scan.py`, `policie_prihlasky.py` | Praha: matriky AHMP (jen do 30. 11. 2026, pak Claude in Chrome), policejní přihlášky 1850–1914 |
+| `ahmp_search.sh`, `ahmp_scan.py`, `policie_prihlasky.py` | Praha: matriky AHMP (jen do 30. 11. 2026, pak v prohlížeči), policejní přihlášky 1850–1914 |
 | `ebadatelna.py`, `mza.py` | SOA Praha (náhled a výřez ze snímku z prohlížeče), MZA Brno (jen hledání) |
 | `prohlizec.py`, `matricula_snimek.js` | vlastní prohlížeč pro portály bez skriptů (Playwright, pauzy brzdy); snímek z Matriculy |
 | `matricula.py`, `matricula_dl.sh`, `matricula_batch.sh` | Matricula (Rakousko, Bavorsko, Polsko…) |
@@ -322,7 +322,7 @@ mlčel nebo radil špatně, a co uživatel chtěl, ale skill to neuměl. Piš ob
 | `brno_encyklopedie.py` | Encyklopedie dějin Brna: osobnosti s adresami, povoláním a hrobem |
 | `mapa.py` | **mapa knihy**: co který snímek svazku pokrývá (`hledej`, `zapis`, `stav`), sdílená pro všechny projekty |
 | `mapa_knihy.py` | **náhled knihy**: montáž záhlaví snímků (oddíly po vsích) a sloupců rejstříku (`--sloupce`) |
-| `cache.py`, `pracovni_prehled.py` | sdílená mezipaměť snímků (`z-chromu`: celý snímek ZA Opava a AHMP z mezipaměti Chromu); co už leží v `pracovni/` |
+| `cache.py`, `pracovni_prehled.py` | sdílená mezipaměť snímků (`z-chromu`: celý snímek ZA Opava a AHMP z mezipaměti prohlížeče); co už leží v `pracovni/` |
 | `ahmp_odkaz.py` | převod starých odkazů AHMP na nový tvar podle mapy (`portaly.md` → AHMP) |
 | `cintoriny.py` | hroby na slovenských hřbitovech (cintoriny.sk) |
 | `zayt.py` | židovské matriky a familiantské knihy (zayt.org) |

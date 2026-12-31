@@ -25,7 +25,7 @@ Použití (z kořene projektu):
                                          (nalezený snímek se počítá jako ušetřené otevření v prohlížeči)
   cache.py z-chromu "<adresa showZoomifySeparate…>" <Z.imagePath> <šířka>x<výška> [vystup.jpg] [--plne]
                                       -> ZA Opava, AHMP: složí snímek z dlaždic, které si prohlížeč snímků načetl do
-                                         mezipaměti Chromu (Edge, Brave), a uloží ho; archiv nedostane žádný dotaz.
+                                         mezipaměti Chromu (Edge, Brave, Playwright), a uloží ho; archiv nedostane žádný dotaz.
                                          Bez --plne poloviční rozlišení (na čtení stačí), s --plne plné
   --nahled nahled.jpg                 -> k tomu rovnou náhled široký 1600 px (k přečtení stránky, bez sítě)
 
@@ -284,7 +284,7 @@ TILE = re.compile(r"(/ximage/\S+?\.jpg)/TileGroup\d+/(\d+)-(\d+)-(\d+)\.jpg$", r
 
 
 def _slozky_prohlizece():
-    """Složky Cache_Data všech profilů Chromu, Edge, Brave a Chromia."""
+    """Složky Cache_Data všech profilů Chromu, Edge, Brave, Chromia a doplňku Playwright."""
     home = os.path.expanduser("~")
     lad = os.environ.get("LOCALAPPDATA") or ""
     zaklady = [os.path.join(home, "Library", "Caches", *p) for p in
@@ -293,6 +293,8 @@ def _slozky_prohlizece():
                 ("google-chrome", "microsoft-edge", "BraveSoftware/Brave-Browser", "chromium")]
     zaklady += [os.path.join(lad, *p, "User Data") for p in
                 (("Google", "Chrome"), ("Microsoft", "Edge"), ("BraveSoftware", "Brave-Browser"), ("Chromium",))] if lad else []
+    for z in (lad, os.path.join(home, ".cache"), os.path.join(home, "Library", "Caches")):   # profily doplňku Playwright
+        zaklady += [p for s in ("ms-playwright-mcp", "ms-playwright") for p in glob.glob(os.path.join(z, s, "mcp-*"))] if z else []
     return [d for z in zaklady for d in glob.glob(os.path.join(z, "*", "Cache", "Cache_Data"))]
 
 
