@@ -3,7 +3,7 @@
 // téže cesty a skončí chybou „build.base … must be inside the repository root directory“. V tom případě se nasazuje
 // z čisté složky mimo projekt (~/.rodokmen-netlify/<projekt>), kam se zkopíruje jen dist/, netlify/ a netlify.toml.
 // Propojení s webem na Netlify (.netlify/state.json) se drží ve web/.netlify a do čisté složky se jen kopíruje.
-import { cpSync, rmSync, mkdirSync, existsSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, rmSync, mkdirSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,8 +34,13 @@ cpSync(join(web, "netlify.toml"), join(cil, "netlify.toml"));
 if (existsSync(join(web, "netlify", "functions"))) {
   mkdirSync(join(cil, "src", "lib"), { recursive: true });
   cpSync(join(web, "src", "lib", "poznamky.mjs"), join(cil, "src", "lib", "poznamky.mjs"));
-  writeFileSync(join(cil, "package.json"), JSON.stringify({ name: "rodokmen-nasazeni", private: true, type: "module", dependencies: { "@netlify/blobs": "^10.7.13" } }, null, 1));
-  if (!existsSync(join(cil, "node_modules", "@netlify", "blobs"))) spawnSync("npm", ["install", "--omit=dev"], { cwd: cil, stdio: "inherit", shell: true });
+  // verze balíčku je jen ve web/package.json; když se tam zvedne, čistá složka si ho přeinstaluje
+  const blobs = JSON.parse(readFileSync(join(web, "package.json"), "utf8")).dependencies["@netlify/blobs"];
+  const balicek = JSON.stringify({ name: "rodokmen-nasazeni", private: true, type: "module", dependencies: { "@netlify/blobs": blobs } }, null, 1);
+  const soubor = join(cil, "package.json");
+  const zmena = !existsSync(soubor) || readFileSync(soubor, "utf8") !== balicek;
+  writeFileSync(soubor, balicek);
+  if (zmena || !existsSync(join(cil, "node_modules", "@netlify", "blobs"))) spawnSync("npm", ["install", "--omit=dev"], { cwd: cil, stdio: "inherit", shell: true });
 }
 const stary = join(homedir(), ".rodokmen-netlify", stav);   // dřívější ruční řešení: jedna složka pro všechno
 if (existsSync(join(web, stav))) cpSync(join(web, stav), join(cil, stav));
