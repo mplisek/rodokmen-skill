@@ -82,10 +82,11 @@ class Vyber(unittest.TestCase):
         self.assertIn("neznámá osoba x", self.k("x")[0])
 
     def test_delka_a_pocet(self):
-        self.assertIn("má 50 slov", self.k("a", "Jména", "slovo " * 50)[0])
+        self.assertIn("má 90 slov", self.k("a", v.VZORCE, "slovo " * 90)[0])
+        self.assertEqual(self.k("a", "Jména", "slovo " * 90), [])   # délku hlídá jen u vzorců a osudů
         self.assertEqual(self.k("a", text="slovo " * 50), [])
         self.assertIn("žádná nemá řádek", v.kontrola([("X", "", "t", "")] * 31)[0])
-        self.assertIn("nejvýš 30", v.kontrola([("X", "Jména", "t", "")] * 31)[0])
+        self.assertEqual(v.kontrola([("X", "Jména", "t", "")] * 70), [])   # počet omezený není
 
 
 class Export(unittest.TestCase):
@@ -94,9 +95,31 @@ class Export(unittest.TestCase):
 
     def test_poradi_temat_a_zbytek(self):
         t = export_web.vyber_zajimavosti([("Jména", "[1]"), ("", "[2]"), (v.OSUDY, "[3]"), (v.VZORCE, "[4]"), ("Jména", "[5]")])
-        poradi = [t.index(x) for x in (v.VZORCE, "[4]", v.OSUDY, "[3]", "Jména", "[1]", "[5]", "Další drobnosti (1)", "[2]")]
+        poradi = [t.index(x) for x in (v.VZORCE, "[4]", v.OSUDY, "[3]", "Jména", "[1]", "[5]", "Další drobnosti</div>", "[2]")]
         self.assertEqual(poradi, sorted(poradi))
         self.assertNotIn("Další drobnosti", export_web.vyber_zajimavosti([("Jména", "x")]))
+
+    def test_v_tematu_od_nejstarsiho_a_nic_se_neztrati(self):
+        polozky = [("Jména", f"[{i}]", r) for i, r in enumerate((1900, 0, 1750, 1900))]
+        t = export_web.vyber_zajimavosti([(*p, (8, "Novákové", "novakove")) for p in polozky])
+        poradi = [t.index(x) for x in ("[2]", "[0]", "[3]", "[1]")]   # bez data na konec, shoda drží pořadí souboru
+        self.assertEqual(poradi, sorted(poradi))
+        self.assertEqual(t.count("data-polozka"), 4)
+        self.assertIn('data-rod="8|Novákové" data-rody="novakove" data-rok="1750" data-cas="18|18. století"', t)
+
+    def test_bez_temat_po_rodech(self):
+        t = export_web.vyber_zajimavosti([("", "[1]", 1800, (9, "Králové")), ("", "[2]", 1900, (8, "Novákové")), ("", "[3]", 0, (99, ""))])
+        poradi = [t.index(x) for x in ("Novákové</div>", "[2]", "Králové</div>", "[1]", "Celý rodokmen</div>", "[3]")]
+        self.assertEqual(poradi, sorted(poradi))
+
+    def test_rok_zajimavosti(self):
+        self.assertEqual(export_web.rok_zajimavosti("[Jan](/osoba/jan-1799/) žil 1820 až 1890"), 1820)   # rok v odkazu se nepočítá
+        self.assertEqual(export_web.rok_zajimavosti("roku 1820", " 1650"), 1650)
+        self.assertEqual(export_web.rok_zajimavosti("čp. 12"), 0)
+
+    def test_dokument_webu_nepusti_citliva_pole(self):
+        d = dict(img="x_neexistuje", popis="P", druh="dopis", datum="1916", autor="A", rc=[1], zacerneno=[1], soukrome=True, pristupy=["a"], skupina="")
+        self.assertEqual(export_web.dokument_webu(d), dict(img="x_neexistuje", caption="P", nahled=True, druh="dopis", datum="1916"))
 
     def test_mistni_udalosti(self):
         dobra = dict(rok=1842, text="Požár", obce=["Lhota", "Ves"], zdroj="Kronika")

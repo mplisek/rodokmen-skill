@@ -34,6 +34,7 @@ const choices = Object.values(people).filter((p) => p.fan)
 <div class="fan-plocha">
   <div class="fan-stage" data-akcelerace={String(config.vejir?.akcelerace ?? 'auto')} set:html={svg} />
   <div class="fan-hint" aria-hidden="true"></div>
+  <p class="fan-rada small" hidden>Vzdálenější předky přiblížíte tlačítkem +, posouvá se tažením.</p>
   <div class="fan-btns">
     <button type="button" data-z="1.5" aria-label="Přiblížit">+</button>
     <button type="button" data-z="0.667" aria-label="Oddálit">−</button>
@@ -62,6 +63,10 @@ const choices = Object.values(people).filter((p) => p.fan)
   const hint = document.querySelector<HTMLElement>('.fan-hint')!;
   hint.textContent = `Pro přiblížení držte ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} a točte kolečkem`;
   let hintTimer = 0;
+  // celý velký vějíř má vnější generace nečitelné: na začátku krátce říct, že jde přiblížit
+  const popisek = document.querySelector<HTMLElement>('.fan-rada')!;
+  if (odkazy.length > 60 && stage.clientWidth >= 600) popisek.hidden = false;
+  stage.addEventListener('pointerdown', () => { popisek.hidden = true; }, { once: true });
   stage.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && !e.metaKey) {
       hint.classList.add('on');
@@ -126,7 +131,7 @@ const choices = Object.values(people).filter((p) => p.fan)
   stage.addEventListener('click', (e) => { if (moved > 4) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   document.querySelectorAll<HTMLButtonElement>('.fan-btns button').forEach((b) =>
-    b.addEventListener('click', () => { const f = Number(b.dataset.z); if (f) fan.zoomAt(f); else fan.reset(); })
+    b.addEventListener('click', () => { popisek.hidden = true; const f = Number(b.dataset.z); if (f) fan.zoomAt(f); else fan.reset(); })
   );
 
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -216,6 +221,8 @@ const choices = Object.values(people).filter((p) => p.fan)
   .fan-plocha { position: relative; flex: 1; min-height: 20rem; }
   .fan-plocha .fan-stage { position: absolute; inset: 0; }
   .fan-btns { position: absolute; right: 1rem; bottom: 1rem; z-index: 5; display: flex; gap: 0.3rem; }
+  .fan-rada { position: absolute; right: 1rem; bottom: 4rem; z-index: 5; max-width: 15rem; margin: 0; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); pointer-events: none; }
+  .fan-rada[hidden] { display: none; }
   .fan-hint { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 1rem; text-align: center; background: rgba(0, 0, 0, 0.45); color: #fff;
     font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
   .fan-hint.on { opacity: 1; }

@@ -6,18 +6,20 @@ import Pedigree from '../../components/Pedigree.astro';
 import MobileTree from '../../components/MobileTree.astro';
 import RodinnyBlok from '../../components/RodinnyBlok.astro';
 import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
+import Dokumenty from '../../components/Dokumenty.astro';
 import Doklady from '../../components/Doklady.astro';
 import Doba from '../../components/Doba.astro';
 import obecne from '../../lib/udalosti.json';
 import { zaZivota } from '../../lib/doba.js';
 import PersonMap from '../../components/PersonMap.astro';
 import { zminkyOsoby } from '../../lib/zminky.js';
-import { people, families, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky, config } from '../../lib/data.js';
+import { people, families, docs, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky, config } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
 export function getStaticPaths() {
   return Object.keys(people).map((slug) => ({ params: { slug } }));
 }
+const docsByImg = Object.fromEntries(docs.map((d) => [d.img, d]));   // celý záznam i s osobami a rody
 const p = people[Astro.params.slug];
 const line = p.line ? lineByK[p.line] : null;
 const recs = [...new Set(p.records)].filter((r) => records[r]).sort((a, b) => dateKey(records[a].date) - dateKey(records[b].date));
@@ -49,39 +51,45 @@ const rady = [
 ];
 const maMista = p.pins?.length > 0 || p.places?.length > 0 || myDomy.length > 0;
 const udalosti = zaZivota(p.years, [...obecne.udalosti, ...(config.udalosti ?? [])], (p.places ?? []).map((m) => m.name));
-const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], udalosti.length > 0 && ['doba', 'Doba'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
+const maZivot = p.facts.length > 0 || !!p.note || zminky.length > 0 || ukazZnacky(p);
+const oddily = [['rodina', 'Rodina'], maZivot && ['zivot', 'Život'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], udalosti.length > 0 && ['doba', 'Doba'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
   p.docs.length > 0 && ['dokumenty', 'Dokumenty'], ['zapisy', `Zápisy (${recs.length})`]].filter(Boolean);
 ---
-<Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
+<Base title={[p.name, p.years].filter(Boolean).join(' ')} description={`${p.name} ${p.years} – ${p.rel}`}>
   <nav class="crumbs" aria-label="Linie k výchozí osobě">
     {path.map((s, i) => <>{i > 0 && <span>→</span>}{s === p.slug ? <span>{people[s].name}</span> : <a href={href.person(s)}>{people[s].name.split(' ')[0]} {people[s].years}</a>}</>)}
   </nav>
   <h1>{p.name}</h1>
   {p.zap?.length > 0 && p.zap.join(' / ') !== p.modern && <p class="small muted">{p.sex === 'F' ? 'V zápisech zapsána jako' : 'V zápisech zapsán jako'} {p.zap.map((z) => `„${z}“`).join(', ')}{p.name !== p.modern ? ` · dnešní podoba: ${p.modern}` : ''}</p>}
   <div class="chips">
-    {p.years && <span class="chip">{p.years}</span>}
-    <span class="chip">{p.rel}</span>
+    {p.years && <span class="chip chip-udaj">{p.years}</span>}
+    <span class="chip chip-udaj">{p.rel}</span>
     {line && <a class="chip" href={href.line(line.slug)}><span class="dot" style={`background:${line.color}`}></span>rod {line.name}</a>}
     <Doklady p={p} />
   </div>
 
   {p.also.length > 0 && (
-    <p class="note">V rodokmenu dvakrát – pedigree collapse: je předkem přes {p.children.map((c, i) => <>{i > 0 && ' i přes '}<PersonLink slug={c} /></>)}.
+    <p class="note">V rodokmenu je {p.also.length > 1 ? 'víckrát' : 'dvakrát'}, protože se jeho potomci později vzali: je předkem přes {p.children.map((c, i) => <>{i > 0 && ' i přes '}<PersonLink slug={c} /></>)}.
       Podruhé jako {p.also.map((a) => a.rel).join(', ')}.</p>
   )}
-  {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
-  {ukazZnacky(p) && <p class="small muted">Co zbývá – {Object.entries(p.doklady).filter(([, s]) => s !== 'ano').map(([d, s]) => dokladPopis(d, s)).join('; ')}.</p>}
-  {p.note && <p class="note">{p.note}</p>}
-  {zminky.length > 0 && (
-    <p class="small">Píše se o {p.sex === 'F' ? 'ní' : 'něm'}: {zminky.map((z, i) => <>{i > 0 && ', '}<a href={z.href}>{z.title}</a> <span class="muted">({z.druh})</span></>)}</p>
-  )}
-
   <nav class="chips na-strance" aria-label="Na této stránce">
     {oddily.map(([id, nazev]) => <a class="chip" href={`#${id}`}>{nazev}</a>)}
   </nav>
 
   <h2 id="rodina">Rodina</h2>
   <RodinnyBlok rady={rady} />
+
+  {maZivot && (
+    <>
+      <h2 id="zivot">Život</h2>
+      {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
+      {ukazZnacky(p) && <p class="small muted">Co zbývá – {Object.entries(p.doklady).filter(([, s]) => s !== 'ano').map(([d, s]) => dokladPopis(d, s)).join('; ')}.</p>}
+      {p.note && <p class="note">{p.note}</p>}
+      {zminky.length > 0 && (
+        <p class="small">Píše se o {p.sex === 'F' ? 'ní' : 'něm'}: {zminky.map((z, i) => <>{i > 0 && ', '}<a href={z.href}>{z.title}</a> <span class="muted">({z.druh})</span></>)}</p>
+      )}
+    </>
+  )}
 
   <h2 id="predci">Předci</h2>
   {(p.fan || naOse.has(p.slug)) && <p class="small">
@@ -126,12 +134,12 @@ const oddily = [['rodina', 'Rodina'], ['predci', 'Předci'], maMista && ['mista'
   {p.docs.length > 0 && (
     <>
       <h2 id="dokumenty">Rodinné dokumenty</h2>
-      <div class="docs">{p.docs.map((d) => <figure><a href={`/img/${d.img}.jpg`} target="_blank" rel="noopener"><img src={`/img/${d.img}.jpg`} alt={d.caption} loading="lazy" /></a><figcaption>{d.caption}</figcaption></figure>)}</div>
+      <Dokumenty docs={p.docs.map((d) => docsByImg[d.img] ?? d)} />
     </>
   )}
 
   <h2 id="zapisy">Zápisy z matrik</h2>
-  {recs.length ? <div class="recs">{recs.map((r) => <Record id={r} showPeople exclude={p.slug} />)}</div>
+  {recs.length ? <div class="recs" data-serie>{recs.map((r) => <Record id={r} showPeople exclude={p.slug} />)}</div>
     : <p class="muted">K této osobě zatím nemáme vlastní matriční zápis{p.extra ? '' : ` – údaje pocházejí ze zápisů jejích dětí${p.st === 'fam' ? ' nebo od rodiny' : ''}`}.</p>}
-  {recs.some((r) => records[r].img) && <ProhlizecZapisu />}
+  {(p.docs.length > 0 || recs.some((r) => records[r].img)) && <ProhlizecZapisu />}
 </Base>

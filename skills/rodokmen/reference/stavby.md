@@ -17,7 +17,7 @@ odvozen od tohoto skillu). Ten je určený na jeden dům a celou ves; tady je d�
 | lidé | `data/osoby.py` (odkaz Kekulého číslem nebo klíčem z `RODINA`) |
 
 Nástroj: `python3 -I tools/stavby.py kandidati` (náměty z rodokmenu), `kontrola` (hlídá data), `export` (pro web; volá ho
-`export_web.py`). Na webu má dům stránku `/dum/<id>/`, odkaz je na stránce **Domy**.
+`export_web.py`). Na webu má dům stránku `/domy/<id>/`, odkaz je na stránce **Domy**.
 
 ## Formát `data/stavby.py`
 

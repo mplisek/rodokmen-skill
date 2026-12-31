@@ -5,8 +5,10 @@ import os
 import re
 
 # Prvky, jejichž text se při značkování nemění: odkaz (značka už je odkaz), nadpis stránky, skripty, styly, formuláře, titulek
-# a nadpis rozbalovací části (summary: odkaz uvnitř ovládacího prvku plete klávesnici i odečítač).
-SKIP_ZNACKOVANI = frozenset({"a", "script", "style", "title", "textarea", "option", "select", "button", "summary", "h1", "noscript", "template"})
+# a nadpis rozbalovací části (summary: odkaz uvnitř ovládacího prvku plete klávesnici i odečítač). HTML značka uvnitř svg by
+# obrázek ukončila: jména z vějíře by vypadla pod něj.
+SKIP_ZNACKOVANI = frozenset({"a", "script", "style", "title", "textarea", "option", "select", "button", "summary", "h1", "noscript", "template", "svg"})
+PRIHLASENI = "prihlaseni.html"   # značky rodů nemá
 SKIP_JEN_KOD = frozenset({"script", "style", "noscript", "template"})
 ZNACKA_OTEVRENI = re.compile(r"<span\b[^>]*\bclass=\"[^\"]*\brod-znak\b[^\"]*\"", re.I)
 TOKENY = re.compile(r"(<!--.*?-->|<[^>]+>)", re.S)
@@ -30,6 +32,30 @@ def regex_nazvu(rody):
     if not rody:
         return None
     return re.compile(r"(?<!\w)" + MESTO_PRED + "(?:" + "|".join(re.escape(r["name"]) for r in rody) + r")(?!\w)")
+
+
+def krestni_jmena(cesta):
+    """(křestní jména z dat webu, ženská v nepřímých pádech – „Anny“, „Anně“, „Marie“). Stojí-li takové slovo před názvem rodu, je to
+    příjmení toho člověka („Jan Novák“, „bratr Anny Novákové“), ne rod."""
+    with open(cesta, encoding="utf-8-sig") as f:
+        lide = [p for p in (json.load(f).get("people") or {}).values() if p.get("name")]
+    jmena = {p["name"].split()[0] for p in lide if p.get("sex") == "F"}
+    out = {"paní", "slečny", "slečně", "vdovy", "vdově", "rozené", "roz.", "manželky", "manželce", "dcery", "dceři", "sestry", "sestře", "matky", "matce"}
+    for j in jmena:
+        if j.endswith("a"):
+            k = j[:-1]
+            out |= {k + x for x in ("y", "i", "ě", "e", "ie", "u", "ou")} | {k[:-1] + x + "e" for x in ("c", "ř", "z") if k[-1:] in "krh"}
+        elif j.endswith(("e", "ě")):
+            out |= {j, j[:-1] + "i", j[:-1] + "í"}
+    return frozenset(x for p in lide for x in p["name"].split()[:-1]), frozenset(out)
+
+
+def nazvy_rodu(rx, text, krestni=(frozenset(), frozenset())):
+    """Shody názvu rodu v textu bez příjmení lidí (krestni = krestni_jmena()). Hodnota je seznam objektů shody (re.Match)."""
+    def clovek(m):
+        pred = (text[:m.start()].split() or [""])[-1].lstrip("(„")
+        return pred in krestni[0] or m.group(0).endswith("ové") and pred in krestni[1]
+    return [m for m in rx.finditer(text) if not clovek(m)]
 
 
 def projdi(html, fn_text, skip=SKIP_ZNACKOVANI, preskoc_znacku=True):

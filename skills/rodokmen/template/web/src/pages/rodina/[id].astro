@@ -13,7 +13,8 @@ const father = f.father ? people[f.father] : null;
 const mother = f.mother ? people[f.mother] : null;
 const children = f.children.map((s) => people[s]);
 const line = f.line ? lineByK[f.line] : null;
-const title = [father?.name ?? (f.fatherUnknown ? 'otec neuveden' : 'neznámý otec'), mother?.name ?? 'neznámá matka'].join(' a ');
+const nazev = (cele) => [[father, f.fatherUnknown ? 'Otec neuveden' : 'Neznámý otec'], [mother, 'neznámá matka']].map(([p, chybi]) => (p ? [p.name, cele && p.years].filter(Boolean).join(' ') : chybi)).join(' a ');
+const title = nazev();
 const rodic = (p, popis, chybi) => (p ? { slug: p.slug, popis: `${popis} · ${p.rel}`, fakta: p.facts, odkaz: p.family && { href: href.family(p.family), text: 'Rodina, ze které pochází' } } : { popis, neznamy: chybi });
 const rady = [
   { nadpis: 'Rodiče', osoby: [
@@ -22,7 +23,7 @@ const rady = [
   { nadpis: children.length > 1 ? 'Děti' : 'Dítě', osoby: children.map((c) => ({ slug: c.slug, dovetek: c.extra ? 'mimo přímou linii' : `přímý předek (${c.rel})` })) },
 ];
 ---
-<Base title={`Rodina: ${title}`}>
+<Base title={`Rodina: ${nazev(true)}`}>
   <p class="crumbs">Rodina{line && <> · <a href={href.line(line.slug)}>rod {line.name}</a></>}</p>
   <h1>{title}</h1>
 

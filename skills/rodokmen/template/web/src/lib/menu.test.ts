@@ -30,7 +30,7 @@ test('menu: stránka bez dat a prázdná skupina v něm nejsou', () => {
 test('menu: podřízená stránka zvýrazní svou skupinu', () => {
   assert.deepEqual(aktivni('/'), []);
   for (const a of ['/osoba/x/', '/rodina/x/', '/rod/x/', '/rody/', '/vejir/x/']) assert.deepEqual(aktivni(a), ['Rodokmen'], a);
-  for (const a of ['/misto/x/', '/dum/x/']) assert.deepEqual(aktivni(a), ['Místa'], a);
+  for (const a of ['/misto/x/', '/domy/x/']) assert.deepEqual(aktivni(a), ['Místa'], a);
   assert.deepEqual(aktivni('/zdroj/x/'), ['Prameny']);
   const [rody] = menu('/rod/x/')[0].polozky.filter((p) => p.url === '/rody/');
   assert.equal(rody.current, 'true');

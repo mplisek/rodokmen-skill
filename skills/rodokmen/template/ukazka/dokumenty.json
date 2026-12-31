@@ -1,1 +1,6 @@
-[]
+[
+ {"img": "ukazka_vysvedceni_frantisek_novak_1932", "nazev": "Vysvědčení Františka Nováka", "popis": "Vysvědčení Františka Nováka z obecné školy v Holicích, školní rok 1931/32.", "osoby": [4], "druh": "vysvedceni", "datum": "1932"},
+ {"img": "ukazka_dopis_jan_novak_1916", "nazev": "Dopis z fronty", "popis": "Jan Novák píše z fronty Josefě Pokorné, 3. 5. 1916.", "osoby": [8, 9], "druh": "dopis", "datum": "3. 5. 1916"},
+ {"img": "ukazka_pameti_kovarny_s1", "nazev": "Paměti kovárny čp. 112", "popis": "Paměti kovárny v Holicích čp. 112, str. 1: jak kovárna vypadala.", "osoby": [8], "druh": "pameti", "datum": "1951", "skupina": "pameti-kovarny", "strana": 1},
+ {"img": "ukazka_pameti_kovarny_s2", "nazev": "Paměti kovárny čp. 112", "popis": "Paměti kovárny v Holicích čp. 112, str. 2: kovárna za Jana Nováka.", "osoby": [8], "druh": "pameti", "datum": "1951", "skupina": "pameti-kovarny", "strana": 2}
+]

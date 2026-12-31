@@ -131,8 +131,8 @@ commitne) a po úspěchu dá commitu štítek `web-RRRR-MM-DD`. Projekt bez gitu
 
 ## Stránka Dokumenty
 
-`/dokumenty/` ukáže všechny položky z `data/dokumenty.json` na jedné stránce s odkazy na osoby (u osob jsou i na jejich
-stránkách). V menu je, jen když nějaký dokument existuje; text vybízí rodinu poslat další (kontakt z `web.json`).
+`/dokumenty/` ukáže všechny položky z `data/dokumenty.json` po druzích od nejstaršího (jde přepnout na čas a rod); u osob
+jsou i na jejich stránkách. Pole pro řazení: `data.md`. V menu je, jen když nějaký dokument existuje; text vybízí rodinu poslat další (kontakt z `web.json`).
 
 ## Stránky Statistiky a Domy
 
@@ -152,7 +152,7 @@ stránkách). V menu je, jen když nějaký dokument existuje; text vybízí rod
   Na stránkách osob a zápisů jsou odkazy na domy. Výřezy skic na veřejném webu jen s citací archivu (podmínky
   v návodu stare-adresy).
   U domů, které mají záznam v `data/stavby.py` (`tools/stavby.py`, `reference/stavby.md`), je na kartě pod mapou
-  název a typ stavby, popis a odkaz na stránku **Dějiny domu** (`/dum/<id>/`): čísla popisná v čase, držitelé s událostmi
+  název a typ stavby, popis a odkaz na stránku **Dějiny domu** (`/domy/<id>/`): čísla popisná v čase, držitelé s událostmi
   své doby (řadí se podle roku; bez držitelů po stoletích), obyvatelé a „Co zatím nevíme“; nejistý údaj je označený
   („pravděpodobně“). Žijící a držitelé po roce 1950 bez souhlasu se
   na web nedostanou. Stavba, jejíž dům není v `domy.geojson`, se nezobrazí – export na to upozorní.

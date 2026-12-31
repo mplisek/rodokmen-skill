@@ -238,7 +238,7 @@ větve). Poloha domu zůstává v `data/domy/`, stavba na ni odkazuje polem `dum
 (`doc` / `lit` / `prob` / `fam` / `unk`) a zdroj (`r` = klíče ze `zaznamy.json`, nebo `zdroj` textem). Osoby se
 odkazují Kekulého číslem z `P` nebo klíčem z `RODINA`. `python3 -I tools/stavby.py kontrola` hlídá existenci osob a
 zápisů, povinné zdroje a soukromí; `tools/stavby.py kandidati` navrhne domy z `osoby.py`. Export (`export_web.py`)
-zapíše `web/src/data/stavby.json`; dům má pak na webu stránku „Dějiny domu“ (`/dum/<id>/`). Úplný formát a postup
+zapíše `web/src/data/stavby.json`; dům má pak na webu stránku „Dějiny domu“ (`/domy/<id>/`). Úplný formát a postup
 bádání: `reference/stavby.md`.
 
 ## `dokumenty.json` – rodinné fotky a dokumenty na webu
@@ -246,6 +246,9 @@ bádání: `reference/stavby.md`.
 `[{"img": "foto_svatba_1919", "popis": "Svatba Jana a Josefy, Holice 1919.", "osoby": [8, 9]}]` – `popis` je na webu
 vidět jako popisek, vyplň ho (stejně jako `t` u bočních příbuzných).
 Obrázek ulož přes `vyrez.py dokumenty/<sken>.jpg foto_svatba_1919` (vznikne `vyrezy/` i `zdroje/`).
+Pro řazení na webu vyplň i `druh` (`foto`, `dopis`, `rodny_list`, `krestni_list`, `oddaci_list`, `umrtni_list`, `vysvedceni`, `vypis`,
+`parte`, `noviny`, `kronika`, `pameti`, `schema`), `datum` („3. 5. 1916“, „asi 1920“) a krátký `nazev`; bez data rozhoduje první
+letopočet v popisu. Strany jednoho dokumentu spojí do jedné karty stejná `skupina` a číslo `strana`.
 Doklady s rodnými čísly a víc větvemi (`soukromi.md`):
 `{"img": "rodny_list_anna", "popis": "…", "osoby": ["anna", 1], "druh": "rodny_list", "rc": ["anna", 1],
 "zacerneno": ["anna"], "pristupy": ["vse", "novakovi"], "soukrome": true}`
@@ -270,7 +273,7 @@ Viz `web.md`.
   do převodu se web čte ze starého souboru. Podrobně: `zapisy.md`.
 - `zajimavosti.md` – `## Nadpis`, pod ním řádek `Rod: [Novákové](/rod/novakove/)` (rod, ke kterému zajímavost patří; víc
   odkazů čárkou) + text, odkazy `[Jméno](/osoba/<slug>/)`. Zajímavost bez řádku `Rod:` je obecná (vidí ji každý přístup);
-  řádky `Téma:` a `Řada:` (výběr na web): `pribehy.md`;
+  řádky `Téma:`, `Řada:` a `Rok:` (řazení na webu): `pribehy.md`;
   má-li web víc přístupů, `kontrola.py` takové oddíly vypíše – u záměrně obecného přidej `<!-- obecná -->`.
 - `pribeh.md` – původní jediný příběh: frontmatter `title`, `lead` + kapitoly `##`; pokud `data/pribehy/` neobsahuje
   Markdown příběhy, zůstává stránka `/pribehy/` zachována. Více příběhů ukládej jako `data/pribehy/<slug>.md` s frontmatter

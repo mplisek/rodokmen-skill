@@ -478,6 +478,7 @@ class SdileneObrazky(unittest.TestCase):
 
     def test_verze_pristupu_obrazky_nema_seznam_ano(self):
         public = self.p / "web" / "public"
+        spust(self.p, "export_web.py", "--pristup", "matcina-rodina", "--sdilene-obrazky")   # uklidí i obrázky z dřívějšího náhledu
         self.assertEqual(list((public / "img").glob("*.jpg")) if (public / "img").exists() else [], [])
         self.assertEqual(list((public / "zdroje").glob("*.jpg")) if (public / "zdroje").exists() else [], [])
         vse, matka = self.seznam("vse"), self.seznam("matcina-rodina")
@@ -490,6 +491,12 @@ class SdileneObrazky(unittest.TestCase):
         union = set(self.seznam("vse")) | set(self.seznam("matcina-rodina")) | set(self.seznam("marie"))
         self.assertEqual({f.stem for f in (self.dist / "img").glob("*.jpg")}, union)   # každý klíč jednou, ne podle přístupů
         self.assertTrue({f.stem for f in (self.dist / "zdroje").glob("*.jpg")} <= union)
+        # malý náhled dokumentu je v seznamu přístupu jako samostatný klíč, takže ho brána pustí jen s celým obrázkem
+        nahledy = {k for k in union if k.endswith(".nahled")}
+        self.assertTrue(nahledy)
+        for pristup in ("vse", "matcina-rodina", "marie"):
+            s = set(self.seznam(pristup))
+            self.assertEqual({k for k in nahledy if k in s}, {k for k in nahledy if k.removesuffix(".nahled") in s}, pristup)
 
     def test_brana_a_nginx_znaji_obrazky_pristupu(self):
         spust(self.p, "export_web.py")
@@ -503,11 +510,11 @@ class SdileneObrazky(unittest.TestCase):
             self.assertEqual([obr["klice"][i] for i in obr["pristupy"][pid]], self.seznam(pid))
         vse, matka = self.seznam("vse"), self.seznam("matcina-rodina")
         self.assertTrue(vse)
-        self.assertEqual(matka, [])                     # větev matky v ukázce nemá žádný zápis ani doklad
+        self.assertLess(set(matka), set(vse))           # větev matky má v ukázce jen jedno vysvědčení
         for druh in ("img", "zdroje"):
             for klic in vse:
                 self.assertIn(f'"vse:/{druh}/{klic}.jpg" 1;', nginx)
-                self.assertNotIn(f'"matcina-rodina:/{druh}/{klic}.jpg"', nginx)
+                (self.assertIn if klic in matka else self.assertNotIn)(f'"matcina-rodina:/{druh}/{klic}.jpg"', nginx)
         self.assertIn("location ^~ /_o/", nginx)
         self.assertIn("default 0;", nginx[nginx.index("$obrazek_povolen"):])
 

@@ -1,0 +1,52 @@
+---
+// Karty rodinných dokumentů a fotografií (stránky Dokumenty, osoba, příběhy, novinky). Klepnutí otevře prohlížeč obrázků
+// (ProhlizecZapisu.astro, stránka ho vkládá jednou) a v něm jde listovat celou sérií; strany jednoho dokumentu (pole skupina)
+// jsou jedna karta. `kotvy` = karty mají v adrese vlastní místo (/dokumenty/#dok-<klíč>).
+import Rod from './Rod.astro';
+import { people, href, lineByK } from '../lib/data.js';
+import { druhDokumentu, karty, nazevDokumentu, rokDokumentu } from '../lib/dokumenty.js';
+import { obdobi, rokZTextu } from '../lib/razeni.js';
+const { docs, kotvy = false } = Astro.props;
+const kotva = (d) => (kotvy ? `dok-${d.img}` : undefined);
+const velky = (d) => (d.plne ? `/zdroje/${d.img}.jpg` : `/img/${d.img}.jpg`);
+const nahled = (d) => (d.nahled ? `/img/${d.img}.nahled.jpg` : `/img/${d.img}.jpg`);   // starší data malý náhled nemají
+const rody = (d) => (d.rods ?? []).map(Number).filter((k) => lineByK[k]).sort((a, b) => a - b);
+const lide = (d) => (d.people ?? []).filter((s) => people[s]);
+const rodKarty = (d) => {
+  const l = lineByK[rody(d)[0]] ?? Object.values(lineByK).find((x) => x.name === d.families?.[0]);
+  return l ? `${l.k}|${l.name}` : d.families?.[0] ? `90|${d.families[0]}` : '99|Obecné';
+};
+const stran = (n) => (n < 5 ? 'strany' : 'stran');
+---
+<div class="docs" data-serie>
+  {karty(docs).map(({ d, strany }) => {
+    const druh = druhDokumentu(d), rok = rokDokumentu(d);
+    const udaje = [druh.nazev, rokZTextu(d.datum) ? d.datum : '', strany.length > 1 && `${strany.length} ${stran(strany.length)}`].filter(Boolean);
+    return (
+      <figure class="dok" id={kotva(d)} data-zapis data-polozka data-filtr data-rok={rok || ''} data-rody={rody(d).map((k) => lineByK[k].slug).join(' ')}
+        data-druh={`${druh.poradi}|${druh.oddil}`} data-cas={obdobi(rok)} data-rod={rodKarty(d)}>
+        <a class="dok-otevrit" href={velky(d)} target="_blank" rel="noopener" data-prohlizec={nazevDokumentu(d)} data-kotva={kotva(d)}>
+          <span class="dok-nahled"><img src={nahled(d)} alt="" loading="lazy" /></span>
+          <span class="dok-nazev">{nazevDokumentu(d)}</span>
+        </a>
+        <figcaption>
+          {udaje.length > 0 && <p class="small muted">{udaje.join(' · ')}</p>}
+          <details>
+            <summary>Podrobnosti</summary>
+            <div data-popis>
+              {d.caption && <p>{d.caption}</p>}
+              {lide(d).length > 0 && <p>Osoby: {lide(d).map((s, i) => <>{i > 0 && ', '}<a href={href.person(s)}>{people[s].name}</a></>)}</p>}
+              {rody(d).length > 0 && <p>{rody(d).map((k) => <Rod k={k} />)}</p>}
+            </div>
+            {strany.length > 1 && (
+              <ol class="dok-strany" start="2">{strany.slice(1).map((s) => (
+                <li id={kotva(s)} data-zapis><a href={velky(s)} target="_blank" rel="noopener" data-prohlizec={s.nazev || d.nazev || nazevDokumentu(s)} data-kotva={kotva(s)}>strana {s.strana ?? ''}</a>
+                  <div class="small" data-popis>{s.caption && <p>{s.caption}</p>}{lide(s).length > 0 && <p>Osoby: {lide(s).map((x, i) => <>{i > 0 && ', '}<a href={href.person(x)}>{people[x].name}</a></>)}</p>}</div></li>
+              ))}</ol>
+            )}
+          </details>
+        </figcaption>
+      </figure>
+    );
+  })}
+</div>

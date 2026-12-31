@@ -10,7 +10,7 @@ export function polozkyMenu({ stranky, config = {}, domy = false, path = '/' }) 
       ma('osa') && ['/osa/', 'Časová osa']] },
     { nazev: 'Lidé', ikona: 'lide', polozky: [
       ma('osobnosti') && ['/osobnosti/', 'Osobnosti'], ma('jmena') && ['/jmena/', 'Jména'], ma('prijmeni', false) && ['/prijmeni/', 'Příjmení']] },
-    { nazev: 'Místa', ikona: 'mapa', pod: ['/misto/', '/dum/'], polozky: [ma('mapa') && ['/mapa/', 'Mapa'], domy && ['/domy/', 'Domy']] },
+    { nazev: 'Místa', ikona: 'mapa', pod: ['/misto/'], polozky: [ma('mapa') && ['/mapa/', 'Mapa'], domy && ['/domy/', 'Domy']] },
     { nazev: 'Příběhy', ikona: 'pribehy', polozky: [
       ma('pribeh', config.maPribeh) && ['/pribehy/', pribeh], ma('zajimavosti') && ['/zajimavosti/', 'Zajímavosti'],
       ma('statistiky') && ['/statistiky/', 'Statistiky'], ma('novinky', false) && ['/novinky/', 'Co je nového']] },

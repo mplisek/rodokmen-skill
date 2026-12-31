@@ -54,6 +54,22 @@ class NovyProjekt(unittest.TestCase):
         self.assertIn("# moje data", osoby.read_text(encoding="utf-8"))                 # data zůstala
         self.assertTrue((self.p / "tools" / "muj_skript.py").exists())                  # cizí soubory nemaže
 
+    def test_presunuty_soubor_nese_vlastni_upravu(self):
+        stary, novy = ("src/pages/dum/[id].astro", "src/pages/domy/[id].astro")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "p"
+            self.assertEqual(novy_projekt(p).returncode, 0)
+            for koren in (p / "web", p / ".skill_sablona" / "web"):   # projekt z verze, kde byla stránka domu na staré cestě
+                (koren / stary).parent.mkdir(parents=True)
+                (koren / novy).rename(koren / stary)
+            text = (p / "web" / stary).read_text(encoding="utf-8") + "<!-- moje mapy -->\n"
+            (p / "web" / stary).write_text(text, encoding="utf-8", newline="\n")
+            r = novy_projekt(p)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("Přesunuto: web/" + stary, r.stdout)
+            self.assertEqual((p / "web" / novy).read_text(encoding="utf-8"), text)
+            self.assertFalse((p / "web" / stary).parent.exists())
+
     def test_sablona_dat_bez_front_s_denikem_a_planem(self):
         """Přechod na originál: deník denik.jsonl, plán ukoly.md, archivní dotazy originálu; fronty ani research_log.md ne."""
         d = self.p / "data"

@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nep
 import datumy  # noqa: E402 – čtení dat (tools/datumy.py)
 import chronologie  # noqa: E402 – data a pravidla časové osy (tools/chronologie.py)
 import doklady  # noqa: E402 – co je doložené a co zbývá (tools/doklady.py)
+import osobnosti  # noqa: E402 – výběr na stránku Osobnosti (tools/osobnosti.py)
 import vzorce  # noqa: E402 – témata výběru zajímavostí (tools/vzorce.py)
 import ucastnici  # noqa: E402 – vazba zápis ↔ osoba z účastníků zápisu (tools/ucastnici.py)
 
@@ -207,16 +208,33 @@ def udalosti_mist(udalosti, mista):
     return out
 
 
+def rok_zajimavosti(telo, rok=""):
+    """Rok pro řazení zajímavosti: řádek „Rok:“, jinak první letopočet v textu; 0 = bez data."""
+    m = re.search(r"\b(1[0-9]\d\d|20\d\d)\b", rok) or re.search(r"\b(1[4-9]\d\d|20\d\d)\b", re.sub(r"\]\([^)]*\)|<[^>]+>", " ", telo))
+    return int(m.group(1)) if m else 0
+
+
 def vyber_zajimavosti(oddily):
-    """[(téma, Markdown oddílu)] → text stránky. S aspoň jedním tématem: vzorce, osudy, další témata v pořadí souboru
-    a oddíly bez tématu sbalené na konci. Bez témat všechno pod sebou jako dřív."""
-    temata = list(dict.fromkeys(t for t, _ in oddily if t))
-    if not temata:
-        return "".join(o for _, o in oddily)
-    temata.sort(key=lambda t: {vzorce.VZORCE: 0, vzorce.OSUDY: 1}.get(t, 2))   # řazení je stabilní
-    out = "".join(f'<div class="zaj-tema" role="heading" aria-level="2">{html.escape(t)}</div>\n\n' + "".join(o for x, o in oddily if x == t) for t in temata)
-    zbytek = [o for t, o in oddily if not t]
-    return out + (f'<details class="zaj-dalsi">\n<summary>Další drobnosti ({len(zbytek)})</summary>\n\n{"".join(zbytek)}</details>\n' if zbytek else "")
+    """[(téma, Markdown oddílu[, rok, (číslo rodu, název rodu)])] → text stránky: oddíly po tématech (vzorce, osudy, další v pořadí
+    souboru; bez tématu na konci jako Další drobnosti), bez témat po rodech, uvnitř od nejstaršího roku, bez data na konec. Vždy jsou tu všechny."""
+    oddily = [(*o, 0, (99, ""))[:4] if len(o) == 2 else o for o in oddily]
+    podle_roku = lambda o: o[2] or 9999   # noqa: E731 – řazení je stabilní, shoda = pořadí souboru
+    temata = list(dict.fromkeys(o[0] for o in oddily if o[0]))
+    temata.sort(key=lambda t: {vzorce.VZORCE: 0, vzorce.OSUDY: 1}.get(t, 2))
+
+    def polozka(tema, md, rok, rod):
+        sk = {"tema": f"{temata.index(tema) if tema else 98}|{tema or 'Další drobnosti'}", "rod": f"{rod[0]}|{rod[1] or 'Celý rodokmen'}",
+              "rody": rod[2] if len(rod) > 2 else "", "rok": rok or "", "cas": f"{-(-rok // 100)}|{-(-rok // 100)}. století" if rok else "99|Bez data"}
+        return "<div data-polozka data-filtr " + " ".join(f'data-{k}="{html.escape(str(v))}"' for k, v in sk.items()) + f">\n\n{md}</div>\n\n"
+
+    if temata:
+        skupiny = [(t or "Další drobnosti", [o for o in oddily if o[0] == t]) for t in [*temata, ""] if any(o[0] == t for o in oddily)]
+    elif any(o[3][1] for o in oddily):
+        skupiny = [(n or "Celý rodokmen", [o for o in oddily if o[3][:2] == (k, n)]) for k, n in sorted({o[3][:2] for o in oddily})]
+    else:
+        return "".join(o[1] for o in oddily)
+    return "".join(f'<section class="sb-oddil" id="oddil-{i}" data-filtr-oddil>\n\n<div class="zaj-tema" role="heading" aria-level="2">{html.escape(n)}</div>\n\n'
+                  + "".join(polozka(*o) for o in sorted(clenove, key=podle_roku)) + "</section>\n\n" for i, (n, clenove) in enumerate(skupiny, 1))
 
 
 def zajimavosti_oddily(md):
@@ -866,6 +884,18 @@ def draw_boxes(src, dst, boxes, small):
     return True
 
 
+NAHLED, NAHLED_MAX = ".nahled", 560   # malý obrázek do seznamu dokumentů: img/<klíč>.nahled.jpg, pro bránu přístupů samostatný klíč
+
+
+def dokument_webu(d):
+    """Dokument pro web. Jen vyjmenovaná pole: rc, zacerneno, soukrome, pristupy a autor (může žít) z dat ven nesmí."""
+    out = dict(img=d["img"], caption=d.get("popis", ""), nahled=True)
+    out.update({k: d[k] for k in ("druh", "datum", "nazev", "skupina", "strana") if d.get(k) not in (None, "")})
+    if os.path.exists(os.path.join(ZDROJE, d["img"] + ".jpg")):
+        out["plne"] = True
+    return out
+
+
 def obrazek_pro_web(src, dst, sub, zmensit):
     """Obrázek do webu: img (na stránce) nejvýš 1400 px, když je k němu plné rozlišení (`zmensit`), jinak jen překódovat;
     zdroje (proklik) nejvýš ZDROJE_MAX px. Bez ImageMagicku, nebo když by byl výsledek větší, kopie originálu."""
@@ -873,8 +903,8 @@ def obrazek_pro_web(src, dst, sub, zmensit):
     if not m:
         shutil.copy2(src, dst)
         return
-    zmenseni = ["-resize", f"{ZDROJE_MAX}x{ZDROJE_MAX}>"] if sub == "zdroje" else ["-resize", "1400x1400>"] if zmensit else []
-    cmd = [m, src] + zmenseni + JPEG_WEB + ["-quality", "80" if sub == "img" else "82", dst]
+    zmenseni = ["-resize", f"{NAHLED_MAX}x{NAHLED_MAX}>"] if sub == "nahled" else ["-resize", f"{ZDROJE_MAX}x{ZDROJE_MAX}>"] if sub == "zdroje" else ["-resize", "1400x1400>"] if zmensit else []
+    cmd = [m, src] + zmenseni + JPEG_WEB + ["-quality", "82" if sub == "zdroje" else "80", dst]
     if subprocess.run(cmd, capture_output=True).returncode or not os.path.exists(dst) \
             or os.path.getsize(dst) >= os.path.getsize(src):
         shutil.copy2(src, dst)
@@ -1418,7 +1448,7 @@ def main():
             side=[dict(name=s["n"], text=s.get("t", ""), records=[r for r in s.get("r", []) if r in recs], rel=s.get("v") or "příbuzný",
                        years=years(s.get("y")), kind=SIDE_KIND.get((s.get("v") or "").lower(), "other")) for s in SIDE if s["k"] == k],
             sibStatus=SIB_STATUS.get(p.get("sour"), "none"),
-            docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg if k in d.get("osoby", [])],
+            docs=[dokument_webu(d) for d in docs_cfg if k in d.get("osoby", [])],
             children=[slugs[c] for c in [k // 2] + [a // 2 for a in aliases_of.get(k, [])] if k > 1 and c in slugs],
             also=[dict(k=a, rel=relation(a), line=line_of(a), child=slugs.get(a // 2)) for a in aliases_of.get(k, [])],
         )
@@ -1479,7 +1509,7 @@ def main():
             pp["side"].append(dict(name=o["name"], text=o["note"] or "; ".join(o["facts"]), records=o["records"], rel=rel,
                                    years=o["years"], kind=SIDE_KIND.get(rel, "other"), id=o["id"], slug=rslug[o["id"][2:]]))
             if not o.get("rel"):
-                o["rel"] = f"{rel} osoby {pp['name']}"
+                o["rel"] = f"{rel} osoby jménem {pp['name']}"
 
     # RODINA dostane vlastní stránky (k=0, extra=True); děti, sourozenci a partneři se pak počítají u KAŽDÉ osoby
     # stejně – z toho, kdo je čí otec a matka. Neznámý předek na místě n je „?n“, aby se sourozenci poznali i bez něj.
@@ -1500,7 +1530,7 @@ def main():
             status=o["status"], gen=0, sex=o["sex"], rel=src.get("v") or src.get("rel") or o.get("rel") or "příbuzný mimo přímou linii", line=None,
             facts=o["facts"], note=o["note"], vyz="", records=o["records"], recRoles=o.get("recRoles", {}), father=None, mother=None,
             fatherUnknown=False, motherUnknown=False, child=None, spouse=None, family=None, ownFamily=None, path=[s],
-            side=[], sibStatus="none", docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg if oid in d.get("osoby", [])],
+            side=[], sibStatus="none", docs=[dokument_webu(d) for d in docs_cfg if oid in d.get("osoby", [])],
             children=[], also=[], extra=True)
     rodice = {}   # slug → (klíč otce, klíč matky); klíč = slug nebo „?n“
     for k, p in P.items():
@@ -1560,7 +1590,7 @@ def main():
             zena = p["sex"] == "F"
             kdo = next(((("manželka" if zena else "manžel"), x["slug"]) for x in p["partners"] if people[x["slug"]]["rel"] != VYCHOZI_REL), None)                 or next(((("dcera" if zena else "syn"), x) for x in (p["father"], p["mother"]) if x and people[x]["rel"] != VYCHOZI_REL), None)                 or next(((("matka" if zena else "otec"), c["slug"]) for c in p["kids"] if people[c["slug"]]["rel"] != VYCHOZI_REL), None)
             if kdo:
-                p["rel"] = f"{kdo[0]} osoby {people[kdo[1]]['name']}"
+                p["rel"] = f"{kdo[0]} osoby jménem {people[kdo[1]]['name']}"
     for p in people.values():   # příbuzní z RODINA mají vlastní stránku a jsou v Dětech / Sourozencích / Manželství
         p["side"] = [e for e in p["side"] if not e.get("slug")]
         p["tree"] = f"k{p['k']}" if not p.get("extra") else next(o["id"] for o in others if o["slug"] == p["slug"])
@@ -1733,6 +1763,9 @@ def main():
             tema = re.search(r"(?m)^Téma:[ \t]*(\S.*?)[ \t]*$", o)
             tema = tema.group(1) if tema else ""
             o = re.sub(r"(?m)^Téma:.*\n?", "", o)
+            rok = re.search(r"(?m)^Rok:(.*)\n?", o)
+            o = re.sub(r"(?m)^Rok:.*\n?", "", o)
+            rok = rok_zajimavosti(o.partition("\n")[2], rok.group(1) if rok else "")
             rada = re.search(r"(?m)^Řada:(.*)\n?", o)   # lidé se ukážou pod textem
             if rada:
                 o = o[:rada.start()] + o[rada.end():].rstrip() + "\n" + rada_lidi(rada.group(1))
@@ -1741,13 +1774,13 @@ def main():
             if rod_radek:
                 zakl += [rody_spravce[x]["k"] for x in re.findall(r"/rod/([^/)\s]+)", rod_radek.group(1)) if x in rody_spravce]
             if not zakl and not rod_radek:
-                hotove.append((tema, kontejner_rodu(o, [])))
+                hotove.append((tema, kontejner_rodu(o, []), rok, (99, "")))
                 continue
             if not zakl:   # řádek Rod: bez platného odkazu na rod (překlep, chybí odkaz)
                 print(f"POZOR: zajímavost „{o.splitlines()[0][3:].strip()}“: řádek Rod: neodkazuje na rod (/rod/<slug>/ "
                       "z LINES)" + (" – v přístupu se neukáže" if prevod is not None else ""))
                 if prevod is None:
-                    hotove.append((tema, kontejner_rodu(o, [])))
+                    hotove.append((tema, kontejner_rodu(o, []), rok, (99, "")))
                 continue
             vidi, rr = rody_zakladatelu(zakl)
             if not vidi:
@@ -1758,7 +1791,8 @@ def main():
             elif znaky:
                 hlava, _, telo = o.partition("\n")
                 o = f"{hlava}\n\n{znaky}\n{telo}"
-            hotove.append((tema, kontejner_rodu(o, rr)))
+            l = [rod_k[k] for k in rr if k in rod_k]
+            hotove.append((tema, kontejner_rodu(o, rr), rok, (l[0]["k"], l[0]["name"], " ".join(x["slug"] for x in l)) if l else (99, "")))
         return (uvod if texty else "") + vyber_zajimavosti(hotove)
 
     def rada_lidi(rada):
@@ -2100,10 +2134,14 @@ def main():
     site_pristup = dict(id=pristup["id"] if pristup else "vse", nazev=pristup["nazev"] if pristup else "všechno",
                         koreny=koreny_slugy, prava=prava_pristupu)
 
+    for p in people.values():   # až z údajů, které v této verzi webu zůstaly
+        shoda = None if p.get("extra") or p.get("vyz") else osobnosti.obor(p["facts"])
+        if shoda:
+            p["obor"] = dict(nazev=shoda[0], popis=shoda[1])
     site = dict(config=public_cfg, pristup=site_pristup, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, others=others, records=records, lines=lines,
                 issues=issue_rows(ISSUES, slug_otazky, rod_otazky), stats=stats, hypotheses=hypotheses,
-                docs=[dict(img=d["img"], caption=d.get("popis", ""), families=d.get("rodiny", []), people=[slugs.get(k) or rslug[k] for k in d.get("osoby", []) if k in slugs or k in rslug],
+                docs=[dict(dokument_webu(d), families=d.get("rodiny", []), people=[slugs.get(k) or rslug[k] for k in d.get("osoby", []) if k in slugs or k in rslug],
                            rods=rody_dokumentu([SAME.get(k, k) if isinstance(k, int) else k for k in d.get("osoby", [])], R,
                                                {l["k"] for l in lines.values()}))
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))],
@@ -2243,12 +2281,13 @@ def main():
             if nova_uprava:
                 with open(znacka, "w", encoding="utf-8") as f:
                     f.write(UPRAVA_OBRAZKU)
-            klice_obr = list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
+            klice_obr = list(recs) + [d["img"] + x for d in docs_cfg for x in ("", NAHLED)] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else [])
             for f in os.listdir(dst_dir) if os.path.isdir(dst_dir) else ():   # obrázek, který už na web nepatří (doklad s RČ, skrytá osoba), pryč
                 if f.lower().endswith(".jpg") and f[:-4] not in klice_obr:
                     os.remove(os.path.join(dst_dir, f))
             for key in klice_obr:
-                src = os.path.join(src_dir, key + ".jpg")
+                nahled = sub == "img" and key.endswith(NAHLED)
+                src = os.path.join(src_dir, (key.removesuffix(NAHLED) if nahled else key) + ".jpg")
                 dst = os.path.join(dst_dir, key + ".jpg")
                 hotovy = os.path.join(cache_dir, key + ".jpg")   # upravená verze v pracovni/.web_obrazky/
                 if not os.path.exists(src):
@@ -2261,7 +2300,7 @@ def main():
                         else nakresleno.get(key, []) != boxes
                 if stale:
                     if not (sub == "zdroje" and boxes and draw_boxes(src, hotovy, boxes, os.path.join(VYREZY, key + ".jpg"))):
-                        obrazek_pro_web(src, hotovy, sub, sub == "img" and os.path.exists(os.path.join(ZDROJE, key + ".jpg")))
+                        obrazek_pro_web(src, hotovy, "nahled" if nahled else sub, sub == "img" and os.path.exists(os.path.join(ZDROJE, key + ".jpg")))
                     copied += 1
                 if sub == "zdroje":
                     nakresleno[key] = boxes   # až po úspěšném nakreslení nebo zkopírování

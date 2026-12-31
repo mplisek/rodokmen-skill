@@ -25,7 +25,7 @@ const wifeLines = dedecek && root.spouse
 ---
 <Base title={`Rod ${l.name}`}>
   <p class="crumbs"><a href="/rody/">Rody</a></p>
-  <h1><Rod slug={l.slug} /></h1>
+  <h1><Rod slug={l.slug} odkaz={false} /></h1>
   <p class="lead">{l.desc}</p>
   <p>Rod začíná u <PersonLink slug={l.root} /> ({people[l.root].rel}).
     {partnerLine && people[l.root].spouse && (
@@ -78,7 +78,7 @@ const wifeLines = dedecek && root.spouse
 <style>
   /* všechny generace mají stejně široké sloupce, aby při posouvání zůstaly pod sebou */
   .rod-tab table { table-layout: fixed; width: 100%; }
-  @media (min-width: 761px) { .rod-tab table { min-width: 44rem; } }   /* pod 760 px řádky místo tabulky (PrepinacDat.astro) */
+  @media (min-width: 1021px) { .rod-tab table { min-width: 44rem; } }   /* pod 1020 px řádky místo tabulky (PrepinacDat.astro) */
   .rod-tab col.c-k { width: 4rem; }
   .rod-tab col.c-jmeno { width: 22%; }
   .rod-tab col.c-zivot { width: 8.5rem; }

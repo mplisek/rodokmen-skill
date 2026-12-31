@@ -52,6 +52,7 @@ ZNACKA = re.compile(r'<span class="rod-znak"><span class="dot" style="background
 NADPIS = re.compile(r"<h([23])\b[^>]*>(.*?)</h\1>", re.S | re.I)
 
 
+ZNACKA_V_SVG = re.compile(r'<svg\b(?:(?!</svg>).)*\brod-znak\b', re.S)
 KONTEJNER = re.compile(r'<[a-z]+\b[^>]*\bclass="(?:[^"]*\s)?rod-box(?:\s[^"]*)?"[^>]*>', re.I)   # přesně třída rod-box, ne rod-box-hlava
 DATA_ROD = re.compile(r'\bdata-rod(?:="([^"]*)")?(?=[\s/>])')
 
@@ -82,11 +83,13 @@ def kontroluj_kontejnery(html, jmeno, podle_slugu, chyby):
     # Co hledáme: kontejner na každou otázku a pramen, pod sebou (uživatel 20. 11. 2026) – počet kontejnerů rodu se nehlídá
 
 
-def kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni):
+def kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni, krestni=(frozenset(), frozenset())):
     jmeno = _rel(cesta)
-    if rx:
+    if ZNACKA_V_SVG.search(html):
+        chyby.append(f"{jmeno}: značka rodu uvnitř obrázku svg (obrázek se rozpadne)")
+    if rx and os.path.basename(cesta) != rh.PRIHLASENI:
         holé = []
-        rh.projdi(html, lambda t: holé.extend(m.group(0) for m in rx.finditer(t)) or t)
+        rh.projdi(html, lambda t: holé.extend(m.group(0) for m in rh.nazvy_rodu(rx, t, krestni)) or t)
         for n in sorted(set(holé)):
             chyby.append(f"{jmeno}: holý název rodu „{n}“ (má být značka; znackuj_rody.py)")
     for m in (ZNACKA.finditer(html) if rody else ()):   # bez dat rodů (--site chybí) se značky nekontrolují
@@ -285,10 +288,11 @@ def main():
     rody = rh.nacti_rody(site) if os.path.exists(site) else []
     rx = rh.regex_nazvu(rody)
     podle_slugu = {r["slug"]: r for r in rody}
+    krestni = rh.krestni_jmena(site) if rody else (frozenset(), frozenset())
     chyby, upozorneni, n = [], [], 0
     for cesta, html in po_davkach(rh.cti, rh.html_soubory(slozka)):
         n += 1
-        kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni)
+        kontroluj(cesta, html, rody, rx, podle_slugu, chyby, upozorneni, krestni)
     data_dir = args[args.index("--data") + 1] if "--data" in args else os.path.join(ROOT, "data")
     kontroluj_nepotvrzene(slozka, data_dir, chyby)
     vazeb = None

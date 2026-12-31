@@ -12,6 +12,6 @@ export function getStaticPaths() {
 const p = people[Astro.params.slug];
 const svg = fans[`../../generated/fan_${p.slug}.svg`];
 ---
-<Base title={`Vějíř předků – ${p.name}`} full>
+<Base title={`Vějíř předků – ${[p.name, p.years].filter(Boolean).join(' ')}`} full>
   <FanView svg={svg} title={`Vějíř: ${p.name}`} current={p.slug} />
 </Base>

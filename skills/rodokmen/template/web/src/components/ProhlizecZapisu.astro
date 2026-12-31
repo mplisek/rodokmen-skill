@@ -1,30 +1,37 @@
 ---
-// Prohlížeč výřezů zápisů: jedno okno na stránku. Otevře ho klepnutí na výřez (odkaz s data-prohlizec) a ukáže snímek v plném
-// rozlišení s vyznačeným místem, přiblížením a přepisem vedle. Bez JavaScriptu a s Ctrl odkaz dál otevře obrázek sám.
-// Rámečky bere z výřezu, přepis z nejbližšího [data-zapis] (karta zápisu nebo stránka zápisu).
+// Prohlížeč obrázků (výřezy zápisů, dokumenty a fotografie): jedno okno na stránku. Otevře ho klepnutí na odkaz s data-prohlizec
+// a ukáže snímek v plném rozlišení s vyznačeným místem, přiblížením a textem vedle. Bez JavaScriptu a s Ctrl odkaz dál otevře obrázek sám.
+// Rámečky bere z výřezu, přepis (.tr-grid) nebo popis ([data-popis]) z nejbližšího [data-zapis]. V sérii ([data-serie]) jde listovat
+// tlačítky a šipkami; obrázek s data-kotva má vlastní adresu (#dok-…), kterou jde poslat.
 ---
-<dialog class="pz" aria-label="Prohlížeč zápisu">
+<dialog class="pz" aria-label="Prohlížeč obrázků">
   <div class="pz-lista">
-    <strong class="pz-nazev"></strong>
+    <strong class="pz-nazev" aria-live="polite"></strong>
+    <span class="pz-serie" hidden>
+      <button type="button" data-krok="-1" aria-label="Předchozí obrázek"><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg></button>
+      <span class="pz-poradi small muted"></span>
+      <button type="button" data-krok="1" aria-label="Další obrázek"><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5" /></svg></button>
+    </span>
     <button type="button" data-pz="0.8" aria-label="Oddálit">−</button>
     <button type="button" data-pz="1.25" aria-label="Přiblížit">+</button>
-    <button type="button" data-pz="0">Celá šířka</button>
-    <a class="pz-nove" target="_blank" rel="noopener">Nové okno</a>
+    <button type="button" data-pz="0">Celý</button>
+    <a class="pz-nove" target="_blank" rel="noopener">Plné rozlišení</a>
     <button type="button" class="pz-zavrit">Zavřít</button>
   </div>
   <div class="pz-telo">
-    <div class="pz-okno" tabindex="0" role="region" aria-label="Snímek zápisu"><div class="pz-snimek"></div></div>
-    <div class="pz-text" tabindex="0" role="region" aria-label="Přepis a překlad"></div>
+    <div class="pz-okno" tabindex="0" role="region" aria-label="Snímek"><div class="pz-snimek"></div></div>
+    <div class="pz-text" tabindex="0" role="region" aria-label="Popis nebo přepis"></div>
   </div>
 </dialog>
 
 <script>
   const d = document.querySelector<HTMLDialogElement>('dialog.pz')!;
   const okno = d.querySelector<HTMLElement>('.pz-okno')!, snimek = d.querySelector<HTMLElement>('.pz-snimek')!, text = d.querySelector<HTMLElement>('.pz-text')!;
-  let z = 1;
+  const serie = d.querySelector<HTMLElement>('.pz-serie')!, poradi = d.querySelector<HTMLElement>('.pz-poradi')!;
+  let z = 1, nejmin = 1, rada: HTMLAnchorElement[] = [], kde = 0;
   // přiblížení kolem bodu v okně (výchozí střed); šířka snímku v % okna, posun zajišťuje obyčejné rolování
   const priblizit = (nove: number, x = okno.clientWidth / 2, y = okno.clientHeight / 2) => {
-    nove = Math.min(8, Math.max(1, nove));
+    nove = Math.min(8, Math.max(nejmin, nove));
     const k = nove / z, l = okno.scrollLeft, t = okno.scrollTop;
     z = nove;
     snimek.style.width = `${z * 100}%`;
@@ -34,27 +41,68 @@
     const h = snimek.querySelector<HTMLElement>('.hl');
     if (h) okno.scrollTo(h.offsetLeft + h.offsetWidth / 2 - okno.clientWidth / 2, h.offsetTop + h.offsetHeight / 2 - okno.clientHeight / 2);
   };
+  // výchozí velikost: dokument (bez rámečku) celý do okna, zápis na šířku; úzký pruh zápisu na mobilu zvětšit, ať jde číst
+  const prizpusobit = () => {
+    snimek.style.width = '100%';
+    const v = snimek.offsetHeight, okna = okno.clientHeight;
+    if (!v) return;
+    nejmin = Math.min(1, (okna - 1) / v);
+    z = 1;
+    priblizit(!snimek.querySelector('.hl') ? nejmin : v < okna / 2 && okno.clientWidth < 900 ? Math.min(3, (0.6 * okna) / v) : 1);
+    kMistu();
+  };
+  const ukaz = (a: HTMLAnchorElement) => {
+    const vyrez = a.querySelector('.hl-wrap');
+    const zdroj = (vyrez ?? Object.assign(document.createElement('span'), { className: 'hl-wrap' })).cloneNode(true) as HTMLElement;
+    const img = zdroj.querySelector('img') ?? zdroj.appendChild(document.createElement('img'));
+    img.loading = 'eager';
+    img.alt = a.dataset.prohlizec!;
+    img.addEventListener('load', () => { okno.classList.remove('nacita'); prizpusobit(); }, { once: true });
+    img.addEventListener('error', () => { okno.classList.remove('nacita'); snimek.textContent = 'Obrázek se nepodařilo načíst. Zkuste ho otevřít tlačítkem Plné rozlišení.'; }, { once: true });
+    okno.classList.add('nacita');
+    img.src = a.href;
+    snimek.replaceChildren(zdroj);
+    z = nejmin = 1; snimek.style.width = '100%'; okno.scrollTo(0, 0);
+    kde = rada.indexOf(a);
+    serie.hidden = rada.length < 2;
+    poradi.textContent = `${kde + 1} / ${rada.length}`;
+    // adresa obrázku, kterou jde poslat; po zavření zase zmizí
+    if (a.dataset.kotva) history.replaceState(null, '', `#${a.dataset.kotva}`);
+    d.querySelector('.pz-nazev')!.textContent = a.dataset.prohlizec!;
+    d.querySelector<HTMLAnchorElement>('.pz-nove')!.href = a.href;
+    const prepis = a.closest('[data-zapis]')?.querySelector('.tr-grid, [data-popis]');
+    text.replaceChildren(...(prepis ? [prepis.cloneNode(true)] : []));
+    text.hidden = !prepis?.textContent?.trim();
+    text.scrollTo(0, 0);
+    if (!d.open) d.showModal();
+    if (img.complete && img.naturalWidth) prizpusobit();
+  };
+  const otevri = (a: HTMLAnchorElement) => {
+    const s = a.closest('[data-serie]');   // jen to, co je po filtru vidět; na stránce s řazením přes všechny oddíly
+    const kolem = s?.closest('[data-sbirka]') ?? s;
+    rada = kolem ? [...kolem.querySelectorAll<HTMLAnchorElement>('a[data-prohlizec]')].filter((x) => !x.closest('[hidden]')) : [a];
+    ukaz(a);
+    okno.focus();
+  };
+  const krok = (o: number) => { if (rada.length > 1) ukaz(rada[(kde + o + rada.length) % rada.length]); };
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-prohlizec]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    const zdroj = a.querySelector('.hl-wrap')!.cloneNode(true) as HTMLElement;
-    const img = zdroj.querySelector('img')!;
-    img.loading = 'eager';
-    img.addEventListener('load', kMistu, { once: true });
-    img.src = a.href;
-    snimek.replaceChildren(zdroj);
-    z = 1; snimek.style.width = '100%'; okno.scrollTo(0, 0);
-    d.querySelector('.pz-nazev')!.textContent = a.dataset.prohlizec!;
-    d.querySelector<HTMLAnchorElement>('.pz-nove')!.href = a.href;
-    const prepis = a.closest('[data-zapis]')?.querySelector('.tr-grid');
-    text.replaceChildren(...(prepis ? [prepis.cloneNode(true)] : []));
-    text.hidden = !prepis;
-    d.showModal();
-    okno.focus();
-    kMistu();
+    otevri(a);
   });
-  d.querySelectorAll<HTMLButtonElement>('[data-pz]').forEach((b) => b.addEventListener('click', () => { const f = Number(b.dataset.pz); priblizit(f ? z * f : 1); }));
+  d.querySelectorAll<HTMLButtonElement>('[data-krok]').forEach((b) => b.addEventListener('click', () => krok(Number(b.dataset.krok))));
+  d.addEventListener('close', () => { if (rada[kde]?.dataset.kotva) history.replaceState(null, '', location.pathname + location.search); });
+  // odkaz na jeden obrázek (z hledání nebo poslaný) ho rovnou otevře
+  const zAdresy = () => {
+    const a = location.hash.startsWith('#dok-') && [...document.querySelectorAll<HTMLAnchorElement>('a[data-kotva]')].find((x) => x.dataset.kotva === decodeURIComponent(location.hash.slice(1)));
+    if (!a) return;
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((x) => { if (x !== d) x.close(); });
+    otevri(a);
+  };
+  addEventListener('hashchange', zAdresy);
+  zAdresy();
+  d.querySelectorAll<HTMLButtonElement>('[data-pz]').forEach((b) => b.addEventListener('click', () => { const f = Number(b.dataset.pz); priblizit(f ? z * f : nejmin); }));
   d.querySelector('.pz-zavrit')!.addEventListener('click', () => d.close());
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   okno.addEventListener('wheel', (e) => {
@@ -63,12 +111,26 @@
     const r = okno.getBoundingClientRect();
     priblizit(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-  okno.addEventListener('keydown', (e) => {
+  d.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === '+' || e.key === '=') priblizit(z * 1.25); else if (e.key === '-') priblizit(z * 0.8); else if (e.key === '0') priblizit(1); else return;
+    // šipky listují, jen přiblížený snímek posouvají
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && okno.scrollWidth <= okno.clientWidth + 1) { krok(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return; }
+    if (e.key === '+' || e.key === '=') priblizit(z * 1.25); else if (e.key === '-') priblizit(z * 0.8); else if (e.key === '0') priblizit(nejmin); else return;
     e.preventDefault();
   });
-  // myší jde snímek i táhnout; na dotyku stačí rolování prstem
+  // dva prsty přibližují jen snímek, ne celou stránku; jeden prst posouvá obyčejným rolováním
+  let prsty = 0;
+  const vzdalenost = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  okno.addEventListener('touchstart', (e) => { prsty = e.touches.length === 2 ? vzdalenost(e.touches) : 0; }, { passive: true });
+  okno.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2 || !prsty) return;
+    e.preventDefault();
+    const r = okno.getBoundingClientRect(), ted = vzdalenost(e.touches);
+    priblizit((z * ted) / prsty, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top);
+    prsty = ted;
+  }, { passive: false });
+  for (const u of ['touchend', 'touchcancel'] as const) okno.addEventListener(u, () => { prsty = 0; });
+  // myší jde snímek i táhnout
   okno.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button) return;
     okno.setPointerCapture(e.pointerId);
@@ -87,11 +149,17 @@
   :global(html:has(dialog.pz[open])) { overflow: hidden; }
   .pz-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--line); }
   .pz-nazev { flex: 1 1 12rem; min-width: 0; font: 1.1rem var(--serif); color: var(--nadpis); }
-  .pz-lista button, .pz-nove { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; min-width: 2.5rem; padding: 0 0.8rem; font: inherit; color: var(--ink);
+  .pz-lista button, .pz-nove { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.8rem; font: inherit; color: var(--ink);
     text-decoration: none; background: var(--paper); border: 1px solid var(--ohraniceni-pole); border-radius: 6px; cursor: pointer; }
   .pz-lista button:hover, .pz-nove:hover { background: var(--accent-soft); }
   .pz-telo { flex: 1; min-height: 0; display: flex; }
-  .pz-okno { flex: 1; min-width: 0; overflow: auto; background: #f4f1ea; cursor: grab; position: relative; }
+  .pz-nazev { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* celý text je v panelu */
+  .pz-serie { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .pz-serie[hidden] { display: none; }
+  .pz-poradi { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .pz-okno { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: auto; background: var(--podklad-snimku); cursor: grab; position: relative; }
+  .pz-okno.nacita::before { content: 'Načítám obrázek…'; position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.3rem 0.7rem; border-radius: 6px; background: var(--paper); color: var(--ink); }
+  .pz-snimek { flex: none; margin: auto; }
   .pz-okno:active { cursor: grabbing; }
   .pz-okno:focus-visible, .pz-text:focus-visible { outline-offset: -3px; }
   .pz-snimek :global(img) { max-width: none; user-select: none; }
@@ -104,5 +172,6 @@
     .pz-telo { flex-direction: column; }
     .pz-text { flex: 0 1 40%; border-left: 0; border-top: 1px solid var(--line); }
   }
-  @media (max-width: 600px) { .pz-nove { display: none; } .pz-nazev { flex-basis: 100%; } .pz-zavrit { margin-left: auto; } }
+  @media (max-width: 600px) { .pz-nazev { flex-basis: 100%; }
+    .pz-lista { gap: 0.3rem; padding: 0.4rem 0.6rem; } .pz-lista button { padding: 0 0.6rem; } .pz-poradi { min-width: 2.6rem; } .pz-nove { display: none; } .pz-zavrit { margin-left: auto; } }
 </style>

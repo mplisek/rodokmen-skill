@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Rodinné vzorce (co se v rodině opakuje přes generace) a kontrola výběru zajímavostí na webu. Pravidla: reference/pribehy.md.
+"""Rodinné vzorce (co se v rodině opakuje přes generace) a kontrola témat zajímavostí na webu. Pravidla: reference/pribehy.md.
 
   python3 -I tools/vzorce.py [slovo]     co se opakuje v jedné linii a co napříč rodinami (jen to s tím slovem v názvu)
-  python3 -I tools/vzorce.py kontrola    výběr v data/zajimavosti.md: počet, délka, řady lidí
+  python3 -I tools/vzorce.py kontrola    data/zajimavosti.md: témata, délka vzorců, řady lidí
 
 Rodový vzorec = aspoň tři generace po sobě v jedné linii, nebo víc případů u jednoho páru. Stejný osud v různých rodinách je
 „osud, který se opakoval“, o rodu nic neříká. Počítají se přímí předci, u dětí i vlastní sourozenci ze SIDE. Náhoda se srovnává
@@ -19,7 +19,7 @@ from datumy import MAX, MIN, fakt, najdi  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
-NEJVIC_VYBER, NEJVIC_SLOV, NEJVIC_SLOV_VZOREC = 30, 45, 80
+BEZ_TEMAT, NEJVIC_SLOV_VZOREC = 30, 80
 VZORCE, OSUDY = "Vzorce v rodině", "Osudy, které se opakovaly"   # témata, která jsou na webu první (export_web.py)
 V = "A-ZÁČĎÉĚÍĽĹŇÓŘŠŤÚŮÝŽÄÖÜ"
 NEJMIN_DOBA, NEJMIN_PRIPADU = 10, 5  # pod tím se srovnání s náhodou nepočítá
@@ -422,7 +422,7 @@ def oddily(text):
     for o in re.split(r"(?m)^## ", text)[1:]:
         nadpis, _, telo = o.partition("\n")
         tema, rada = (re.search(rf"(?m)^{k}:[ \t]*(\S.*?)[ \t]*$", telo) for k in ("Téma", "Řada"))
-        out.append((nadpis.strip(), tema[1] if tema else "", re.sub(r"(?m)^(?:Téma|Řada|Rod|Zápisy|Zdroj):.*$", "", telo).strip(), rada[1] if rada else ""))
+        out.append((nadpis.strip(), tema[1] if tema else "", re.sub(r"(?m)^(?:Téma|Řada|Rok|Rod|Zápisy|Zdroj):.*$", "", telo).strip(), rada[1] if rada else ""))
     return out
 
 
@@ -435,14 +435,11 @@ def kontrola(zaj, deti=None):
     """Připomínky k výběru; deti = {slug: [slugy dětí]} ze site.json, None = export ještě neproběhl."""
     vyber, out = [z for z in zaj if z[1]], []
     if not vyber:
-        return [f"{len(zaj)} zajímavostí a žádná nemá řádek „Téma:“, na webu jsou všechny pod sebou. Navrhni výběr nejvýš {NEJVIC_VYBER}."] if len(zaj) > NEJVIC_VYBER else []
-    if len(vyber) > NEJVIC_VYBER:
-        out.append(f"ve výběru je {len(vyber)} zajímavostí, nejvýš {NEJVIC_VYBER}: u slabších smaž řádek „Téma:“")
+        return [f"{len(zaj)} zajímavostí a žádná nemá řádek „Téma:“, na webu jsou jen po rodech. Navrhni 4–7 témat."] if len(zaj) > BEZ_TEMAT else []
     for nadpis, tema, text, rada in vyber:
         slov = len(re.sub(r"\]\([^)]*\)|[\[*]", "", text).split())
-        nej = NEJVIC_SLOV_VZOREC if tema in (VZORCE, OSUDY) else NEJVIC_SLOV
-        if slov > nej:
-            out.append(f"„{nadpis}“ má {slov} slov, zkrať na {nej}")
+        if tema in (VZORCE, OSUDY) and slov > NEJVIC_SLOV_VZOREC:
+            out.append(f"„{nadpis}“ má {slov} slov, zkrať na {NEJVIC_SLOV_VZOREC}")
         lide = [s for s, _ in lide_rady(rada)]
         if deti is None:
             continue

@@ -12,7 +12,6 @@ const names = {};
 for (const pl of site.places) for (const l of pl.lines) for (const s of l.people) names[s] = [people[s].name, people[s].years, href.person(s)];
 const payload = JSON.stringify({ places: site.places, lines, names, compact });
 ---
-<div class="fmap" style={`height:${height}`} data-map={payload}></div>
 {!compact && (
   <div class="fmap-legend">
     {Object.entries(lines).filter(([k]) => k !== '0').map(([k, l]) => (
@@ -21,6 +20,7 @@ const payload = JSON.stringify({ places: site.places, lines, names, compact });
     <label><input type="checkbox" data-line="0" checked /><span class="dot" style={`background:${ROOT_COLOR}`}></span>rodiče a prarodiče</label>
   </div>
 )}
+<div class="fmap" style={`height:${height}`} data-map={payload}></div>
 
 <script>
   import L from 'leaflet';

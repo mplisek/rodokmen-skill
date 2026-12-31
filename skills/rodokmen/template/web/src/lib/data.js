@@ -56,7 +56,7 @@ export const href = {
   line: (slug) => `/rod/${slug}/`,
   record: (key) => `/zdroj/${key}/`,
   place: (slug) => `/misto/${slug}/`,
-  dum: (id) => (dejiny.stavby?.[id] ? `/dum/${id}/` : `/domy/#${id}`),   // dům bez dějin má jen místo na mapě domů
+  dum: (id) => (dejiny.stavby?.[id] ? `/domy/${id}/` : `/domy/#${id}`),   // dům bez dějin má jen místo na mapě domů
 };
 
 /** Sortable number from dates like "12. 5. 1811", "3/1867", "12/1790", "1797". */

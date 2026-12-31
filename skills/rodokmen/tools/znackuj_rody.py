@@ -6,7 +6,7 @@ Použití: python3 -I tools/znackuj_rody.py <složka se stránkami> [--site web/
 Ve všech textových uzlech stránek (*.html) nahradí holý název rodu značkou: barevný kruh a název s odkazem na stránku rodu
 (stejný markup jako komponenta Rod.astro a export). Nemění text v odkazech, nadpisu stránky (h1), skriptech, stylech,
 formulářích, titulku ani v atributech a už hotové značky nechává. Nahrazuje jen přesný tvar názvu (první pád množného čísla),
-skloněné tvary ne. Názvy, barvy a adresy rodů bere z dat verze webu (site.json), takže je značka stejná ve všech verzích.
+skloněné tvary ne a příjmení ženy („Jan Novák“, „bratr Anny Novákové“) také ne. Názvy, barvy a adresy rodů bere z dat verze webu (site.json), takže je značka stejná ve všech verzích.
 Opakované spuštění nic nemění. Volá ho sestavení webu (scripts/build.mjs) po `astro build` a před `pagefind`.
 """
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); from prikazy import prikaz  # noqa: E402 – příkazy podle systému (tools/prikazy.py)
@@ -57,16 +57,19 @@ def main():
         print("značky rodů: žádné rody v datech, nic nedělám")
         return
     podle_nazvu = {r["name"]: r for r in rody}
-    pocet = [0]
+    pocet, krestni = [0], rh.krestni_jmena(site)
 
     def nahrad(text):
-        def jedna(m):
+        out, konec = [], 0
+        for m in rh.nazvy_rodu(rx, text, krestni):
             pocet[0] += 1
-            return znacka(podle_nazvu[m.group(0)])
-        return rx.sub(jedna, text)
+            out += [text[konec:m.start()], znacka(podle_nazvu[m.group(0)])]
+            konec = m.end()
+        return "".join(out) + text[konec:]
 
     def zmenene():
-        for cesta, puvodni in po_davkach(rh.cti, list(rh.html_soubory(slozka))):
+        # přihlašovací stránka je před bránou, odkaz na rod by z ní nikam nevedl
+        for cesta, puvodni in po_davkach(rh.cti, [f for f in rh.html_soubory(slozka) if os.path.basename(f) != rh.PRIHLASENI]):
             nove = bez_dvojiho_kruhu(rh.projdi(puvodni, nahrad))
             if nove != puvodni:
                 yield cesta, nove

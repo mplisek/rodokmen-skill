@@ -204,6 +204,27 @@ def navrh(dst, cek, jmeno, nova_zal, nova):
                       "zaloha": os.path.relpath(nova_zal, dst).replace(os.sep, "/")}
 
 
+PRESUNUTO = {"web/src/pages/dum/[id].astro": "web/src/pages/domy/[id].astro"}   # šablona soubor přejmenovala: starý → nový
+
+
+def presun(dst, cek):
+    """Soubory přejmenované v šabloně přejmenuje i v projektu a v uložené šabloně, ať vlastní úpravy jdou s nimi a sloučí se na novém
+    místě. Je-li už v projektu nový soubor, nic nedělá (starý ohlásí aktualizuj jako odstraněný ze šablony)."""
+    for stary, novy in PRESUNUTO.items():
+        cesty = [(os.path.join(dst, *k, *stary.split("/")), os.path.join(dst, *k, *novy.split("/"))) for k in ((), (SABLONA,))]
+        if mimo(dst, *(c for par in cesty for c in par)) or not os.path.isfile(cesty[0][0]) or os.path.lexists(cesty[0][1]):
+            continue
+        for z, na in cesty:
+            if os.path.isfile(z) and not os.path.lexists(na):
+                os.makedirs(os.path.dirname(na), exist_ok=True)
+                os.replace(z, na)
+                if not os.listdir(os.path.dirname(z)):
+                    os.rmdir(os.path.dirname(z))
+        if stary in cek:
+            cek[novy] = cek.pop(stary)
+        print(f"Přesunuto: {stary} → {novy}")
+
+
 def aktualizuj(src, dst, cast, jmena, zaloha, vysl, stary, cek):
     """Aktualizuje dst/cast podle tří verzí: původní šablona (dst/.skill_sablona/cast), projekt a nová šablona
     (soubory `jmena` ze src). Soubory, které nová šablona už nemá, jen hlásí. Uloženou šablonu posune jen tam, kde se
@@ -559,6 +580,7 @@ def main():
     if stary and not mimo(dst, prevod) and not kolize(dst, prevod):   # přerušený převod se příště dokončí jako převod
         zapis(prevod, b"")
     cek = nacti_cekajici(dst)
+    presun(dst, cek)
     aktualizuj(sablona_webu, dst, "web", soubory_webu, zaloha, vysl, stary, cek)
     tools = os.path.join(dst, "tools")
     os.makedirs(tools, exist_ok=True)

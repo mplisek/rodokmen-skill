@@ -1,5 +1,5 @@
 // Dějiny domu (data/stavby.py → src/data/stavby.json): rozdělení událostí k hospodářům a lidé domu, každý jednou.
-// Používá pages/dum/[id].astro. Roky v datech jsou text („asi 1840“, „před 1836“, „1846–1853“, prázdné = neznámé).
+// Používá pages/domy/[id].astro. Roky v datech jsou text („asi 1840“, „před 1836“, „1846–1853“, prázdné = neznámé).
 
 /** 1 adresa, 2 adresy, 5 adres */
 export const mnozne = (n, jedna, dve, pet) => `${n} ${n === 1 ? jedna : n > 1 && n < 5 ? dve : pet}`;

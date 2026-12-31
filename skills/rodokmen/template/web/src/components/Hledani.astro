@@ -12,7 +12,7 @@ const { okno = false } = Astro.props;
   import { hledej } from '../lib/hledani.js';
   type Polozka = { t: string; n: string; u: string; p?: string; r?: string };
 
-  const SKUPINY = [['lide', 'Lidé', 8], ['rody', 'Rody', 4], ['mista', 'Obce a domy', 6], ['pribehy', 'Příběhy', 4]] as const;
+  const SKUPINY = [['lide', 'Lidé', 8], ['rody', 'Rody', 4], ['mista', 'Obce a domy', 6], ['pribehy', 'Příběhy', 4], ['dokumenty', 'Dokumenty a fotografie', 4]] as const;
   const TEXTY = [['pribehy', 'V příbězích, zajímavostech a dějinách domů'], ['lide', 'Na stránkách lidí'], ['zapisy', 'V zápisech z matrik'], ['ostatni', 'Na dalších stránkách']] as const;
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   let seznam: Promise<Polozka[]> | null = null, pagefind: Promise<any> | null = null;

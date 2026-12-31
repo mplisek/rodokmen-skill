@@ -37,15 +37,16 @@ Co bývá zajímavé (všechno z jednoho skutečného rodokmenu):
 - Každý případ ověř v zápisu, nejisté vazby vynech nebo přiznej. Napiš, kolikrát z kolika známých, a ne proč: řada nedokazuje
   dědičnost ani příčinu.
 
-**Výběr na web:** má-li aspoň jeden oddíl řádek `Téma:`, web ukáže nejvýš 30 vybraných po tématech (první „Vzorce v rodině“
-a „Osudy, které se opakovaly“, pak 3–5 dalších) a ostatní sbalí na konec jako Další drobnosti. Pod nadpis:
+**Témata:** web ukáže vždy všechny zajímavosti. S řádkem `Téma:` je člení po tématech (první „Vzorce v rodině“ a „Osudy,
+které se opakovaly“, pak 3–5 dalších; bez tématu na konci jako Další drobnosti), jinak po rodech; uvnitř od nejstarší. Pod nadpis:
 
 ```markdown
 Téma: Vzorce v rodině
 Řada: jan-novak-1799 | školník; josef-novak-1831 | první s dekretem; karel-novak-1859 | řídící učitel
 ```
 
-`Řada:` (nepovinná) jsou lidé od nejstaršího, `slug | co se u něj stalo`. Text nejvýš 45 slov, vzorec a osud 80. Délky a řady hlídá
+`Řada:` (nepovinná) jsou lidé od nejstaršího, `slug | co se u něj stalo`. `Rok: 1820` doplň, jen když pro řazení nesedí první
+letopočet v textu. Vzorec a osud mají nejvýš 80 slov. Délky a řady hlídá
 `python3 -I tools/vzorce.py kontrola`. Dlouhou starou stránku nejdřív navrhni uživateli, témata doplň až po schválení.
 
 Styl: nadpis `## Krátký a zvědavý`, 2–5 vět, konkrétní data a místa, odkazy na osoby `[Jméno](/osoba/<slug>/)`.

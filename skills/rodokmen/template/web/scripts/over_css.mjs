@@ -30,8 +30,9 @@ function walk(d, koren) {
       continue;
     }
     if (!n.endsWith('.html') || n === 'prihlaseni.html') continue;
-    pages++;
     const html = readFileSync(p, 'utf8');
+    if (/^<!doctype html><title>Redirecting to: /i.test(html)) continue;   // přesměrování staré adresy (astro.config.mjs) styly nemá
+    pages++;
     const links = [...html.matchAll(/rel="stylesheet"[^>]*href="([^"]+)"|href="([^"]+\.css)"/g)].map((m) => m[1] || m[2]);
     if (!links.length) { bad.push(`${p} (bez odkazu na CSS)`); continue; }
     for (const l of links) {

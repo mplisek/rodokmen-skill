@@ -51,6 +51,41 @@ class Zaklad(unittest.TestCase):
         return self.nastroj("kontrola_webu.py")
 
 
+class JmenaLidi(Zaklad):
+    def znackuj(self, lines, people):
+        self.site.write_text(json.dumps({"lines": lines, "people": people}, ensure_ascii=False), encoding="utf-8")
+        r = subprocess.run([sys.executable, "-X", "utf8", str(TOOLS / "znackuj_rody.py"), str(self.d), "--site", str(self.site)],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_rod_v_jednotnem_cisle_nezasahne_jmena_ani_obrazek(self):
+        """Přístup s jinou výchozí osobou má rody pojmenované příjmením („Novák“)."""
+        svg = "<svg><text>Novák</text><a><title>Jan Novák</title></a></svg>"
+        self.stranka("a.html", f"<p>Jan Novák byl kovář. Rod Novák.</p>{svg}")
+        self.stranka("prihlaseni.html", "<p>Co dělal Novák?</p>")
+        self.znackuj({"novak": {"k": 8, "slug": "novak", "name": "Novák", "color": "#EFB45F"}}, {"a": {"name": "Jan Novák", "sex": "M"}})
+        t = (self.d / "a.html").read_text(encoding="utf-8")
+        self.assertIn(f"<p>Jan Novák byl kovář. Rod {znacka('novak', 'Novák')}.</p>{svg}", t)
+        self.assertNotIn("rod-znak", (self.d / "prihlaseni.html").read_text(encoding="utf-8"))
+
+    def test_kontrola_hlasi_znacku_v_obrazku(self):
+        self.stranka("a.html", f"<svg><text>{znacka()}</text></svg>")
+        r = subprocess.run([sys.executable, "-X", "utf8", str(TOOLS / "kontrola_webu.py"), str(self.d), "--site", str(self.site), "--bez-vazeb"],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("uvnitř obrázku svg", r.stdout + r.stderr)
+
+
+class PrijmeniZeny(Zaklad):
+    def test_prijmeni_zeny_v_padu_neni_rod(self):
+        self.site.write_text(json.dumps(dict(SITE, people={"a": {"name": "Anna Nováková", "sex": "F"}}), ensure_ascii=False), encoding="utf-8")
+        self.stranka("a.html", "<p>bratr Anny Novákové, manželky Novákové. Kováři Novákové z Lhoty.</p>")
+        r = subprocess.run([sys.executable, "-X", "utf8", str(TOOLS / "znackuj_rody.py"), str(self.d), "--site", str(self.site)],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = (self.d / "a.html").read_text(encoding="utf-8")
+        self.assertIn(f"<p>bratr Anny Novákové, manželky Novákové. Kováři {znacka()} z Lhoty.</p>", t)
+
+
 class Znackovani(Zaklad):
     def test_holy_nazev_se_nahradi_znackou(self):
         c = self.stranka("index.html", "<p>Rod Novákové žil v Holicích.</p>")

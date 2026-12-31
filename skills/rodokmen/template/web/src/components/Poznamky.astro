@@ -61,9 +61,13 @@ import { pristup } from '../lib/data.js';
   };
   const nacti = async () => {
     try {
-      const r = await fetch(`/api/poznamky?stranka=${encodeURIComponent(stranka)}`, { credentials: 'same-origin', cache: 'no-store' });
-      if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error(String(r.status));
-      vypis(await r.json());
+      // stránky domů byly dřív na /dum/…: připomínky odtud patří sem
+      const casti = await Promise.all([stranka, ...(/^\/domy\/./.test(stranka) ? [stranka.replace('/domy/', '/dum/')] : [])].map(async (s) => {
+        const r = await fetch(`/api/poznamky?stranka=${encodeURIComponent(s)}`, { credentials: 'same-origin', cache: 'no-store' });
+        if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error(String(r.status));
+        return (await r.json()) as Pozn[];
+      }));
+      vypis(casti.flat());
     } catch {
       seznam.replaceChildren(Object.assign(document.createElement('li'), { className: 'muted', textContent: 'Poznámky fungují jen na zveřejněném webu (Netlify).' }));
     }

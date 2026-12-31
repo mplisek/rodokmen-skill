@@ -1,0 +1,72 @@
+---
+// Lišta sbírky (Dokumenty, Zajímavosti, Osobnosti): řazení a obsah stránky. Sbírka je prvek [data-sbirka] s položkami
+// [data-polozka]; každá má data-<volba>="pořadí|nadpis oddílu" a data-rok. První volba je pořadí ze sestavení, funguje i bez
+// JavaScriptu; ostatní položky jen přeskládají. Volba zůstává v adrese (?razeni=…). Pravidla řazení: lib/razeni.js.
+const { volby } = Astro.props;   // [[id, název], …]
+---
+<div class="razeni" hidden>
+  {volby.length > 1 && <label>Seřadit <select name="razeni">{volby.map(([id, nazev]) => <option value={id}>{nazev}</option>)}</select></label>}
+  <nav class="chips razeni-obsah" aria-label="Oddíly na stránce"></nav>
+</div>
+
+<script>
+  import { skupiny } from '../lib/razeni.js';
+  const lista = document.querySelector<HTMLElement>('.razeni')!, box = document.querySelector<HTMLElement>('[data-sbirka]')!;
+  const vyber = lista.querySelector('select'), obsah = lista.querySelector('nav')!;
+  const polozky = [...box.querySelectorAll<HTMLElement>('[data-polozka]')];
+  const puvodni = [...box.childNodes], rodice = polozky.map((p) => p.parentElement!);
+  const vychozi = vyber?.options[0].value;
+
+  const nakresliObsah = () => {
+    const casti = [...box.querySelectorAll<HTMLElement>('[data-filtr-oddil]')].filter((o) => !o.hidden && o.id && o.querySelector('[data-polozka]'));
+    obsah.replaceChildren(...(casti.length > 1 ? casti : []).map((o) => {
+      const a = document.createElement('a');
+      a.className = 'chip'; a.href = `#${o.id}`;
+      a.textContent = `${o.dataset.nadpis ?? o.querySelector('h2, .zaj-tema')!.textContent!.trim()} (${o.querySelectorAll('[data-polozka]:not([hidden])').length})`;
+      return a;
+    }));
+  };
+  const serad = (podle?: string) => {
+    if (!podle || podle === vychozi) {
+      polozky.forEach((p, i) => rodice[i].append(p));
+      box.replaceChildren(...puvodni);
+    } else {
+      box.replaceChildren(...skupiny(polozky.map((el) => ({ el, klic: el.dataset[podle] ?? '99|Ostatní', rok: Number(el.dataset.rok) || 0 }))).map((s: any, i: number) => {
+        const oddil = document.createElement('section'), h = document.createElement('h2'), obal = document.createElement(box.dataset.obal || 'div');
+        oddil.id = `oddil-${podle}-${i + 1}`; oddil.className = 'sb-oddil'; oddil.dataset.filtrOddil = '';
+        h.textContent = s.nadpis; obal.className = box.dataset.obalTrida ?? '';
+        if (box.dataset.sbirka === 'serie') obal.dataset.serie = '';
+        obal.append(...s.clenove.map((c: any) => c.el));
+        oddil.append(h, obal);
+        return oddil;
+      }));
+    }
+    document.dispatchEvent(new CustomEvent('razeno'));   // filtr znovu schová prázdné oddíly
+    nakresliObsah();
+  };
+  lista.hidden = false;
+  const chci = new URLSearchParams(location.search).get('razeni');
+  if (vyber) {
+    if ([...vyber.options].some((o) => o.value === chci)) vyber.value = chci!;
+    vyber.addEventListener('change', () => {
+      const u = new URL(location.href);
+      if (vyber.value === vychozi) u.searchParams.delete('razeni'); else u.searchParams.set('razeni', vyber.value);
+      u.hash = '';
+      history.replaceState(null, '', u);
+      serad(vyber.value);
+    });
+  }
+  document.addEventListener('filtr', nakresliObsah);
+  if (vyber && vyber.value !== vychozi) {
+    serad(vyber.value);
+    if (location.hash.length > 1) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  } else nakresliObsah();
+</script>
+
+<style>
+  .razeni { margin: 0.8rem 0 1rem; }
+  .razeni select { margin-left: 0.4rem; }
+  .razeni-obsah { margin: 0.7rem 0 0; }
+  .razeni-obsah :global(.chip) { min-height: 1.75rem; }
+  .razeni-obsah:empty { display: none; }
+</style>
