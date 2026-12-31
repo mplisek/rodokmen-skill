@@ -10,6 +10,38 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## 0.13.1-fork.9 – 1. 1. 2027
+
+Formát dat projektu se nemění, přibyly jen nepovinné údaje u dokumentů a zajímavostí. **Stránky domů mají novou adresu** `/domy/…`, staré
+odkazy `/dum/…` přesměrují. Upravili jste si stránku domu? Aktualizace vaši úpravu přesune na nové místo.
+
+### Nové
+
+- Dokumenty jsou karty s malým náhledem, seřazené podle druhu, času nebo rodu, s filtrem. Otevřou se v prohlížeči s listováním šipkami
+  a přiblížením dvěma prsty; na každý jde poslat odkaz. Strany jednoho dokumentu jsou jedna karta. Dokumenty najde i hledání.
+- V `dokumenty.json` jde vyplnit `druh`, `datum`, `nazev`, `skupina` a `strana`; bez nich rozhoduje první letopočet v popisu.
+- Zajímavosti jsou vždy na webu všechny: po tématech, bez témat po rodech, uvnitř od nejstarší. Jdou přepnout na čas nebo rod
+  a filtrovat; rok jde upřesnit řádkem `Rok:`.
+- Osobnosti berou jen povolání samotného předka, od nejstaršího. Mistři a sedláci tam už nejsou, ukazují je Statistiky.
+- Stránka osoby začíná rodinou, fakta jsou v oddílu Život.
+- Filtr zůstává v adrese a po návratu zpět je vějíř tam, kde byl. Krátký vějíř vyplní plochu.
+- Deník má česká data, odkazy na zápisy a na mobilu záznamy pod sebou.
+- Výběrová pole a přepínače mají jeden vzhled. Menu funguje i bez JavaScriptu.
+- Ukázková rodina má dokumenty.
+
+### Opravy
+
+- V přístupu, který nemá vlastní názvy rodů, se vějíř na úvodu rozpadl a značka rodu se vkládala doprostřed jmen lidí.
+- Značka rodu se neplete do ženských příjmení („bratr Anny Novákové“) a na některých stránkách už nechybí.
+- Zápisy a úvod jsou na velkém rodokmenu zhruba poloviční a při načítání neposkakují.
+- Titulky stránek osob mají roky života, tlačítko Připomínka nezakrývá text a tlačítka se netisknou.
+
+### Návody
+
+- ZA Opava a AHMP Praha se čtou v prohlížeči přes doplněk Playwright, Claude in Chrome už není potřeba. Ověření a CAPTCHU řeší
+  uživatel; když ochrana nepustí ani jeho, pošle snímky obrazovky sám.
+- `cache.py z-chromu` hledá snímky i v profilu Playwrightu.
+
 ## 0.13.1-fork.8 – 31. 12. 2026
 
 Formát dat projektu se nemění. Mění se knihovny webu, po aktualizaci projektu proto spusťte ve `web/` `npm ci`.
