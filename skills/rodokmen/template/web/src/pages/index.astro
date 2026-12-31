@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import { stats, lines, href, config, linesTitle, zajimavostHref } from '../lib/data.js';
 import { getHeadings } from '../generated/zajimavosti.md';
-import fan from '../generated/fan.svg?raw';
 import Rod from '../components/Rod.astro';
 import LiniePoOtci from '../components/LiniePoOtci.astro';
 import FamilyMap from '../components/FamilyMap.astro';
@@ -95,7 +94,7 @@ const defaultStoryButton = config.maVicePribehu ? 'Prohlédnout příběhy' : 'P
   )}
 
   <h2>Rodokmen</h2>
-  <div class="fan-preview"><a class="cover" href="/vejir/" aria-label="Otevřít vějíř předků přes celou obrazovku"></a><Fragment set:html={fan} /></div>
+  <div class="fan-preview"><a class="cover" href="/vejir/" aria-label="Otevřít vějíř předků přes celou obrazovku"></a><img src="/vejir-nahled.svg" alt="" width="520" height="520" loading="lazy" /></div>
   <p><a class="btn" href="/vejir/">Otevřít vějíř předků přes celou obrazovku →</a> <a href="/predci/" style="margin-left:1rem;display:inline-block;padding:0.4rem 0">nebo seznam všech předků</a></p>
 </Base>
 

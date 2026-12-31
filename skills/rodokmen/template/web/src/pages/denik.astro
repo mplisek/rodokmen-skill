@@ -4,22 +4,38 @@ import { Content } from '../generated/denik.md';
 import { stranky } from '../lib/data.js';
 const je = !stranky || stranky.denik;   // přístup bez práva denik (nebo prázdný deník)
 ---
-<Base title="Výzkumný deník" wide>
+<Base title="Výzkumný deník" wide="sloupec">
   <h1>Výzkumný deník</h1>
   {!je && <p>Deník v této verzi webu není. Co zatím nevíme, najdete na stránce <a href="/hledame/">Co hledáme</a>.</p>}
   {je && <>
   <p class="lead">Každé hledání v matrikách – kde, co, s jakým výsledkem. I neúspěšná hledání jsou důležitá: říkají, kde už hledat nemusíme.</p>
   <div class="denik-nastroje">
     <input type="search" id="denik-hledat" placeholder="Hledat v deníku (jméno, obec, kniha, rok…)" aria-label="Hledat v deníku" />
-    <button type="button" id="denik-razeni" class="btn" aria-live="polite"></button>
+    <button type="button" id="denik-razeni" aria-live="polite"></button>
     <span id="denik-pocet" class="small muted"></span>
   </div>
   <div class="table-box small" id="denik-tabulka" tabindex="0" role="region" aria-label="Badatelský deník"><Content /></div>
   </>}
-  <style>
+  <style is:global>
     .denik-nastroje { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 1rem; }
     .denik-nastroje input { flex: 1 1 18rem; max-width: 32rem; padding: 0.55rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
-    .denik-nastroje button { cursor: pointer; font: inherit; }
+    .denik-nastroje button { min-height: 2.5rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; }
+    .denik-nastroje button:hover { background: var(--accent-soft); }
+    #denik-tabulka td:nth-child(2) { white-space: nowrap; }
+    #denik-tabulka td { overflow-wrap: anywhere; }
+    /* na mobilu záznam pod sebou, ne tabulka posouvaná do strany */
+    @media (max-width: 760px) {
+      #denik-tabulka thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #denik-tabulka :is(table, tbody, tr:not([hidden]), td) { display: block; min-width: 0; }
+      #denik-tabulka tr { padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--line); }
+      #denik-tabulka td { padding: 0.1rem 0; border: 0; }
+      #denik-tabulka :is(td:first-child, td:empty) { display: none; }
+      #denik-tabulka td:nth-child(3) { font-weight: 600; }
+      #denik-tabulka td:not(:empty)::before { color: var(--muted); font-weight: 400; }
+      #denik-tabulka td:nth-child(4):not(:empty)::before { content: 'Rozsah: '; }
+      #denik-tabulka td:nth-child(5):not(:empty)::before { content: 'Hledáno: '; }
+      #denik-tabulka td:nth-child(6):not(:empty)::before { content: 'Výsledek: '; }
+    }
   </style>
   <script>
     const box = document.getElementById('denik-tabulka');

@@ -46,6 +46,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
     ))}
   </div>
 
+  {st.povolani.length > 0 && <>
   <h2>Čím se živili</h2>
   <p class="muted">Povolání předků tak, jak je zapsal farář (u každého počítáno jednou, u žen jen tam, kde je povolání uvedeno).</p>
   <div class="stack">
@@ -61,7 +62,9 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
       </details>
     ))}
   </div>
+  </>}
 
+  {st.mista.length > 0 && <>
   <h2>Kde se narodili</h2>
   <div class="bars">
     {st.mista.map((m) => (
@@ -72,7 +75,9 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
       </div>
     ))}
   </div>
+  </>}
 
+  {(allWed.length > 0 || st.snatek_mesice.some((m) => m.count)) && <>
   <h2>Svatby</h2>
   <div class="grid2x2">
     <div class="card">
@@ -113,7 +118,9 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
       </div>
     ))}
   </div>
+  </>}
 
+  {(rv.M.prumer || rv.F.prumer || st.nemanzelske.length > 0 || st.legitimace.length > 0) && <>
   <h2>Rodiče a děti</h2>
   <div class="grid2">
     <div class="card">
@@ -132,6 +139,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
         V 19. století to na vesnici nebylo nic výjimečného: ke sňatku bylo potřeba svolení vrchnosti i peníze na usedlost.</p>
     </div>}
   </div>
+  </>}
 
   <h2>Jak dlouho žili</h2>
   {st.doziti.list.length ? (
@@ -164,6 +172,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
   </ul>
   </>}
 
+  {st.zapisy_druh.length > 0 && <>
   <h2>Odkud to víme</h2>
   <div class="grid2">
     <div class="card"><h3>Druhy zápisů</h3>
@@ -182,6 +191,7 @@ const rodColor = (r) => lines?.[r.rod]?.color || 'var(--accent)';
       </div>
     </div>
   </div>
+  </>}
 </Base>
 
 <style>

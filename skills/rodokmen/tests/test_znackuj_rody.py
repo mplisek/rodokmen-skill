@@ -68,6 +68,11 @@ class JmenaLidi(Zaklad):
         self.assertIn(f"<p>Jan Novák byl kovář. Rod {znacka('novak', 'Novák')}.</p>{svg}", t)
         self.assertNotIn("rod-znak", (self.d / "prihlaseni.html").read_text(encoding="utf-8"))
 
+    def test_mensi_nez_ve_stylu_nevypne_znackovani(self):
+        self.stranka("a.html", "<style>@media (width<=760px){a{color:red}}</style><script>if(a<b)c()</script><p>Rod Novákové.</p>")
+        self.znackuj(SITE["lines"], {})
+        self.assertIn(f"<p>Rod {znacka()}.</p>", (self.d / "a.html").read_text(encoding="utf-8"))
+
     def test_kontrola_hlasi_znacku_v_obrazku(self):
         self.stranka("a.html", f"<svg><text>{znacka()}</text></svg>")
         r = subprocess.run([sys.executable, "-X", "utf8", str(TOOLS / "kontrola_webu.py"), str(self.d), "--site", str(self.site), "--bez-vazeb"],

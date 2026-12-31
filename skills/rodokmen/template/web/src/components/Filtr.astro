@@ -2,9 +2,9 @@
 // Filtr dlouhého seznamu (Zápisy, Domy, Dokumenty, Zajímavosti, Osobnosti): text, u zápisů i rod a období. Řádky jsou prvky s [data-filtr] (hledaný text navíc
 // k textu řádku) a volitelně data-rody="slug slug" a data-rok; prázdný oddíl [data-filtr-oddil] se schová.
 // Po každé změně pošle událost „filtr“ s množinou viditelných prvků (mapa domů podle ní skryje značky).
-const { popis, placeholder, rody = [], roky = false } = Astro.props;
+const { popis, placeholder, rody = [], roky = false, texty } = Astro.props;   // texty = JSON { data-klic: [další hledaný text] }, načte se při psaní
 ---
-<form class="filtr" role="search" aria-label={popis} autocomplete="off">
+<form class="filtr" role="search" aria-label={popis} autocomplete="off" data-texty={texty}>
   <input type="search" name="text" placeholder={placeholder} aria-label={placeholder} />
   {rody.length > 1 && <select name="rod" aria-label="Rod"><option value="">Všechny rody</option>{rody.map((r) => <option value={r.slug}>{r.name}</option>)}</select>}
   {roky && <span class="filtr-roky"><input type="number" name="od" placeholder="od roku" aria-label="Od roku" min="1500" max="2100" /><span aria-hidden="true">–</span><input type="number" name="do" placeholder="do roku" aria-label="Do roku" min="1500" max="2100" /></span>}
@@ -33,9 +33,31 @@ const { popis, placeholder, rody = [], roky = false } = Astro.props;
     zrusit.hidden = !aktivni;
     document.dispatchEvent(new CustomEvent('filtr', { detail: new Set(radky.filter((r) => !r.el.hidden).map((r) => r.el)) }));
   };
-  form.addEventListener('input', filtruj);
+  // hledá se i v dlouhých textech, které na stránce nejsou
+  let nacteno = false;
+  (form.elements.namedItem('text') as HTMLInputElement).addEventListener('input', async () => {
+    if (nacteno || !form.dataset.texty) return;
+    nacteno = true;
+    try {
+      const t: Record<string, string[]> = await (await fetch(form.dataset.texty)).json();
+      for (const r of radky) if (r.el.dataset.klic && t[r.el.dataset.klic]) r.text += norm(` ${t[r.el.dataset.klic].join(' ')}`);
+      filtruj();
+    } catch { nacteno = false; }
+  });
+  // filtr zůstává v adrese: po návratu zpět je tu znovu a jde poslat
+  const pole = [...form.elements].filter((e): e is HTMLInputElement | HTMLSelectElement => 'name' in e && !!e.name);
+  const zAdresy = () => { const q = new URLSearchParams(location.search); for (const e of pole) if (q.has(e.name)) e.value = q.get(e.name)!; if (q.get('text')) (form.elements.namedItem('text') as HTMLInputElement).dispatchEvent(new Event('input')); };
+  const doAdresy = () => {
+    const u = new URL(location.href);
+    for (const e of pole) if (e.value.trim()) u.searchParams.set(e.name, e.value.trim()); else u.searchParams.delete(e.name);
+    if (u.href !== location.href) history.replaceState(history.state, '', u);
+  };
+  let cekani = 0;
+  zAdresy();
+  form.addEventListener('input', () => { filtruj(); clearTimeout(cekani); cekani = window.setTimeout(doAdresy, 250); });
+  addEventListener('pagehide', doAdresy);
   form.addEventListener('submit', (e) => e.preventDefault());
-  form.addEventListener('reset', () => setTimeout(filtruj));
+  form.addEventListener('reset', () => setTimeout(() => { filtruj(); doAdresy(); }));
   document.addEventListener('razeno', filtruj);   // components/Razeni.astro
   addEventListener('pageshow', filtruj);   // prohlížeč může po návratu vyplnit pole sám
 </script>

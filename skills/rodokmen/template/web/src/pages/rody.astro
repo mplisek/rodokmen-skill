@@ -8,6 +8,7 @@ const list = Object.values(lines).sort((a, b) => a.k - b.k);
   <h1>{linesTitle(list.length)}</h1>
   <p class="lead">Rodokmen se větví nejvýš do osmi rodů: po mužské linii začíná rod dědečkem, u babiček až jejich rodiči (pradědečkem a prababičkou). Každý rod je jedna z těchto větví se všemi svými předky.</p>
   {list.length === 0 && <p>Rody se ukážou, až budou v rodokmenu známí pradědečkové a prababičky.</p>}
+  {list.length > 0 && <>
   <h2>Po otci</h2>
   <div class="grid2">
     {list.filter((l) => l.k < 12).map((l) => (
@@ -28,4 +29,5 @@ const list = Object.values(lines).sort((a, b) => a.k - b.k);
       </a>
     ))}
   </div>
+  </>}
 </Base>

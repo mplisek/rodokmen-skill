@@ -208,6 +208,13 @@ def udalosti_mist(udalosti, mista):
     return out
 
 
+def denik_pro_web(text, recs):
+    """Tabulka deníku pro web: datum česky, klíč zápisu, který na webu je, jako odkaz s jeho názvem."""
+    text = re.sub(r"(?m)^(\|[^|\n]*\| )(\d{4})-(\d\d)-(\d\d)(?= )", lambda m: f"{m[1]}{int(m[4])}. {int(m[3])}. {m[2]}", text)
+    nazev = lambda k: re.sub(r"[\[\]|]", " ", str(recs[k].get("title") or "zápis"))   # noqa: E731
+    return re.sub(r"(?<![\w/\[(.-])[a-z0-9]+(?:_[a-z0-9]+)+(?![\w/.-])", lambda m: f"[{nazev(m[0])}](/zdroj/{m[0]}/)" if m[0] in recs else m[0], text)
+
+
 def rok_zajimavosti(telo, rok=""):
     """Rok pro řazení zajímavosti: řádek „Rok:“, jinak první letopočet v textu; 0 = bez data."""
     m = re.search(r"\b(1[0-9]\d\d|20\d\d)\b", rok) or re.search(r"\b(1[4-9]\d\d|20\d\d)\b", re.sub(r"\]\([^)]*\)|<[^>]+>", " ", telo))
@@ -2200,6 +2207,8 @@ def main():
             text = filtr_oddilu(text, dst == "otazky.md")
         elif not vidi_denik:   # zbývá denik.md
             text = ""
+        else:
+            text = denik_pro_web(text, recs)
         if dst in ("otazky.md", "dotazy.md"):
             hledame_md[dst] = text   # filtrovaný podle přístupu, ještě s komentáři <!-- rody --> a <!-- ceka -->
         if dst == "zajimavosti.md":

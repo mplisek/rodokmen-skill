@@ -2,7 +2,7 @@
 // Přepínač „jen roky / celá data“ u tabulek osob (Předci, Rod). Volba platí pro celý web a pamatuje se v prohlížeči
 // (localStorage, když jde). Tabulky jsou v obalu <div data-zobrazeni="roky">, buňka má obě podoby: .v-roky a .v-data.
 ---
-<div class="view-switch" role="group" aria-label="Zobrazení dat">
+<div class="view-switch prepinac" role="group" aria-label="Zobrazení dat">
   <span class="small muted">Zobrazit Život:</span>
   <button type="button" data-view="roky" aria-pressed="true">jen roky</button>
   <button type="button" data-view="data" aria-pressed="false">celá data</button>
@@ -25,8 +25,6 @@
 
 <style is:global>
   .view-switch { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 1rem; }
-  .view-switch button { font: inherit; font-size: 0.88rem; min-height: 2rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: inherit; cursor: pointer; }
-  .view-switch button[aria-pressed='true'] { background: var(--hlavicka); color: #fff; border-color: var(--hlavicka); }
   [data-zobrazeni] .nowrap { white-space: nowrap; }
   [data-zobrazeni] .d-cast { display: block; }   /* celá data: narození a úmrtí pod sebou */
   [data-zobrazeni='data'] .v-roky, [data-zobrazeni='roky'] .v-data { display: none; }

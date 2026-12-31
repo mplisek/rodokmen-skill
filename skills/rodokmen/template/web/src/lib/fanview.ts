@@ -41,6 +41,7 @@ const showLayer = (el: HTMLElement, on: boolean) => { el.style.visibility = on ?
 
 export class FanView {
   readonly home: Box;
+  fit: Box;                          // co ukáže „Celý“: známí předci (krátký vějíř by se v celé kresbě ztratil)
   private vb: Box;
   private shown: Box;                // výřez, na který je nastavený viewBox živého SVG
   private art: HTMLImageElement | null = null;   // kresba vějíře jako obrázek (zdroj podkladu i dlaždic)
@@ -57,6 +58,7 @@ export class FanView {
   constructor(private stage: HTMLElement, private svg: SVGSVGElement, accelerate: boolean) {
     const v = svg.viewBox.baseVal;
     this.home = { x: v.x, y: v.y, w: v.width, h: v.height };
+    this.fit = this.home;
     this.vb = { ...this.home };
     this.shown = { ...this.home };
     this.tile = document.createElement('canvas');
@@ -96,7 +98,10 @@ export class FanView {
     this.settle();
   }
 
-  reset() { this.show(this.home); }
+  reset() { this.show(this.fit); }
+
+  /** Výřez, který je právě vidět (návrat na stránku ho obnoví). */
+  get view(): Box { return { ...this.vb }; }
 
   /** Ukázat nalezené políčko tak, aby šlo jméno přečíst. */
   showSegment(box: Box, font: number) { this.show(aroundSegment(box, font, this.home, this.area)); }

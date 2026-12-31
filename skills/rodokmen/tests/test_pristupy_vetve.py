@@ -270,7 +270,10 @@ class PristupyVetve(unittest.TestCase):
         self.assertTrue(self.vse["stranky"]["denik"])
         self.assertTrue(self.site["stary"]["pristup"]["prava"]["texty"])
         self.assertEqual({k for k, t in self.denik.items() if t.strip()}, {"vse", "vb"})
-        self.assertEqual(self.denik["vb"], self.denik["vse"])
+        # stejné záznamy; odkaz na zápis má jen přístup, který ho vidí, jinak zůstane klíč
+        self.assertEqual(re.sub(r"\[[^\]]*\]\(/zdroj/([^)/]+)/\)", r"\1", self.denik["vse"]), re.sub(r"\[[^\]]*\]\(/zdroj/([^)/]+)/\)", r"\1", self.denik["vb"]))
+        for klic in re.findall(r"\(/zdroj/([^)/]+)/\)", self.denik["vb"]):
+            self.assertIn(klic, {r["key"] for r in self.site["vb"]["records"]})
         self.assertEqual({k for k, s in self.site.items() if s["stranky"]["denik"]}, {"vb"})
 
     # --- 10. stránky ---

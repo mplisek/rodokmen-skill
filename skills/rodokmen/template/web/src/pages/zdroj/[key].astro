@@ -13,7 +13,7 @@ const r = records[Astro.params.key];
 const domById = Object.fromEntries(domyData.domy.map((d) => [d.id, d]));
 const recDomy = (domyData.zapisy[r.key] || []).map((id) => domById[id]).filter(Boolean);
 ---
-<Base title={r.title} wide>
+<Base title={r.title}>
   <p class="crumbs"><a href="/zapisy/">Zápisy z matrik</a> · <span class="kind">{r.kindName}</span></p>
   <h1>{r.title}</h1>
   <p class="lead">{r.summary}</p>

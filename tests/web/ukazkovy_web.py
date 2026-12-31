@@ -120,6 +120,8 @@ def main(tmp, cast):
         over(all(f"/domy/{k}" in cti(dist, "dum", k, "index.html") for k in dejiny), "dům: stará adresa /dum/ přesměruje")
         over("Ve vsi hořelo" in cti(dist, "osoba", "jan-novak-1824", "index.html"), "osoba: místní událost z web.json")
         zapisy, s_obrazkem = cti(dist, "zapisy", "index.html"), next(r["key"] for r in data["records"] if r["img"])
+        prepisy = json.loads(cti(dist, "prepisy.json"))
+        over(set(prepisy) == {r["key"] for r in data["records"] if r.get("orig")} and not any(x[0] in zapisy for x in prepisy.values()), "Zápisy: přepisy jsou zvlášť, ne v HTML")
         over(zapisy.count("data-filtr=") == len(data["records"]) and 'class="filtr"' in zapisy, "Zápisy: filtr a každý zápis v něm")
         over("data-prohlizec" in cti(dist, "zdroj", s_obrazkem, "index.html") and 'class="pz"' in cti(dist, "zdroj", s_obrazkem, "index.html"), "zápis: prohlížeč snímku")
         over("/strom/" not in cti(dist, "index.html") and not os.path.exists(os.path.join(dist, "strom")), "stránka Strom není")

@@ -117,6 +117,13 @@ class Export(unittest.TestCase):
         self.assertEqual(export_web.rok_zajimavosti("roku 1820", " 1650"), 1650)
         self.assertEqual(export_web.rok_zajimavosti("čp. 12"), 0)
 
+    def test_denik_pro_web(self):
+        t = "| 1 | 2026-01-05 | ARON | – | křest | nalezeno | rok 1850-1860 | lhota_krest_jan_1850 | https://x.cz/lhota_krest_jan_1850 |\n| 2 | 2026-11-14 | B | cizi_zapis_1 | | | | | |"
+        w = export_web.denik_pro_web(t, {"lhota_krest_jan_1850": {"title": "Křest Jana"}})
+        self.assertIn("| 1 | 5. 1. 2026 |", w)
+        self.assertIn("| [Křest Jana](/zdroj/lhota_krest_jan_1850/) | https://x.cz/lhota_krest_jan_1850 |", w)
+        self.assertIn("| 2 | 14. 11. 2026 | B | cizi_zapis_1 |", w)   # zápis, který přístup nevidí, odkaz nedostane
+
     def test_dokument_webu_nepusti_citliva_pole(self):
         d = dict(img="x_neexistuje", popis="P", druh="dopis", datum="1916", autor="A", rc=[1], zacerneno=[1], soukrome=True, pristupy=["a"], skupina="")
         self.assertEqual(export_web.dokument_webu(d), dict(img="x_neexistuje", caption="P", nahled=True, druh="dopis", datum="1916"))

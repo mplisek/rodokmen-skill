@@ -11,7 +11,10 @@ SKIP_ZNACKOVANI = frozenset({"a", "script", "style", "title", "textarea", "optio
 PRIHLASENI = "prihlaseni.html"   # značky rodů nemá
 SKIP_JEN_KOD = frozenset({"script", "style", "noscript", "template"})
 ZNACKA_OTEVRENI = re.compile(r"<span\b[^>]*\bclass=\"[^\"]*\brod-znak\b[^\"]*\"", re.I)
-TOKENY = re.compile(r"(<!--.*?-->|<[^>]+>)", re.S)
+# skript a styl jsou jeden kus: „(width<=760px)“ v nich není začátek značky
+BLOK_KODU = r"<(?:script|style)\b[^>]*>.*?</(?:script|style)\s*>"
+TOKENY = re.compile(rf"(<!--.*?-->|{BLOK_KODU}|<[^>]+>)", re.S | re.I)
+JE_BLOK_KODU = re.compile(BLOK_KODU, re.S | re.I)
 NAZEV_TAGU = re.compile(r"<(/?)\s*([a-zA-Z][\w:-]*)")
 
 
@@ -64,7 +67,7 @@ def projdi(html, fn_text, skip=SKIP_ZNACKOVANI, preskoc_znacku=True):
     for i, cast in enumerate(TOKENY.split(html)):
         if i % 2:   # značka nebo komentář
             out.append(cast)
-            if cast.startswith("<!--"):
+            if cast.startswith("<!--") or JE_BLOK_KODU.fullmatch(cast):
                 continue
             m = NAZEV_TAGU.match(cast)
             if not m:

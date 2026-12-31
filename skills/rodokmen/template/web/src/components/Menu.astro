@@ -45,6 +45,10 @@ const uvod = path === '/' ? 'page' : undefined;
     </div>
   ))}
 </nav>
+<noscript>
+  <style is:inline>.mn, .mn-otevrit { display: none !important; } .mn-bez a { color: inherit; margin-right: 1rem; display: inline-block; padding: 0.3rem 0; }</style>
+  <nav class="mn-bez" aria-label="Hlavní menu"><a href="/">Úvod</a>{skupiny.flatMap((s) => s.polozky).map((p) => <a href={p.url}>{p.nazev}</a>)}</nav>
+</noscript>
 {path !== '/hledat/' && (
   <dialog class="mn-okno" aria-label="Hledat v rodokmenu">
     <button class="mn-zavrit" type="button">Zavřít</button>

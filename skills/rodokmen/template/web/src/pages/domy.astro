@@ -25,7 +25,7 @@ const JIST = {
 };
 const payload = JSON.stringify({ domy, rody, jist: JIST, stavby: kratce });
 ---
-<Base title="Domy předků" wide>
+<Base title="Domy předků" wide="sloupec">
   <h1>Domy, kde předci žili</h1>
   {domy.length === 0 && <p class="lead">Zatím tu nejsou žádné domy.</p>}
   {/* domy přidá výstup skillu stare-adresy (data/domy/domy.geojson); bez nich je stránka skrytá z menu */}

@@ -19,21 +19,21 @@ const rejstriku = list.filter((r) => r.index).length;
   <p class="lead">Všech {list.length} zápisů, na kterých rodokmen stojí – podle události a v každé chronologicky. U každého je výřez snímku s vyznačeným místem, plné rozlišení a odkaz do archivu. Co v matrikách zatím chybí nebo si odporuje, najdete v přehledu <a href="/hledame/">co ještě hledáme</a>.</p>
   {rejstriku > 0 && <p class="small muted"><span class="kind kind-index">rejstřík</span> = jen položka abecedního rejstříku (jméno, datum, dům a odkaz do knihy). Samotný zápis s rodiči a kmotry jsme nečetli – kniha často není online.</p>}
   <p class="chips">{skupiny.map((g) => <a class="chip" href={`#${kotva(g.k)}`}>{g.rows[0].kindName} ({g.rows.length})</a>)}</p>
-  {list.length > 10 && <Filtr popis="Filtr zápisů" placeholder="Jméno, obec nebo svazek" rody={rody} roky />}
+  {list.length > 10 && <Filtr popis="Filtr zápisů" placeholder="Jméno, obec nebo svazek" rody={rody} roky texty="/prepisy.json" />}
   {skupiny.map((g) => (
-    <section id={kotva(g.k)} data-filtr-oddil>
+    <section id={kotva(g.k)} data-filtr-oddil class={g.rows.length > NAJEDNOU ? 'kratky' : undefined}>
       <h2>{g.rows[0].kindName} <span class="small muted">({g.rows.length})</span></h2>
       <div class="table-box zapisy"><table>
         <thead><tr><th>Datum</th><th>Zápis</th><th>Týká se</th></tr></thead>
         <tbody>
           {g.rows.map((r, i) => (
-            <tr class={i >= NAJEDNOU ? 'dalsi' : undefined} data-filtr={r.summary} data-rody={rodyZapisu(r).join(' ')} data-rok={(String(r.date).match(/\d{4}/) || [''])[0]}>
+            <tr class={i >= NAJEDNOU ? 'dalsi' : undefined} data-filtr={r.summary} data-klic={r.orig ? r.key : undefined} data-rody={rodyZapisu(r).join(' ')} data-rok={(String(r.date).match(/\d{4}/) || [''])[0]}>
               <td class="small z-datum">{r.date}</td>
               <td><a href={href.record(r.key)}>{r.title}</a>{r.index && <> <span class="kind kind-index">rejstřík</span></>}<div class="small muted">{r.volume || r.vdesc}</div>
                 {r.orig && (
                   <details class="transcript">
                     <summary>Text z matriky a překlad</summary>
-                    <div class="tr-grid"><div><h3>Přepis originálu</h3><p class="tr-orig">{r.orig}</p></div><div><h3>Překlad</h3><p class="tr-cs">{r.cs}</p></div></div>
+                    <div class="tr-grid"><a href={href.record(r.key)}>Přepis je na stránce zápisu</a></div>
                   </details>
                 )}
               </td>
@@ -42,7 +42,7 @@ const rejstriku = list.filter((r) => r.index).length;
           ))}
         </tbody>
       </table></div>
-      {g.rows.length > NAJEDNOU && <button type="button" class="vic" data-vic hidden>Ukázat dalších {g.rows.length - NAJEDNOU}</button>}
+      {g.rows.length > NAJEDNOU && <button type="button" class="vic" data-vic>Ukázat dalších {g.rows.length - NAJEDNOU}</button>}
     </section>
   ))}
 </Base>
@@ -51,24 +51,38 @@ const rejstriku = list.filter((r) => r.index).length;
   // dlouhý oddíl ukáže první zápisy a tlačítko; s filtrem (components/Filtr.astro) jsou vidět všechny nalezené
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-vic]')) {
     const oddil = b.closest('section')!;
-    oddil.classList.add('kratky');
-    b.hidden = false;
     b.addEventListener('click', () => {
       oddil.classList.remove('kratky');
       b.remove();
       oddil.querySelector<HTMLElement>('tr.dalsi a')?.focus();
     });
   }
+  // přepis a překlad se doplní při prvním rozbalení
+  let texty: Promise<Record<string, [string, string]>> | undefined;
+  document.querySelectorAll<HTMLDetailsElement>('.zapisy details').forEach((d) => d.addEventListener('toggle', async () => {
+    const box = d.querySelector<HTMLElement>('.tr-grid')!, klic = d.closest<HTMLElement>('tr')!.dataset.klic!;
+    if (!d.open || box.dataset.hotovo) return;
+    try {
+      const t = (await (texty ??= fetch('/prepisy.json').then((r) => (r.ok ? r.json() : Promise.reject(r.status)))))[klic];
+      box.replaceChildren(...[['Přepis originálu', 'tr-orig', t[0]], ['Překlad', 'tr-cs', t[1]]].map(([nadpis, trida, text]) => {
+        const cast = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p');
+        h.textContent = nadpis; p.className = trida; p.textContent = text ?? '';
+        cast.append(h, p);
+        return cast;
+      }));
+      box.dataset.hotovo = '1';
+    } catch { texty = undefined; }   // zůstane odkaz na stránku zápisu
+  }));
   const vse = document.querySelectorAll('[data-filtr]').length;
   document.addEventListener('filtr', (e) => document.body.classList.toggle('filtruje', (e as CustomEvent<Set<Element>>).detail.size < vse));
 </script>
 
-<style>
+<style is:global>
   .z-datum { white-space: nowrap; }
   .vic { font: inherit; min-height: 2.75rem; margin: 0.6rem 0 0; padding: 0 1rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: var(--accent); cursor: pointer; }
   .vic:hover { background: var(--accent-soft); }
   @media screen {   /* v tisku jsou všechny */
-    :global(body:not(.filtruje) .kratky tr.dalsi), :global(body.filtruje) .vic { display: none !important; }
+    .js body:not(.filtruje) .kratky tr.dalsi, body.filtruje .vic, html:not(.js) .vic { display: none !important; }
   }
   /* na mobilu zápis přes celou šířku: datum, název a kniha, pod tím koho se týká */
   @media (max-width: 760px) {

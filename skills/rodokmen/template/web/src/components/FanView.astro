@@ -52,12 +52,27 @@ const choices = Object.values(people).filter((p) => p.fan)
   const ramecek = (a: SVGAElement) => (a.lastElementChild as SVGGraphicsElement).getBBox();
   const ukaz = (a: SVGAElement) => { const b = ramecek(a); fan.showSegment({ x: b.x, y: b.y, w: b.width, h: b.height }, Number(a.dataset.f)); };
 
+  // krátký vějíř vyplní plochu: celek = políčka známých předků s okrajem, ne celá kresba s prázdnými generacemi
+  const obal = (a: SVGAElement[]) => {
+    const b = a.map(ramecek), x = Math.min(...b.map((r) => r.x)), y = Math.min(...b.map((r) => r.y));
+    return { x, y, w: Math.max(...b.map((r) => r.x + r.width)) - x, h: Math.max(...b.map((r) => r.y + r.height)) - y };
+  };
+  if (odkazy.length) {
+    const o = obal(odkazy), strana = Math.max(o.w, o.h, fan.home.w * 0.3) * 1.12;
+    if (strana < fan.home.w * 0.75) {
+      fan.fit = { x: o.x + o.w / 2 - strana / 2, y: o.y + o.h / 2 - strana / 2, w: strana, h: strana };
+      fan.reset();
+    }
+  }
+
   // na mobilu by celý vějíř byl nečitelný: začne přiblížený na osobu, rodiče a prarodiče (zbytek ukáže „Celý“ nebo oddálení)
   if (stage.clientWidth < 600 && odkazy.length > 7) {
-    const b = odkazy.slice(0, 7).map(ramecek);
-    const x = Math.min(...b.map((r) => r.x)), y = Math.min(...b.map((r) => r.y));
-    fan.show({ x, y, w: Math.max(...b.map((r) => r.x + r.width)) - x, h: Math.max(...b.map((r) => r.y + r.height)) - y });
+    fan.show(obal(odkazy.slice(0, 7)));
   }
+
+  // po návratu z osoby zpět je vějíř tam, kde byl
+  if (history.state?.vejir) fan.show(history.state.vejir);
+  stage.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) history.replaceState({ ...history.state, vejir: fan.view }, ''); });
 
   // kolečko jako na mapách: samotné posouvá stránku, s Ctrl/⌘ (nebo dvěma prsty na touchpadu) přibližuje
   const hint = document.querySelector<HTMLElement>('.fan-hint')!;

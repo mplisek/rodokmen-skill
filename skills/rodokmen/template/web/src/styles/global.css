@@ -51,6 +51,10 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
    na široké stránce text nezalamuje v polovině – omezení .lead/.prose/.next-step tam neplatí */
 main.wide { max-width: none; }
 main.wide :is(.lead, .prose, .next-step) { max-width: none; }
+main.wide.sloupec > :is(h1, h2, p, details, .filtr, .denik-nastroje, .fmap-legend, .dlegend) { max-width: 1008px; margin-inline: auto; }
+/* přepínač zobrazení a pořadí */
+.prepinac button { font: inherit; font-size: 0.88rem; min-height: 2rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.prepinac button[aria-pressed='true'] { background: var(--hlavicka); border-color: var(--hlavicka); color: #fff; }
 .site-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem; border-top: 1px solid var(--line); }
 
 .lead { font-size: 1.1rem; color: var(--muted); }
@@ -65,6 +69,7 @@ main.wide :is(.lead, .prose, .next-step) { max-width: none; }
 .chip .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; display: inline-block; }
 /* rod: barevný kruh + název (komponenta Rod.astro i Markdown z exportu); víc rodů vedle sebe odděluje mezera */
 .rod-znak { display: inline-flex; align-items: center; gap: 0.35rem; }
+.rod-znak a, .crumbs a, .person-link { padding-block: 0.22rem; }   /* dotyková plocha aspoň 24 px */
 .rod-znak .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; display: inline-block; flex: none; }
 .rod-znak:has(+ .rod-znak) { margin-right: 0.8rem; }   /* vpravo, ať značka po zalomení řádku není odsazená */
 .st-doc { background: #e3f0e3; color: var(--doc); }
@@ -218,7 +223,7 @@ main.full { max-width: none; padding: 0; }
 .btn { display: inline-block; background: #3b2e22; color: #fbf3e6; text-decoration: none; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; margin-top: 0.5rem; }
 .btn:hover { background: #5a4632; color: #fff; }
 .fan-preview { display: block; max-width: 520px; margin: 0 auto; }
-.fan-preview svg { width: 100%; height: auto; pointer-events: none; }
+.fan-preview img { display: block; width: 100%; height: auto; pointer-events: none; }
 @media (max-width: 760px) { .teaser { grid-template-columns: 1fr; padding: 1rem; } }
 .fan-preview { position: relative; }
 .fan-preview .cover { position: absolute; inset: 0; z-index: 1; }

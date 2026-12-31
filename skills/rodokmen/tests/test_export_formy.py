@@ -70,7 +70,7 @@ class ExportFormy(unittest.TestCase):
         md = self.gen("denik.md")
         self.assertIn("| # | datum | zdroj | rozsah | hledáno | výsledek | nález | citace | odkaz |", md)
         self.assertIn("Křest 1852, čp. 12.", md)
-        self.assertEqual(md.strip(), self.denik("vykresli").stdout.strip())
+        self.assertEqual(md.strip(), self.denik("vykresli").stdout.strip().replace("2026-10-30", "30. 10. 2026"))   # na webu datum česky
 
     def test_zakazany_vzor_v_novem_denikum_zastavi_sestaveni(self):
         self.denik("pridej", "--datum", "2026-10-30", "--zdroj-typ", "archiv", "--zdroj", "ARON", "--rozsah", "sn. 1",

@@ -5,8 +5,9 @@ import Menu from '../components/Menu.astro';
 import Poznamky from '../components/Poznamky.astro';
 const siteName = config.nazev || 'Rodokmen';
 // druh stránky: podle něj hledání dělí nálezy v textu (components/Hledani.astro)
-const druh = [['lide', /^\/(osoba|rodina)\//], ['pribehy', /^\/(pribehy|zajimavosti|dum)\//], ['zapisy', /^\/zdroj\//]].find(([, re]) => re.test(Astro.url.pathname))?.[0] ?? 'ostatni';
-const { title, description = config.popis || siteName, wide = false, wider = false, full = false } = Astro.props;
+const druh = [['lide', /^\/(osoba|rodina)\//], ['pribehy', /^\/(pribehy|zajimavosti|domy\/[^/]+)\//], ['zapisy', /^\/zdroj\//]].find(([, re]) => re.test(Astro.url.pathname))?.[0] ?? 'ostatni';
+const { title, description = config.popis || siteName, wide = false,   // true = celé okno, 'sloupec' = přes celé okno jen mapa a tabulka, text drží okraj ostatních stránek
+  wider = false, full = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="cs">
@@ -16,6 +17,7 @@ const { title, description = config.popis || siteName, wide = false, wider = fal
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content={description} />
     <title>{title ? `${title} · ${siteName}` : siteName}</title>
+    <script is:inline>document.documentElement.classList.add('js');</script>{/* prvky, které bez skriptu nic nedělají, schová styl – ne až skript, stránka by poskočila */}
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%235B4A3A'/><path d='M16 8v16M9 14l7-6 7 6' stroke='%23FBF8F2' stroke-width='2.5' fill='none'/></svg>" />
   </head>
   <body>
@@ -24,7 +26,7 @@ const { title, description = config.popis || siteName, wide = false, wider = fal
       <a class="brand" href="/">{siteName}</a>
       <Menu />
     </header>
-    <main id="obsah" tabindex="-1" class={full ? 'full' : wide || wider ? 'wide' : ''} data-pagefind-body data-pagefind-filter={`druh:${druh}`}>
+    <main id="obsah" tabindex="-1" class={full ? 'full' : wide || wider ? ['wide', wide === 'sloupec' && 'sloupec'].filter(Boolean).join(' ') : ''} data-pagefind-body data-pagefind-filter={`druh:${druh}`}>
       <slot />
     </main>
     {config.poznamky && <Poznamky />}

@@ -1,8 +1,10 @@
 # Finální UX/UI audit šablony (31. 12. 2026, po variantě B)
 
 Audit podle zadání uživatele; jeho text končil uprostřed kapitoly 6, proto jsou váhy a výpočet pokrytí vlastní návrh.
-Skóre platí pro stav před opravami. **Opraveno potom:** N01, N20 a malý balík (N04, N05, N07, N08, N09, N11, N12, N13, N15, N16, N22, N23).
-Zbývá N02, N03, N06, N10, N14, N17, N18, N19 a N21. Pokrytí po položkách: `ux-audit-matice-2026-12-31.md`.
+Skóre platí pro stav před opravami. **Potom bylo opraveno všech 23 nálezů** a dvě chyby nalezené při opravách: hledání řadilo dějiny domů
+špatně kvůli nové adrese a značkování rodů se na stránce vypnulo, když sestavené styly obsahovaly „(width<=760px)“.
+Na skutečném objemu: Zápisy 3,3 → 1,8 MB (0,26 MB po zabalení), 32 805 → 25 032 prvků, úvod 1,4 → 0,7 MB, posun obsahu 0. U N21 zůstal
+úvod záměrně přes celé okno.
 
 ## Výsledek
 

@@ -33,7 +33,7 @@ const rodyStory = (s) => (s.rody ?? (s.rod ? [s.rod] : [])).map(Number).filter(B
       <p class="crumbs">{line && <><a href={href.line(line.slug)}>rod {line.name}</a> · </>}<a href="/zajimavosti/">další zajímavosti</a></p>
       <h1>{frontmatter.title}</h1>
       {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
-      <div class="prose"><Content /></div>
+      {config.maPribeh ? <div class="prose"><Content /></div> : <p>Příběh rodiny zatím není napsaný.</p>}
       <PribehZdroje slug="" />
 
       <div class="next-step">
