@@ -37,8 +37,8 @@ function geo(r) {
     else if (b.to == null) [s, s1] = [b.from, b.from + 5];     // „* po 1700“
     else [s, s1] = [b.from, wide(b) ? b.to : b.from];
   } else {                                                      // bez narození: krátký pruh s vybledlým začátkem
-    const first = d ? e0 : r.marriage ? (r.marriage.from ?? r.marriage.to) : null;   // před úmrtím nebo sňatkem
-    if (first == null) return null;
+    if (!d && !r.marriage) return null;
+    const first = Math.min(...[d && { from: e0 }, r.marriage, kid?.birth].filter(Boolean).map((u) => u.from ?? u.to));   // před první známou událostí
     [s, s1] = [first - 10, first];
   }
   e = Math.max(e, s + 1);
@@ -139,7 +139,17 @@ for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
       radek.scrollIntoView({ block: 'center', inline: 'center' });
       radek.closest('.osa-wrap')!.scrollIntoView({ block: 'start', inline: 'nearest' });   // i s lištou s roky, pod hlavičkou webu
     }
+    // bez odkazu na osobu: osa začíná roky, kdy nahoře ještě nikdo nežil – posunout do stran tam, kde je v prvních řádcích nejvíc celých jmen
+    function zacatek() {
+      const osa = document.querySelector<HTMLElement>('.osa-wrap');
+      if (!osa || location.hash.length > 1 || osa.scrollLeft) return;
+      const jmena = [...osa.querySelectorAll<SVGTextElement>('.osa-name')].slice(0, Math.ceil(osa.clientHeight / 18))
+        .map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width]; });
+      const vidno = (od: number) => jmena.filter(([a, b]) => a >= od && b <= od + osa.clientWidth).length;
+      const mista = [0, ...jmena.map(([a]) => Math.max(0, a - 12)).sort((a, b) => a - b)];
+      osa.scrollLeft = mista.reduce((nej, m) => (vidno(m) > vidno(nej) ? m : nej), 0);
+    }
     addEventListener('hashchange', ukaz);
-    addEventListener('load', ukaz);
+    addEventListener('load', () => { ukaz(); zacatek(); });
   </script>
 </Base>

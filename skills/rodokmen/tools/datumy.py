@@ -40,7 +40,7 @@ _NEJISTE = r"(?P<q>\s*\(\?\))?"
 _DATUM = re.compile(_PRED + rf"(?:{_DEN}|(?P<mm>\d{{1,2}})/(?P<my>\d{{4}})|{_ROK})" + _NEJISTE)
 _DATUM_ROZSAH = re.compile(_PRED + rf"(?:{_DEN}|(?P<mm>\d{{1,2}})/(?P<my>\d{{4}})|{_ROK}{_ROZSAH})" + _NEJISTE)
 _MEZI = re.compile(r"(?:asi\s+)?mezi\s+(?:\d{1,2}\.\s*\d{1,2}\.\s*)?(\d{4})\s+a\s+(?:\d{1,2}\.\s*\d{1,2}\.\s*)?(\d{4})")
-_PORADI = re.compile(r"\(?[1-4]\.\)\s*|[1-4]\.\s+(?=\d{1,2}\.\s*\d{1,2}\.\s*\d{4}|\d{4}|asi|před|po\b|mezi)")
+_PORADI = re.compile(r"\(?(?:[1-4]|I{1,3}|IV)\.\)\s*|(?:[1-4]|I{1,3}|IV)\.\s+(?=\d{1,2}\.\s*\d{1,2}\.\s*\d{4}|\d{4}|asi|před|po\b|mezi)")
 _SLOVA = re.compile(r"(?:a\s+)?\(?(?:pokřtěn[aý]?|pokřt\.|křtěn[aý]?|křest|pohřeb|pohřben[aý]?|oddán[aiy]?)\)?[,:]?\s+")
 _VOLNE = re.compile(r"\d[\d.\s/–-]*(?:(?:nebo|či|a)\s+[\d.\s/–-]*)*?(?<!\d)(\d{4})(?!\d)")
 

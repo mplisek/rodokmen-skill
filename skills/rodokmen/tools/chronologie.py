@@ -10,12 +10,12 @@ jak přesně je zapsané: „14. 2. 1890“ jeden den, „3/1867“ celý měsí
 „před 1740“ cokoli do konce roku 1740, „po 1921“ cokoli od roku 1921, „asi 1760–64“ rozmezí. Hlásí se jen rozpor,
 který platí pro všechna možná data. Ověřený neobvyklý údaj se odškrtne polem `overeno` u osoby (reference/data.md).
 """
-import calendar, os, sys
+import calendar, os, re, sys
 from fractions import Fraction
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I nepřidává složku skriptu
-from datumy import ASI_ROKY, MAX, MIN, Datum, datum, fakt, vek as _vek, z_y as _z_y  # noqa: E402,F401
+from datumy import ASI_ROKY, MAX, MIN, ZNAKY, Datum, datum, fakt, vek as _vek, z_y as _z_y  # noqa: E402,F401
 
 
 def zastupna(p):
@@ -24,23 +24,81 @@ def zastupna(p):
     return n.startswith(("otec neuveden", "matka neuvedena")) or n in ("", "?")
 
 
-def udalosti(P, k):
+_NEJISTY_FAKT = re.compile(r"pravděpodobn|nejspíš|\bsnad\b|\(\?\)", re.I)
+_ODKAZ = re.compile(r"\((\d+)\)")          # „Anna Malá (517)“ – číslo osoby v rodokmenu
+
+
+def nejpresnejsi(fakty):
+    """Z faktů o jedné události [(text, Datum)] to nejpřesnější datum, které se slučuje s prvním uvedeným.
+
+    „† před 1766“ upřesní „† 12. 3. 1745 (pravděpodobně)“, zůstane ale nejisté. Údaj, který prvnímu odporuje
+    („* asi 1754“ a „* 1. 5. 1761“), nerozhodne: platí první. Upřesňuje jen fakt se značkou, ne věta o křtu či pohřbu."""
+    if not fakty:
+        return None
+    prvni = fakty[0][1]
+    f, d = min([fakty[0]] + [(f, d) for f, d in fakty[1:] if f.lstrip()[:1] in ZNAKY and d.od <= prvni.do and d.do >= prvni.od],
+               key=lambda x: x[1].do - x[1].od)
+    return replace(d, approx=True) if d is not prvni and _NEJISTY_FAKT.search(f) else d
+
+
+def _jmeno(P, k):
+    return re.sub(r"\(.*?\)|\?", " ", (P.get(k) or {}).get("n") or "").split()
+
+
+def _shoda(P, SAME, f, druhy):
+    """Mluví fakt o sňatku f o osobě `druhy`? 3 = podle čísla v závorce, 2 = podle příjmení,
+    1 = jen podle křestního jména, 0 = nepozná se, -1 = o někom jiném."""
+    for m in _ODKAZ.finditer(f):
+        n = SAME.get(int(m[1]), int(m[1]))
+        if n == druhy:
+            return 3
+        if any(s[:4] in f[max(0, m.start() - 40):m.start()] for s in _jmeno(P, n)):   # jinak to může být letopočet
+            return -1
+    prijmeni = _jmeno(P, druhy)[-1:]
+    if prijmeni and prijmeni[0][:5] in f:
+        return 2
+    krestni = re.match(r"\s*(\w+)(?:\s*\((\w+)\))?", P[druhy]["n"])   # „Marie (Marjana) Dvořáková“
+    return int(any(j and re.search(rf"\b{j}\b", f) for j in krestni.groups())) if krestni else 0
+
+
+def snatek_paru(P, k, druhy, SAME=None):
+    """Datum sňatku osoby k s osobou `druhy` (hlavní čísla): z faktů obou, nejdřív podle čísla, pak podle příjmení a jména.
+
+    Nenajde-li se, platí jediný sňatek uvedený u k, pokud není výslovně s někým jiným; z více sňatků se nehádá."""
+    SAME = SAME or {}
+
+    def snatky(x):
+        return [f for celek in (P.get(x) or {}).get("f", []) if isinstance(celek, str)   # „× I. …; × II. …“ jsou dva sňatky
+                for f in re.split(r";\s*(?=×)", celek) if f.lstrip()[:1] == "×"]
+
+    vlastni = snatky(k)
+    if not _jmeno(P, druhy) or zastupna(P[druhy]):
+        return next((d for f in vlastni for d in [datum(f)] if d), None)
+    nalez = {1: [], 2: [], 3: []}
+    for ja, ten in ((k, druhy), (druhy, k)):
+        for f in snatky(ja):
+            sila, d = _shoda(P, SAME, f, ten), datum(f)
+            if sila > 0 and d:
+                nalez[sila].append((f, d))
+    if d := nejpresnejsi(nalez[3] or nalez[2] or nalez[1]):
+        return d
+    return datum(vlastni[0]) if len(vlastni) == 1 and _shoda(P, SAME, vlastni[0], druhy) >= 0 else None
+
+
+def udalosti(P, k, SAME=None):
     """Narození, sňatek s druhým rodičem z rodokmenu a úmrtí osoby k: {"narozeni", "snatek", "umrti"} → Datum | None.
 
-    Fakta mají přednost před y; za narození se bere i „pokřtěn 4. 12. 1786“, za úmrtí „pohřben …“."""
+    Fakta mají přednost před y; za narození se bere i „pokřtěn 4. 12. 1786“, za úmrtí „pohřben …“. Z více údajů
+    platí nejpřesnější (nejpresnejsi), sňatek se hledá u obou rodičů (snatek_paru)."""
     p = P[k]
     fakty = [(f, x) for f in p.get("f", []) for x in [fakt(f)] if x and x[1]]
 
-    def prvni(znak):
-        return next((d for _f, (z, d) in fakty if z == znak), None)
+    def udaj(znak):
+        return nejpresnejsi([(f, d) for f, (z, d) in fakty if z == znak])
 
     yb, yd = _z_y(p.get("y"))
-    snatky = [(f, d) for f, (z, d) in fakty if z == "×"]
-    druhy = P.get(k ^ 1) if k > 1 else None
-    prijmeni = (druhy or {}).get("n", "").split()[-1:] or [""]
-    prijmeni = prijmeni[0].strip("()?")[:5]
-    snatek = [x for x in snatky if prijmeni and prijmeni in x[0]] or snatky
-    return {"narozeni": prvni("*") or yb, "snatek": snatek[0][1] if snatek else None, "umrti": prvni("†") or yd}
+    druhy = (SAME or {}).get(k ^ 1, k ^ 1) if k > 1 else None
+    return {"narozeni": udaj("*") or yb, "snatek": snatek_paru(P, k, druhy, SAME), "umrti": udaj("†") or yd}
 
 
 PRAVIDLA = ("umrti-pred-narozenim", "snatek-mlady", "snatek-po-umrti", "otec-zemrel", "matka-zemrela",
@@ -100,7 +158,7 @@ def kontrola(P, SAME=None):
     """Rozpory v časové návaznosti, které platí pro všechna možná data v intervalech. Bez odškrtnutých (overeno)."""
     SAME = SAME or {}
     osoby = {k for k in P if isinstance(k, int) and k >= 1 and k not in SAME and not zastupna(P[k])}
-    ud = {k: udalosti(P, k) for k in osoby}
+    ud = {k: udalosti(P, k, SAME) for k in osoby}
     overeno = {}
     for k in P:
         o = P[k].get("overeno") if isinstance(P[k], dict) else None

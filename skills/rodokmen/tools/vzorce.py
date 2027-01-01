@@ -84,7 +84,7 @@ class Rodina:
     def __init__(self, P, SAME=None, SIDE=()):
         self.P, self.SAME = P, SAME or {}
         self.lide = [k for k in sorted(k for k in P if isinstance(k, int)) if k not in self.SAME and not zastupna(P[k])]
-        self.u = {k: udalosti(P, k) for k in self.lide}
+        self.u = {k: udalosti(P, k, self.SAME) for k in self.lide}
         self.deti, self.dvojcata = {k: [] for k in self.lide}, {}
         self.bok, self.mrtve, self.male, self.nemanz = {k: [] for k in self.lide}, {}, {}, {}
         for s in SIDE:

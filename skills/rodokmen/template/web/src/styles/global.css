@@ -307,7 +307,7 @@ main.full ~ .pozn-btn { position: fixed; left: 16px; bottom: 16px; z-index: 1000
 /* časová osa (pages/osa.astro) */
 .osa-wrap { scroll-margin-top: 5rem; position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; max-height: 85vh; }
 .osa-wrap svg { display: block; }
-.osa-axis { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
+.osa-axis { box-sizing: content-box; position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
 .osa-axis line { stroke: var(--muted); stroke-width: 1; }
 .osa-wrap text { font: 10px var(--sans); fill: var(--ink); }
 .osa-axis text { fill: var(--muted); }

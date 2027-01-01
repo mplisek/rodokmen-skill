@@ -835,11 +835,14 @@ def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
     # Soukromí: u žijících (viz skryj() v main) jen rok narození, bez data sňatku a bez varování o jejich datech
     if skryti is None:
         skryti = {k for k in slugs if k not in SAME and zijici(P[k].get("y"), P[k].get("note"), P[k].get("f", []))}
-    warns = [v for v in chronologie.kontrola(P, SAME) if not ({v.k, *v.osoby} & skryti)]
+    warns = [v for v in chronologie.kontrola(P, SAME) if not ({v.k, *v.osoby} & skryti)
+             and not (v.pravidlo.startswith("snatek") and SAME.get(v.k ^ 1, v.k ^ 1) in skryti)]   # datum sňatku žijícího ani přes druhého z páru
     s_varovanim = {v.k for v in warns}
-    ud = {k: chronologie.udalosti(P, k) for k in slugs if k not in SAME}
+    ud = {k: chronologie.udalosti(P, k, SAME) for k in slugs if k not in SAME}
     rows = []
-    for pos, k in chronologie.radky(P, SAME):
+    radky = chronologie.radky(P, SAME)
+    na_pozici = dict(radky)   # předek na víc místech může mít na každém jiného druhého rodiče
+    for pos, k in radky:
         if k not in ud:
             continue
         p, u = P[k], ud[k]
@@ -847,9 +850,11 @@ def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
         if k in skryti and b:   # jen rok – ani from/to nesmí prozradit den
             rok_b = int(b["from"]) if b["from"] is not None else None
             b.update({"from": rok_b, "to": rok_b, "text": str(rok_b) if rok_b is not None else ""})
-        manzel = {k, k ^ 1} & skryti if k > 1 else {k} & skryti   # sňatek rodičů žijícího: otec i matka (k ^ 1) mají stejný
+        druhy = na_pozici.get(pos ^ 1) if pos > 1 else None
+        snatek = chronologie.snatek_paru(P, k, druhy, SAME) if druhy else u["snatek"]
+        manzel = {k, druhy, k ^ 1 if k > 1 else k} & skryti   # sňatek žijícího ani jeho druhého rodiče dítěte
         rows.append(dict(k=pos, slug=slugs[k], name=p["n"], line=line_of(pos), years=people[slugs[k]]["years"],
-                         birth=b, marriage=None if manzel else ev(u["snatek"]), death=None if k in skryti else ev(u["umrti"]),
+                         birth=b, marriage=None if manzel else ev(snatek), death=None if k in skryti else ev(u["umrti"]),
                          living=chronologie.zije(p, u, dnes),
                          uncertain=p.get("st") in ("prob", "mh") or any(d and d.approx for d in u.values()),
                          warn=k in s_varovanim))

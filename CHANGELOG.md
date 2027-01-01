@@ -10,6 +10,16 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
+## Připravuje se
+
+### Opravy
+
+- Časová osa: letopočty nahoře sedí na pruhy (dřív byly posunuté až o 8 let).
+- Časová osa ukazuje u obou rodičů stejný sňatek, ten, ze kterého dítě pochází; stačí ho mít ve faktech jednoho z nich.
+- Z více údajů o narození nebo úmrtí platí nejpřesnější, který neodporuje prvnímu. Totéž používá kontrola časové návaznosti.
+- Pořadí sňatku jde psát i římsky („× II. 18. 2. 1862“).
+- Časová osa se na mobilu neotvírá prázdná a kroužek sňatku leží vždy na pruhu.
+
 ## 0.13.1-fork.9 – 1. 1. 2027
 
 Formát dat projektu se nemění, přibyly jen nepovinné údaje u dokumentů a zajímavostí. **Stránky domů mají novou adresu** `/domy/…`, staré

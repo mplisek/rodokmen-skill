@@ -57,6 +57,12 @@ def main(tmp, cast):
         data = json.loads(cti(site))
         na_ose, osa = {r["slug"] for r in data["timeline"]["rows"]}, cti(dist, "osa", "index.html")
         over(all(osa.count(f'id="{s}"') == 1 for s in na_ose), f"časová osa: kotva u každé osoby ({len(na_ose)})")
+        lista, telo = (re.search(rf'<svg class="{c}".*?</svg>', re.sub(r' data-astro-[^ >]+', "", osa), re.S)[0] for c in ("osa-axis", "osa"))
+        lx = lambda svg, trida="": re.findall(rf'<line{trida} x1="([^"]+)"', svg)
+        sirka = lambda svg: re.search(r'width="(\d+)"', svg)[1]
+        styly = osa + "".join(cti(dist, "_astro", x) for x in os.listdir(os.path.join(dist, "_astro")) if x.endswith(".css"))
+        over(lx(lista) and lx(lista) == lx(telo, ' class="osa-grid"') and sirka(lista) == sirka(telo)
+             and re.search(r"\.osa-axis\s*\{[^}]*box-sizing:\s*content-box", styly), "časová osa: letopočty v liště sedí na svislé čáry")
         zle = [s for s in data["people"] if (f'href="/osa/#{s}"' in cti(dist, "osoba", s, "index.html")) != (s in na_ose)]
         over(na_ose and not zle, f"odkaz na časovou osu mají právě osoby, které na ní jsou {zle[:3]}")
         lide = data["people"].values()

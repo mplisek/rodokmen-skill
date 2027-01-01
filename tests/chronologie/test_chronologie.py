@@ -8,7 +8,7 @@ from datetime import date
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(REPO, "skills", "rodokmen", "tools"))
-from chronologie import MIN, MAX, datum, kontrola, radky, rok, udalosti, zije  # noqa: E402
+from chronologie import MIN, MAX, datum, kontrola, radky, rok, snatek_paru, udalosti, zije  # noqa: E402
 
 
 def test_cele_datum():
@@ -62,6 +62,60 @@ def test_snatek_s_druhym_rodicem():
     P = {8: dict(n="Jan Novák", f=["× 1915 Praha Anna Malá", "× 20. 6. 1919 Holice Josefa Pokorná"]),
          9: dict(n="Josefa Pokorná", f=[])}
     assert udalosti(P, 8)["snatek"].od == date(1919, 6, 20)
+
+
+def _snatek(P, k, SAME=None):
+    d = udalosti(P, k, SAME)["snatek"]
+    return d and d.text
+
+
+def test_snatek_podle_cisla_rodice():
+    P = {8: dict(n="Jan Novák", f=["× 14. 8. 1724 Holice, vdova Kateřina Malá", "× před 11/1716, Anna (9)"]),
+         9: dict(n="Anna Nováková (rodné příjmení neznámé)", f=[])}
+    assert _snatek(P, 8) == _snatek(P, 9) == "před 11/1716"
+
+
+def test_snatek_z_faktu_druheho_rodice():
+    P = {8: dict(n="Jan Novák", f=["× Eva Malá (9)"]), 9: dict(n="Eva Malá", f=["× 3. 2. 1800 Holice, Jan Novák (8)"])}
+    assert _snatek(P, 8) == _snatek(P, 9) == "3. 2. 1800"
+
+
+def test_snatek_s_nekym_jinym_se_nebere():
+    P = {8: dict(n="Jan Novák", f=["× 1. 1. 1790 Holice, Marie Krátká", "× 1805, Jana Dlouhá"]), 9: dict(n="Eva Malá", f=[])}
+    assert _snatek(P, 8) is None                                             # z více cizích sňatků se nehádá
+    P = {8: dict(n="Jan Novák", f=["× 1. 1. 1790 Holice, Marie Krátká (33)"]), 9: dict(n="Eva Malá", f=[]), 33: dict(n="Marie Krátká", f=[])}
+    assert _snatek(P, 8) is None and _snatek(P, 9) is None
+    P = {8: dict(n="Jan Novák", f=["× 1. 1. 1790 Holice (1859)"]), 9: dict(n="Eva Malá", f=[]), 1859: dict(n="Petr Vzorek", f=[])}
+    assert _snatek(P, 8) == "1. 1. 1790"                                     # jediný sňatek, v závorce není osoba
+
+
+def test_snatek_podle_krestniho_jmena_a_dva_v_jednom_faktu():
+    P = {8: dict(n="Jan Novák", f=["× Marie (Marjana) Malá (9)", "× 18. 1. 1795 Holice: Marjana (28 let)"]), 9: dict(n="Marie (Marjana) Malá", f=[])}
+    assert _snatek(P, 8) == _snatek(P, 9) == "18. 1. 1795"
+    P = {8: dict(n="Jan Novák", f=["× I. 28. 10. 1736 Marie Krátká; × II. 22. 7. 1742 Eva Malá"]), 9: dict(n="Eva Malá", f=[])}
+    assert _snatek(P, 8) == _snatek(P, 9) == "22. 7. 1742"
+
+
+def test_snatek_predka_na_vic_mistech():
+    P = {8: dict(n="Jan Novák", f=["× 1. 5. 1742, Eva (9)"]), 10: dict(n="Petr Malý", f=["× 18. 1. 1728, Eva (11)"]), 11: dict(n="Eva Krátká", f=[])}
+    S = {9: 11}
+    assert _snatek(P, 8, S) == "1. 5. 1742" and _snatek(P, 11, S) == "18. 1. 1728"
+    assert snatek_paru(P, 11, 8, S).text == "1. 5. 1742"
+
+
+def test_poradi_snatku_rimsky():
+    assert datum("× II. 18. 2. 1862 Holice").od == date(1862, 2, 18) and datum("× (I.) 1850").od.year == 1850
+
+
+def test_nejpresnejsi_udaj():
+    u = udalosti({8: dict(n="A B", f=["† před 23. 11. 1766", "† pohřeb 12. 3. 1745 Holice, pravděpodobně"])}, 8)["umrti"]
+    assert u.od == u.do == date(1745, 3, 12) and u.approx
+    u = udalosti({8: dict(n="A B", f=["* asi 1784", "* 1782 Holice"])}, 8)["narozeni"]
+    assert u.text == "1782" and not u.approx
+    u = udalosti({8: dict(n="A B", f=["* asi 1754", "* 1. 5. 1761 Holice – pravděpodobně"])}, 8)["narozeni"]
+    assert u.text == "asi 1754"                                              # odporuje prvnímu: nerozhodne
+    u = udalosti({8: dict(n="A B", f=["* 1850", "pokřtěn 5. 5. 1850"])}, 8)["narozeni"]
+    assert u.text == "1850"                                                  # křest není den narození
 
 
 def test_zije():
