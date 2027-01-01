@@ -70,9 +70,9 @@ const choices = Object.values(people).filter((p) => p.fan)
     fan.show(obal(odkazy.slice(0, 7)));
   }
 
-  // po návratu z osoby zpět je vějíř tam, kde byl
+  // po návratu odkudkoli zpět je vějíř tam, kde byl
   if (history.state?.vejir) fan.show(history.state.vejir);
-  stage.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) history.replaceState({ ...history.state, vejir: fan.view }, ''); });
+  addEventListener('pagehide', () => history.replaceState({ ...history.state, vejir: fan.view }, ''));
 
   // kolečko jako na mapách: samotné posouvá stránku, s Ctrl/⌘ (nebo dvěma prsty na touchpadu) přibližuje
   const hint = document.querySelector<HTMLElement>('.fan-hint')!;

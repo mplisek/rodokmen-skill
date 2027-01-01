@@ -23,7 +23,7 @@ const rady = [
   { nadpis: children.length > 1 ? 'Děti' : 'Dítě', osoby: children.map((c) => ({ slug: c.slug, dovetek: c.extra ? 'mimo přímou linii' : `přímý předek (${c.rel})` })) },
 ];
 ---
-<Base title={`Rodina: ${nazev(true)}`}>
+<Base title={`Rodina: ${nazev(true)}${father?.years || mother?.years || !children.length ? '' : ` (dítě: ${[children[0].name, children[0].years].filter(Boolean).join(' ')})`}`}>
   <p class="crumbs">Rodina{line && <> · <a href={href.line(line.slug)}>rod {line.name}</a></>}</p>
   <h1>{title}</h1>
 

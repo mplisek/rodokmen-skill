@@ -47,6 +47,17 @@ export function rodiceSlotu({ k, p }) {
 export const hloubka = (sl) => { const [a, b] = rodiceSlotu(sl); return a.p || b.p ? 1 + Math.max(hloubka(a), hloubka(b)) : 0; };
 export const znamych = (sl) => { if (!sl.p) return 0; const [a, b] = rodiceSlotu(sl); return 1 + znamych(a) + znamych(b); };
 
+// Titulek stránky osoby: jméno a roky; kdo má stejné jméno a žádné roky jako někdo jiný, pozná se podle dítěte nebo vztahu
+const jmenoRoky = (p) => [p.name, p.years].filter(Boolean).join(' ');
+const pocty = new Map();
+for (const p of Object.values(people)) pocty.set(jmenoRoky(p), (pocty.get(jmenoRoky(p)) ?? 0) + 1);
+export const titulekOsoby = (p) => {
+  if (pocty.get(jmenoRoky(p)) < 2) return jmenoRoky(p);
+  const dite = people[p.child ?? p.children?.[0]];
+  return `${jmenoRoky(p)} (${dite ? `dítě: ${jmenoRoky(dite)}` : p.rel})`;
+};
+export const velke = (t) => t.charAt(0).toLocaleUpperCase('cs') + t.slice(1);
+
 /** Osoby, které mají řádek na časové ose (/osa/#<slug>). */
 export const naOse = new Set((timeline?.rows ?? []).map((r) => r.slug));
 

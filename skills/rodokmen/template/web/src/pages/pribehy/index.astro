@@ -21,7 +21,7 @@ const rodyStory = (s) => (s.rody ?? (s.rod ? [s.rod] : [])).map(Number).filter(B
       <div class="grid2">
         {stories.map((story) => (
           <a class="card card-link" href={`/pribehy/${story.slug}/`}>
-            <h3>{story.title}</h3>
+            <h2>{story.title}</h2>
             {story.lead && <p class="small muted">{story.lead}</p>}
             {rodyStory(story).length > 0 && <p class="small">{rodyStory(story).map((k) => <Rod k={k} odkaz={false} />)}</p>}
           </a>

@@ -36,7 +36,7 @@ const souhrn = v ? [
 ].filter(([n]) => n) : [];
 const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
 ---
-<Base title="Co je nového">
+<Base title={i > 0 ? `Co bylo nového ${datum(v)}` : 'Co je nového'}>
   <div data-pagefind-ignore="all">
   <h1>Co je nového</h1>
   {!v && <p>Zatím tu nic není. Přehled se naplní s příštím vydáním webu.</p>}
@@ -53,7 +53,7 @@ const obrazky = v ? docs.filter((d) => v.dokumenty.includes(d.img)) : [];
 
     {v.otazky.length > 0 && <>
       <h2>Vyřešené otázky</h2>
-      <ul>{v.otazky.map((o) => <li>{o.title}{o.person && <> – <PersonLink slug={o.person} /></>}</li>)}</ul>
+      <ul class="v-textu">{v.otazky.map((o) => <li>{o.title}{o.person && <> – <PersonLink slug={o.person} /></>}</li>)}</ul>
     </>}
 
     {v.oddily.length > 0 && <>

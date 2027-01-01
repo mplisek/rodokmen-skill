@@ -13,7 +13,7 @@ import obecne from '../../lib/udalosti.json';
 import { zaZivota } from '../../lib/doba.js';
 import PersonMap from '../../components/PersonMap.astro';
 import { zminkyOsoby } from '../../lib/zminky.js';
-import { people, families, docs, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky, config } from '../../lib/data.js';
+import { titulekOsoby, velke, people, families, docs, lineByK, records, dateKey, href, root, naOse, dokladPopis, ukazZnacky, config } from '../../lib/data.js';
 import domyData from '../../data/domy.json';
 
 export function getStaticPaths() {
@@ -55,11 +55,11 @@ const maZivot = p.facts.length > 0 || !!p.note || zminky.length > 0 || ukazZnack
 const oddily = [['rodina', 'Rodina'], maZivot && ['zivot', 'Život'], ['predci', 'Předci'], maMista && ['mista', p.sex === 'F' ? 'Kde žila' : 'Kde žil'], udalosti.length > 0 && ['doba', 'Doba'], p.side.length > 0 && ['pribuzni', 'Příbuzní'],
   p.docs.length > 0 && ['dokumenty', 'Dokumenty'], ['zapisy', `Zápisy (${recs.length})`]].filter(Boolean);
 ---
-<Base title={[p.name, p.years].filter(Boolean).join(' ')} description={`${p.name} ${p.years} – ${p.rel}`}>
+<Base title={velke(titulekOsoby(p))} description={`${p.name} ${p.years} – ${p.rel}`}>
   <nav class="crumbs" aria-label="Linie k výchozí osobě">
     {path.map((s, i) => <>{i > 0 && <span>→</span>}{s === p.slug ? <span>{people[s].name}</span> : <a href={href.person(s)}>{people[s].name.split(' ')[0]} {people[s].years}</a>}</>)}
   </nav>
-  <h1>{p.name}</h1>
+  <h1>{velke(p.name)}</h1>
   {p.zap?.length > 0 && p.zap.join(' / ') !== p.modern && <p class="small muted">{p.sex === 'F' ? 'V zápisech zapsána jako' : 'V zápisech zapsán jako'} {p.zap.map((z) => `„${z}“`).join(', ')}{p.name !== p.modern ? ` · dnešní podoba: ${p.modern}` : ''}</p>}
   <div class="chips">
     {p.years && <span class="chip chip-udaj">{p.years}</span>}

@@ -24,6 +24,7 @@ odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 - Časová osa: letopočty nahoře sedí na pruhy (dřív byly posunuté až o 8 let).
 - Časová osa ukazuje u obou rodičů stejný sňatek, ten, ze kterého dítě pochází; stačí ho mít ve faktech jednoho z nich.
 - Z více údajů o narození nebo úmrtí platí nejpřesnější, který neodporuje prvnímu. Totéž používá kontrola časové návaznosti.
+- Vějíř si pamatuje přiblížení, i když odejdete přes menu. Stejnojmenní lidé bez roků mají různé titulky stránek.
 - Pořadí sňatku jde psát i římsky („× II. 18. 2. 1862“).
 - Časová osa se na mobilu neotvírá prázdná a kroužek sňatku leží vždy na pruhu. Místo výřezu osy se tiskne jen věta, kde ji najít.
 

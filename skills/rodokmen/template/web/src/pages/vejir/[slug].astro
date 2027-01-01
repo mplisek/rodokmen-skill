@@ -3,7 +3,7 @@
 // osobu se známým rodičem; výchozí osoba má vějíř na /vejir/ i tady.
 import Base from '../../layouts/Base.astro';
 import FanView from '../../components/FanView.astro';
-import { people } from '../../lib/data.js';
+import { titulekOsoby, people } from '../../lib/data.js';
 
 const fans = import.meta.glob('../../generated/fan_*.svg', { query: '?raw', import: 'default', eager: true });
 export function getStaticPaths() {
@@ -12,6 +12,6 @@ export function getStaticPaths() {
 const p = people[Astro.params.slug];
 const svg = fans[`../../generated/fan_${p.slug}.svg`];
 ---
-<Base title={`Vějíř předků – ${[p.name, p.years].filter(Boolean).join(' ')}`} full>
+<Base title={`Vějíř předků – ${titulekOsoby(p)}`} full>
   <FanView svg={svg} title={`Vějíř: ${p.name}`} current={p.slug} />
 </Base>
