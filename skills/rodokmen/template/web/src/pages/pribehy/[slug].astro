@@ -4,27 +4,33 @@ import Rod from '../../components/Rod.astro';
 import PribehZdroje from '../../components/PribehZdroje.astro';
 import Dokumenty from '../../components/Dokumenty.astro';
 import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
-import { docs, stories } from '../../lib/data.js';
+import Kronika from '../../components/Kronika.astro';
+import { kronika } from '../../lib/kronika.js';
+import obecne from '../../lib/udalosti.json';
+import { docs, stories, people, timeline } from '../../lib/data.js';
 
 export async function getStaticPaths() {
   const storyModules = import.meta.glob('../../generated/pribehy/*.md');
+  const texty = import.meta.glob('../../generated/pribehy/*.md', { query: '?raw', import: 'default', eager: true });
   const paths = Object.entries(storyModules);
   return Promise.all(paths.map(async ([path, load]) => {
     const story = await load();
     const slug = path.split('/').pop().replace(/\.md$/, '');
     return {
       params: { slug },
-      props: { Content: story.Content, frontmatter: story.frontmatter },
+      props: { Content: story.Content, frontmatter: story.frontmatter, getHeadings: story.getHeadings, md: texty[path] },
     };
   }));
 }
 
-const { Content, frontmatter } = Astro.props;
+const { Content, frontmatter, getHeadings, md } = Astro.props;
 const slugPribehu = Astro.params.slug;
 const story = stories.find((s) => s.slug === slugPribehu);
 // dokumenty jen osob z rodu příběhu (rods z export_web.py); příběh bez rodu ukáže všechny
 const rodyPribehu = (story?.rody ?? (frontmatter.rod ? [frontmatter.rod] : [])).map(Number).filter(Boolean);
 const docsRodu = docs.filter((d) => !rodyPribehu.length || !d.rods?.length || d.rods.some((r) => rodyPribehu.includes(r)));
+const nadpisy = getHeadings().filter((h) => h.depth === 2);
+const kapitoly = kronika(md, nadpisy, people, { radky: timeline?.rows, doby: obecne.udalosti.filter((u) => u.vaha === 2) });
 ---
 <Base title={frontmatter.title}>
   <p class="crumbs">
@@ -33,7 +39,12 @@ const docsRodu = docs.filter((d) => !rodyPribehu.length || !d.rods?.length || d.
   </p>
   <h1>{frontmatter.title}</h1>
   {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
+  {nadpisy.length > 2 && <nav class="chips na-strance" aria-label="Kapitoly">
+    {nadpisy.map((h) => <a class="chip" href={`#${h.slug}`}>{h.text.replace(/\s*\([^)]*\d{4}[^)]*\)$/, '')}</a>)}
+    {kapitoly.length > 0 && <a class="chip" href="#kronika">Kronika rodu</a>}
+  </nav>}
   <div class="prose"><Content /></div>
+  <Kronika kapitoly={kapitoly} />
   <PribehZdroje slug={slugPribehu} />
 
   <div class="next-step">
