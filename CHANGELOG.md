@@ -19,6 +19,12 @@ odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 - Osoby bez dat mají na ose roky, ze kterých jsou zmínky, a leží u svých potomků, ne na začátku osy.
 - Časová osa a `kontrola.py` mírně upozorní, když se dítě narodilo před sňatkem rodičů (`overeno`: `snatek-po-diteti`).
 
+- Příběhy: přehled kapitol, který na počítači drží vedle textu, a pod příběhem „Kronika rodu“ – narození, sňatky a úmrtí lidí z každé
+  kapitoly s odkazem na zápis. Skládá se sama z dat; kapitola potřebuje letopočet v nadpisu („Chalupa (1801–1850)“).
+- Příběhy mají řádky v délce na čtení a na konci odkaz na další příběh.
+- Co hledáme: filtr textu a rodu, u pramenů odkaz na osobu a u otázek „Vím k tomu něco“ s připraveným e-mailem (`web.json` → `kontakt`).
+  Odkaz ze stránky osoby vede přímo na její otázku.
+
 ### Opravy
 
 - Časová osa: letopočty nahoře sedí na pruhy (dřív byly posunuté až o 8 let).

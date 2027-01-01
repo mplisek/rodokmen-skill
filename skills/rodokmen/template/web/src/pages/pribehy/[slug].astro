@@ -1,13 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Rod from '../../components/Rod.astro';
-import PribehZdroje from '../../components/PribehZdroje.astro';
+import PribehTelo from '../../components/PribehTelo.astro';
 import Dokumenty from '../../components/Dokumenty.astro';
 import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
-import Kronika from '../../components/Kronika.astro';
-import { kronika } from '../../lib/kronika.js';
-import obecne from '../../lib/udalosti.json';
-import { docs, stories, people, timeline } from '../../lib/data.js';
+import { docs, stories } from '../../lib/data.js';
 
 export async function getStaticPaths() {
   const storyModules = import.meta.glob('../../generated/pribehy/*.md');
@@ -25,12 +22,11 @@ export async function getStaticPaths() {
 
 const { Content, frontmatter, getHeadings, md } = Astro.props;
 const slugPribehu = Astro.params.slug;
-const story = stories.find((s) => s.slug === slugPribehu);
+const poradi = stories.findIndex((s) => s.slug === slugPribehu);
+const story = stories[poradi], predchozi = stories[poradi - 1], dalsi = stories[poradi + 1];
 // dokumenty jen osob z rodu příběhu (rods z export_web.py); příběh bez rodu ukáže všechny
 const rodyPribehu = (story?.rody ?? (frontmatter.rod ? [frontmatter.rod] : [])).map(Number).filter(Boolean);
 const docsRodu = docs.filter((d) => !rodyPribehu.length || !d.rods?.length || d.rods.some((r) => rodyPribehu.includes(r)));
-const nadpisy = getHeadings().filter((h) => h.depth === 2);
-const kapitoly = kronika(md, nadpisy, people, { radky: timeline?.rows, doby: obecne.udalosti.filter((u) => u.vaha === 2) });
 ---
 <Base title={frontmatter.title}>
   <p class="crumbs">
@@ -39,18 +35,13 @@ const kapitoly = kronika(md, nadpisy, people, { radky: timeline?.rows, doby: obe
   </p>
   <h1>{frontmatter.title}</h1>
   {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
-  {nadpisy.length > 2 && <nav class="chips na-strance" aria-label="Kapitoly">
-    {nadpisy.map((h) => <a class="chip" href={`#${h.slug}`}>{h.text.replace(/\s*\([^)]*\d{4}[^)]*\)$/, '')}</a>)}
-    {kapitoly.length > 0 && <a class="chip" href="#kronika">Kronika rodu</a>}
-  </nav>}
-  <div class="prose"><Content /></div>
-  <Kronika kapitoly={kapitoly} />
-  <PribehZdroje slug={slugPribehu} />
+  <PribehTelo slug={slugPribehu} md={md} headings={getHeadings()}><Content /></PribehTelo>
 
-  <div class="next-step">
-    <p><strong>Chcete víc?</strong> Další objevy z rodokmenu najdete v zajímavostech.</p>
-    <a class="btn" href="/zajimavosti/">Zajímavosti z rodokmenu →</a>
-  </div>
+  <nav class="next-step" aria-label="Další čtení">
+    {dalsi && <p><strong>Další příběh</strong></p>}
+    {dalsi && <a class="btn" href={`/pribehy/${dalsi.slug}/`}>{dalsi.title} →</a>}
+    <p class="small">{predchozi && <><a href={`/pribehy/${predchozi.slug}/`}>← {predchozi.title}</a> · </>}<a href="/pribehy/">všechny příběhy</a> · <a href="/zajimavosti/">zajímavosti z rodokmenu</a></p>
+  </nav>
 
   {docsRodu.length > 0 && (
     <>

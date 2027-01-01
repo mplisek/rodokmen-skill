@@ -1,6 +1,7 @@
 // Kde se o osobě píše: příběhy, zajímavosti a otevřené otázky. Texty už prošly exportem, takže přístup najde jen to, co sám vidí.
 import { getHeadings } from '../generated/zajimavosti.md';
 import { config, issues, stories, zajimavostHref } from './data.js';
+import { kotvaOtazky } from './hledame.js';
 import { oddily, osobyVTextu } from './odkazy-osob.js';
 
 const raw = import.meta.glob(['../generated/zajimavosti.md', '../generated/pribeh.md', '../generated/pribehy/*.md'], { query: '?raw', import: 'default', eager: true });
@@ -21,6 +22,6 @@ const h2 = getHeadings().filter((h) => h.depth === 2);
 oddily(raw['../generated/zajimavosti.md']).forEach((o, i) => {
   if (h2[i]) for (const s of osobyVTextu(o)) pridej(s, { title: h2[i].text, href: zajimavostHref(h2, { i }), druh: 'zajímavost' });
 });
-for (const i of issues) if (i.person && i.stav !== 'vyřešeno') pridej(i.person, { title: i.title, href: '/hledame/', druh: 'otevřená otázka' });
+for (const i of issues) if (i.person && i.stav !== 'vyřešeno') pridej(i.person, { title: i.title, href: `/hledame/#${kotvaOtazky(i.title)}`, druh: 'otevřená otázka' });
 
 export const zminkyOsoby = (slug) => kde.get(slug) ?? [];

@@ -85,6 +85,25 @@ vyzkoušená není.
 Společná kronika všech rodů s filtrem (jako u mosladila) by byla další stránka vedle Časové osy. Nedoporučuji ji: osa už hledání a výběr
 rodu má.
 
+## Opraveno po auditu (1. 1. 2027)
+
+Kronika je sloučená v `main`. Opravené jsou H01–H04, H06, z H07 šířka textu a z příběhů P03, P05 a P07.
+
+| | Při auditu | Po opravách | A | B | C | D | E | F | G |
+|---|---|---|---|---|---|---|---|---|---|
+| Celý web | 88 | **90** | 14 | 18 | 14 | 14 | 14 | 9 | 7 |
+| Příběhy | 78 | **90** | 14 | 18 | 13 | 12 | 14 | 10 | 9 |
+| Co hledáme | 72 | **88** | 13 | 18 | 12 | 13 | 14 | 9 | 9 |
+
+- **Co hledáme:** všech 46 karet má kotvu, odkaz z osoby vede na její otázku, filtr textu a rodu, u 14 z 23 pramenů odkaz na osobu (zbytek
+  jsou domy, obce a knihy nebo nejednoznačné jméno, tam se odkaz schválně nedává), „Vím k tomu něco“ u 23 otázek.
+- **Příběhy:** 80 až 85 znaků na řádek (bylo 116 až 135), kapitoly na počítači vedle textu, na konci další a předchozí příběh, značka rodu
+  ve větě na účaří.
+- Axe a přetečení bez nálezu na 1440, 1024, 390 a 320 px.
+- **H05 se nedělá:** karta pro každou otázku a pramen je rozhodnutí uživatele z 20. 11. 2026. Stránka proto zůstává dlouhá (15 719 px na
+  mobilu, o něco víc než dřív kvůli odkazům), zkrátí ji filtr.
+- Zbývá: H07 sbalení dlouhých otázek, H08 (posoudí uživatel), P04 obrázky v textu, P06 období a délka na přehledu.
+
 ## Pořadí podle přínosu pro skóre
 
 1. **Kronika a přehled kapitol** (P01, P02): hotové, stačí sloučit větev.

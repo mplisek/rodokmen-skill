@@ -5,25 +5,49 @@
 import Base from '../layouts/Base.astro';
 import PersonLink from '../components/PersonLink.astro';
 import RodBox from '../components/RodBox.astro';
-import { hledame, config, stranky } from '../lib/data.js';
+import Filtr from '../components/Filtr.astro';
+import { hledame, config, lines, people, stranky } from '../lib/data.js';
+import { kotvaOtazky, osobyPramene } from '../lib/hledame.js';
 
 const STAV = { 'otevřené': ['Otevřené', 'st-unk'], 'hypotéza': ['Hypotéza', 'st-prob'] };
 const kontakt = config.kontakt?.email;
+const lide = Object.values(people).filter((p) => !p.skryto);
+const pocty = {
+  rodina: hledame.rodina.reduce((n, c) => n + c.skupiny.reduce((m, s) => m + s.polozky.length, 0), 0),
+  prameny: hledame.prameny.reduce((n, a) => n + a.polozky.length, 0),
+  otevrene: hledame.otevrene.reduce((n, c) => n + c.polozky.length, 0),
+};
+const casti = [['rodina', 'Otázky pro rodinu'], ['prameny', 'Prameny v archivech'], ['otevrene', 'Otevřené otázky']].filter(([k]) => pocty[k]);
+const rodyOtazek = new Set([...hledame.rodina, ...hledame.otevrene, ...hledame.prameny.flatMap((a) => a.polozky)].map((x) => x.rod).filter(Boolean));
+const rody = Object.values(lines).filter((l) => rodyOtazek.has(l.slug));
+// kotva, filtr a rod karty; stejná kotva se na stránce neopakuje
+const pouzite = new Set();
+const karta = (text, rod) => {
+  const k = kotvaOtazky(text);
+  const id = pouzite.has(k) ? undefined : k;
+  pouzite.add(k);
+  return { id, 'data-filtr': '', 'data-rody': rod ?? '' };
+};
+const cisty = (t) => t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
+const mail = (t) => `mailto:${kontakt}?subject=${encodeURIComponent(`Rodokmen: ${cisty(t).slice(0, 70)}`)}&body=${encodeURIComponent(`Otázka: ${cisty(t)}\n\nCo o tom vím:\n`)}`;
 ---
 <Base title="Co hledáme">
-  <h1>Co ještě hledáme</h1>
+  <h1>Co hledáme</h1>
   <p class="lead">Co o rodině zatím nevíme. Pokud o něčem z toho víte z rodinné paměti nebo máte doma dokumenty, ozvěte se{kontakt ? <> na <a href={`mailto:${kontakt}`}>{kontakt}</a></> : ' autorovi rodokmenu'}.</p>
+  {casti.length > 1 && <nav class="chips na-strance" aria-label="Na této stránce">{casti.map(([k, n]) => <a class="chip" href={`#${k}`}>{n} ({pocty[k]})</a>)}</nav>}
+  {pocty.rodina + pocty.prameny + pocty.otevrene > 5 && <Filtr popis="Filtr otázek" placeholder="Jméno, obec nebo slovo z otázky" rody={rody} />}
 
   {hledame.rodina.length > 0 && (
-    <section class="hledame-cast" data-hledame="rodina">
+    <section class="hledame-cast" id="rodina" data-hledame="rodina" data-filtr-oddil>
       <h2>Otázky pro rodinu</h2>
       <p class="small muted">Co z matrik nezjistíme a může vědět někdo z rodiny. Stačí odpovědět na to, co kdo ví; i „nevím“ pomůže. Nejcennější jsou fotky dokumentů.</p>
       <div class="kontejnery">
         {/* co otázka, to jeden kontejner pod sebou – stejně jako prameny a otevřené otázky (přání uživatele 20. 11. 2026) */}
         {hledame.rodina.flatMap((c) => c.skupiny.flatMap((s) => s.polozky.map((p) => (
-          <RodBox rod={c.rod} nadpis={s.nadpis ?? 'Obecné'} tag="div">
+          <RodBox rod={c.rod} nadpis={s.nadpis ?? 'Obecné'} tag="div" {...karta(p, c.rod)}>
             {c.rod && s.nadpis && <h3 class="podnadpis">{s.nadpis}</h3>}
-            <p class="small" set:html={p} />
+            <p set:html={p} />
+            {kontakt && <p class="small"><a href={mail(p)}>Vím k tomu něco</a></p>}
           </RodBox>
         ))))}
       </div>
@@ -31,34 +55,36 @@ const kontakt = config.kontakt?.email;
   )}
 
   {hledame.prameny.length > 0 && (
-    <section class="hledame-cast" data-hledame="prameny">
+    <section class="hledame-cast" id="prameny" data-hledame="prameny" data-filtr-oddil>
       <h2>Prameny v archivech</h2>
       <p class="small muted">Zápisy a knihy, které nejsou online – jsou jen v archivu nebo na matričním úřadě. Barva karty je barva rodu.</p>
       {hledame.prameny.map((a) => (
-        <>
+        <div data-filtr-oddil>
           <h3>{a.archiv}</h3>
           <div class="kontejnery">
-            {a.polozky.map((p) => (
-              <RodBox rod={p.rod} tag="div">
-                <p class="small" set:html={p.html} />
+            {a.polozky.map((p) => ({ ...p, osoby: osobyPramene(p.html, lide) })).map((p) => (
+              <RodBox rod={p.rod} tag="div" {...karta(p.html, p.rod)}>
+                <p set:html={p.html} />
+                {p.osoby.length > 0 && <p class="small muted">{p.osoby.length > 1 ? 'Osoby' : 'Osoba'}: {p.osoby.map((s, i) => <>{i > 0 && ', '}<PersonLink slug={s} /></>)}</p>}
                 {p.ceka && <p class="small muted">Žádost se připravuje.</p>}
               </RodBox>
             ))}
           </div>
-        </>
+        </div>
       ))}
     </section>
   )}
 
-  <section class="hledame-cast" data-hledame="otevrene">
+  <section class="hledame-cast" id="otevrene" data-hledame="otevrene" data-filtr-oddil={pocty.otevrene ? '' : undefined}>
     <h2>Otevřené otázky</h2>
     {hledame.otevrene.length ? (
       <div class="kontejnery">
         {hledame.otevrene.flatMap((c) => c.polozky.map((i) => (
-          <RodBox rod={c.rod} nadpis="Obecné" tag="div">
+          <RodBox rod={c.rod} nadpis="Obecné" tag="div" {...karta(i.title, c.rod)}>
             <h3 class="podnadpis">{i.title}</h3>
-            <p class="small"><span class={`chip ${STAV[i.stav]?.[1] ?? 'st-unk'}`}>{STAV[i.stav]?.[0] ?? i.stav}</span> {i.text}</p>
+            <p><span class={`chip ${STAV[i.stav]?.[1] ?? 'st-unk'}`}>{STAV[i.stav]?.[0] ?? i.stav}</span> {i.text}</p>
             {i.person && <p class="small muted">Osoba: <PersonLink slug={i.person} /></p>}
+            {kontakt && <p class="small"><a href={mail(i.title)}>Vím k tomu něco</a></p>}
           </RodBox>
         )))}
       </div>
@@ -73,6 +99,8 @@ const kontakt = config.kontakt?.email;
   .kontejnery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }   /* vždy jeden sloupec, bloky pod sebou */
   .podnadpis { font-size: 1rem; margin: 0.8rem 0 0.3rem; }
   .rod-box > .podnadpis:first-of-type { margin-top: 0; }
+  .rod-box > p { max-width: 41rem; margin: 0.4rem 0; }
+  .rod-box > p:not(.small) { font-size: 0.95rem; }
   .rod-box ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
   .rod-box li { margin: 0.25rem 0; }
 </style>

@@ -1,21 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Rod from '../../components/Rod.astro';
-import PribehZdroje from '../../components/PribehZdroje.astro';
+import PribehTelo from '../../components/PribehTelo.astro';
 import Dokumenty from '../../components/Dokumenty.astro';
 import ProhlizecZapisu from '../../components/ProhlizecZapisu.astro';
-import Kronika from '../../components/Kronika.astro';
-import { kronika } from '../../lib/kronika.js';
-import obecne from '../../lib/udalosti.json';
-import { docs, config, lineByK, href, stories, people, timeline } from '../../lib/data.js';
+import { docs, config, lineByK, href, stories } from '../../lib/data.js';
 import { Content, frontmatter, getHeadings } from '../../generated/pribeh.md';
 import md from '../../generated/pribeh.md?raw';
 const line = lineByK[config.pribeh?.rod ?? 8];
 // dokumenty jen osob z rodu příběhu (rods z export_web.py); příběh bez rodu ukáže všechny
 const rodyPribehu = (config.pribeh?.rody ?? [config.pribeh?.rod ?? 8]).map(Number).filter(Boolean);
 const docsRodu = docs.filter((d) => !rodyPribehu.length || !d.rods?.length || d.rods.some((r) => rodyPribehu.includes(r)));
-const nadpisy = getHeadings().filter((h) => h.depth === 2);
-const kapitoly = kronika(md, nadpisy, people, { radky: timeline?.rows, doby: obecne.udalosti.filter((u) => u.vaha === 2) });
 const rodyStory = (s) => (s.rody ?? (s.rod ? [s.rod] : [])).map(Number).filter(Boolean);
 ---
 <Base title={config.maVicePribehu ? 'Rodinné příběhy' : frontmatter.title}>
@@ -39,13 +34,7 @@ const rodyStory = (s) => (s.rody ?? (s.rod ? [s.rod] : [])).map(Number).filter(B
       <p class="crumbs">{line && <><a href={href.line(line.slug)}>rod {line.name}</a> · </>}<a href="/zajimavosti/">další zajímavosti</a></p>
       <h1>{frontmatter.title}</h1>
       {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
-      {nadpisy.length > 2 && <nav class="chips na-strance" aria-label="Kapitoly">
-        {nadpisy.map((h) => <a class="chip" href={`#${h.slug}`}>{h.text.replace(/\s*\([^)]*\d{4}[^)]*\)$/, '')}</a>)}
-        {kapitoly.length > 0 && <a class="chip" href="#kronika">Kronika rodu</a>}
-      </nav>}
-      {config.maPribeh ? <div class="prose"><Content /></div> : <p>Příběh rodiny zatím není napsaný.</p>}
-      <Kronika kapitoly={kapitoly} />
-      <PribehZdroje slug="" />
+      {config.maPribeh ? <PribehTelo slug="" md={md} headings={getHeadings()}><Content /></PribehTelo> : <p>Příběh rodiny zatím není napsaný.</p>}
 
       <div class="next-step">
         <p><strong>Chcete víc?</strong> Další objevy z rodokmenu najdete v zajímavostech.</p>

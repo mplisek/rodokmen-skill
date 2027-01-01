@@ -87,6 +87,8 @@ jde později doplnit. `kontrola.py` na to upozorní. Uživateli to nabídni, i k
    …
    ```
 
+   Letopočty v závorce nadpisu kapitoly piš vždy: web podle nich skládá pod příběh „Kroniku rodu“.
+
 4. Nastav `web.json` → `"pribeh": {"menu": "Příběh Novákových", "rod": 8, "tlacitko": "Přečíst příběh Novákových"}`
    a úvod (`uvod.nadpis`, 2–3 odstavce lákadla, fotka). Bez úvodu se na úvodní stránce ukáže aspoň název a `lead` příběhu.
 
