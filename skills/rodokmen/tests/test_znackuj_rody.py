@@ -68,6 +68,12 @@ class JmenaLidi(Zaklad):
         self.assertIn(f"<p>Jan Novák byl kovář. Rod {znacka('novak', 'Novák')}.</p>{svg}", t)
         self.assertNotIn("rod-znak", (self.d / "prihlaseni.html").read_text(encoding="utf-8"))
 
+    def test_viceslovny_rod_a_jmeno_ktere_v_datech_neni(self):
+        self.stranka("a.html", "<p>Parte Anny Novákové z Lhoty a Theresie Novákové z Lhoty. Nejstarší Novákové z Lhoty.</p>")
+        self.znackuj({"novakove": {"k": 8, "slug": "novakove", "name": "Novákové z Lhoty", "color": "#EFB45F"}}, {"a": {"name": "Anna Nováková", "sex": "F"}})
+        self.assertIn(f"<p>Parte Anny Novákové z Lhoty a Theresie Novákové z Lhoty. Nejstarší {znacka(nazev='Novákové z Lhoty')}.</p>",
+                      (self.d / "a.html").read_text(encoding="utf-8"))
+
     def test_mensi_nez_ve_stylu_nevypne_znackovani(self):
         self.stranka("a.html", "<style>@media (width<=760px){a{color:red}}</style><script>if(a<b)c()</script><p>Rod Novákové.</p>")
         self.znackuj(SITE["lines"], {})

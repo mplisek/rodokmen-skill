@@ -53,11 +53,15 @@ def krestni_jmena(cesta):
     return frozenset(x for p in lide for x in p["name"].split()[:-1]), frozenset(out)
 
 
+ZENA_V_PADU = re.compile(r"[A-ZÁČĎÉÍŇÓŘŠŤÚŽ]\w+(?:y|ie)")   # i jméno, které v datech není („Theresie Novákové“)
+
+
 def nazvy_rodu(rx, text, krestni=(frozenset(), frozenset())):
     """Shody názvu rodu v textu bez příjmení lidí (krestni = krestni_jmena()). Hodnota je seznam objektů shody (re.Match)."""
     def clovek(m):
         pred = (text[:m.start()].split() or [""])[-1].lstrip("(„")
-        return pred in krestni[0] or m.group(0).endswith("ové") and pred in krestni[1]
+        zenske = m.group(0).split()[0].endswith("ové")   # i „Novákové z Lhoty“
+        return pred in krestni[0] or zenske and (pred in krestni[1] or bool(ZENA_V_PADU.fullmatch(pred)))
     return [m for m in rx.finditer(text) if not clovek(m)]
 
 
