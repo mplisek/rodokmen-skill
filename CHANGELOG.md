@@ -10,7 +10,9 @@ Tohle je fork ([mplisek/rodokmen-skill](https://github.com/mplisek/rodokmen-skil
 na verzi X.Y.Z originálu a popisuje jen to, co fork přidává; níže jsou změny originálu. Čísla PR (`PR #19`)
 odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
-## Připravuje se
+## 0.13.1-fork.10 – 1. 1. 2027
+
+Hlavně Časová osa, Příběhy a stránka „Co hledáme“. Formát dat projektu se nemění.
 
 ### Nové
 
@@ -18,7 +20,6 @@ odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 - Časová osa: jméno je nad pruhem a větší, klepnout jde na celé jméno i pruh. Předek na víc místech je označený.
 - Osoby bez dat mají na ose roky, ze kterých jsou zmínky, a leží u svých potomků, ne na začátku osy.
 - Časová osa a `kontrola.py` mírně upozorní, když se dítě narodilo před sňatkem rodičů (`overeno`: `snatek-po-diteti`).
-
 - Příběhy: přehled kapitol, který na počítači drží vedle textu, a pod příběhem „Kronika rodu“ – narození, sňatky a úmrtí lidí z každé
   kapitoly s odkazem na zápis. Skládá se sama z dat; kapitola potřebuje letopočet v nadpisu („Chalupa (1801–1850)“).
 - Příběhy mají řádky v délce na čtení a na konci odkaz na další příběh.
