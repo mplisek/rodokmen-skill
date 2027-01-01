@@ -102,7 +102,8 @@ Kronika je sloučená v `main`. Opravené jsou H01–H04, H06, z H07 šířka te
 - Axe a přetečení bez nálezu na 1440, 1024, 390 a 320 px.
 - **H05 se nedělá:** karta pro každou otázku a pramen je rozhodnutí uživatele z 20. 11. 2026. Stránka proto zůstává dlouhá (15 719 px na
   mobilu, o něco víc než dřív kvůli odkazům), zkrátí ji filtr.
-- Zbývá: H07 sbalení dlouhých otázek, H08 (posoudí uživatel), P04 obrázky v textu, P06 období a délka na přehledu.
+- **H08 zůstává:** uživatel 1. 1. 2027 rozhodl otázku na webu nechat.
+- Zbývá: H07 sbalení dlouhých otázek, P04 obrázky v textu, P06 období a délka na přehledu.
 
 ## Pořadí podle přínosu pro skóre
 
