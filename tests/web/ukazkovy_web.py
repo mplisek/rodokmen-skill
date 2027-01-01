@@ -63,6 +63,7 @@ def main(tmp, cast):
         styly = osa + "".join(cti(dist, "_astro", x) for x in os.listdir(os.path.join(dist, "_astro")) if x.endswith(".css"))
         over(lx(lista) and lx(lista) == lx(telo, ' class="osa-grid"') and sirka(lista) == sirka(telo)
              and re.search(r"\.osa-axis\s*\{[^}]*box-sizing:\s*content-box", styly), "časová osa: letopočty v liště sedí na svislé čáry")
+        over('class="osa-nastroje"' in osa and osa.count('aria-pressed="false"') > 1 and "jen-tisk" in osa, "časová osa: hledání, výběr rodu a náhrada pro tisk")
         zle = [s for s in data["people"] if (f'href="/osa/#{s}"' in cti(dist, "osoba", s, "index.html")) != (s in na_ose)]
         over(na_ose and not zle, f"odkaz na časovou osu mají právě osoby, které na ní jsou {zle[:3]}")
         lide = data["people"].values()

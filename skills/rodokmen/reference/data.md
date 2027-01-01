@@ -75,7 +75,7 @@ P = {
 - `overeno` (nepovinné) – neobvyklý údaj, který jsi ověřil(a), a varování časové návaznosti u téže osoby
   (u pravidel o rodičích a dítěti u dítěte) pak zmizí z `kontrola.py` i z webu:
   `overeno={"vek-matky": "věk 51 let potvrzuje křest i úmrtí matky"}`. Klíče: `umrti-pred-narozenim`, `snatek-mlady`,
-  `snatek-po-umrti`, `otec-zemrel`, `matka-zemrela`, `vek-matky`, `vek-otce`, `vysoky-vek`, `matka-ve-krtu` (křest jmenuje jinou matku než strom),
+  `snatek-po-umrti`, `otec-zemrel`, `matka-zemrela`, `vek-matky`, `vek-otce`, `vysoky-vek`, `snatek-po-diteti`, `matka-ve-krtu` (křest jmenuje jinou matku než strom),
   `nezalozeni-rodice` (zápis jmenuje rodiče, který ve stromu chybí) – `kontrola.py` u každého
   upozornění vypíše, co přesně doplnit. Důvod piš vždy, ať je za rok jasné, proč to platí.
 - `LINES = {8: ("Novákové", "Kováři z Holic…"), …}` – jen čísla 8–15; název rodu = příjmení v množném čísle. Vyplň hned, jak znáš pradědečka nebo prababičku – bez LINES web neukáže rody a nepřijde rada k příběhu.

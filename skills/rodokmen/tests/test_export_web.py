@@ -184,6 +184,11 @@ class ExportUkazky(unittest.TestCase):
         for v in self.site["timeline"]["warnings"]:
             self.assertFalse(set(v["people"]) & skryti)
 
+    def test_zminky_osoby_bez_dat(self):
+        self.assertEqual(ew.roky_ve_faktech(["z Holic (sňatek dcery 1708)", "syn Jana (1309), čp. 1744, kn. 1650", "děti 1734–1742"]), [1708, 1742])
+        self.assertIsNone(ew.roky_ve_faktech(["kovář v Holicích (1309)"]))
+        self.assertFalse([r["slug"] for r in self.site["timeline"]["rows"] if r["living"] and r.get("seen")])
+
     def test_zijici_nejsou_na_mape(self):
         skryti = {s for s, p in self.lide.items() if p["note"] == ew.ZIJICI_POZN or p.get("extra")}
         na_mape = {s for m in self.site["places"] for skupina in m["lines"] for s in skupina["people"]}

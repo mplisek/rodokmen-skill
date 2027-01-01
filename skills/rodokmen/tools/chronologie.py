@@ -102,7 +102,7 @@ def udalosti(P, k, SAME=None):
 
 
 PRAVIDLA = ("umrti-pred-narozenim", "snatek-mlady", "snatek-po-umrti", "otec-zemrel", "matka-zemrela",
-            "vek-matky", "vek-otce", "vysoky-vek")
+            "vek-matky", "vek-otce", "vysoky-vek", "snatek-po-diteti")
 POHROBEK_DNI = 280                    # dítě se může narodit až ~9 měsíců po smrti otce
 MATKA_VEK, OTEC_VEK = (15, 50), (15, 75)   # věk rodiče při narození dítěte, mimo rozsah = upozornění
 SNATEK_VEK = 15
@@ -173,11 +173,11 @@ def kontrola(P, SAME=None):
 
     out = []
 
-    def pridej(k, pravidlo, text, data, lide):
+    def pridej(k, pravidlo, text, data, lide, zaver=None):
         if pravidlo in overeno.get(k, ()):
             return
         mozna = any(d.approx for d in data) or any(P[x].get("st") in NEJISTE_STAVY for x in lide)
-        out.append(Varovani(k, pravidlo, text + (_NEJISTE if mozna else _JISTE), mozna, tuple(lide)))
+        out.append(Varovani(k, pravidlo, text + (zaver or (_NEJISTE if mozna else _JISTE)), mozna or bool(zaver), tuple(lide)))
 
     for k in sorted(osoby):
         n, u = P[k]["n"], ud[k]
@@ -196,6 +196,11 @@ def kontrola(P, SAME=None):
         if not b:
             continue
         syn, syna, narodil = ("syn", "syna", "narodil") if muz(k) else ("dcera", "dcery", "narodila")
+        otec, matka = rodic(2 * k), rodic(2 * k + 1)
+        svatba = otec and matka and snatek_paru(P, otec, matka, SAME)
+        if svatba and svatba.od > b.do:
+            pridej(k, "snatek-po-diteti", f"{n}: narození ({b.text}) je dřív než sňatek rodičů ({svatba.text}; {P[otec]['n']} a {P[matka]['n']})",
+                   (b, svatba), (k, otec, matka), " – možná se narodil%s před svatbou, nebo jeden z údajů nesedí." % ("" if muz(k) else "a"))
         for pozice, zena in ((2 * k, False), (2 * k + 1, True)):
             r = rodic(pozice)
             if not r:

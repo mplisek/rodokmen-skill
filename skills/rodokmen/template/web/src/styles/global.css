@@ -51,7 +51,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
    na široké stránce text nezalamuje v polovině – omezení .lead/.prose/.next-step tam neplatí */
 main.wide { max-width: none; }
 main.wide :is(.lead, .prose, .next-step) { max-width: none; }
-main.wide.sloupec > :is(h1, h2, p, details, .filtr, .denik-nastroje, .fmap-legend, .dlegend) { max-width: 1008px; margin-inline: auto; }
+main.wide.sloupec > :is(h1, h2, p, details, .filtr, .osa-nastroje, .denik-nastroje, .fmap-legend, .dlegend) { max-width: 1008px; margin-inline: auto; }
 /* přepínač zobrazení a pořadí */
 .prepinac button { font: inherit; font-size: 0.88rem; min-height: 2rem; padding: 0 0.8rem; border: 1px solid var(--ohraniceni-pole); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .prepinac button[aria-pressed='true'] { background: var(--hlavicka); border-color: var(--hlavicka); color: #fff; }
@@ -297,7 +297,8 @@ main.full ~ .pozn-btn { position: fixed; left: 16px; bottom: 16px; z-index: 1000
 .pozn-prehled .nowrap { white-space: nowrap; }
 .table-wrap { overflow-x: auto; }
 @media print {
-  .site-header, .preskocit, .pozn-btn, .pozn-dialog, .fmap, .fan-preview, .na-strance, .filtr, .razeni, main button { display: none !important; }
+  .site-header, .preskocit, .pozn-btn, .pozn-dialog, .fmap, .fan-preview, .na-strance, .filtr, .razeni, .osa-wrap, .osa-nastroje, main button { display: none !important; }
+  .jen-tisk { display: block !important; }
   .view-switch { display: none !important; }
   body { background: #fff; }
   .card, .rec { break-inside: avoid; }
@@ -309,17 +310,30 @@ main.full ~ .pozn-btn { position: fixed; left: 16px; bottom: 16px; z-index: 1000
 .osa-wrap svg { display: block; }
 .osa-axis { box-sizing: content-box; position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
 .osa-axis line { stroke: var(--muted); stroke-width: 1; }
-.osa-wrap text { font: 10px var(--sans); fill: var(--ink); }
+.osa-wrap text { font: 12px var(--sans); fill: var(--ink); }
 .osa-axis text { fill: var(--muted); }
 .osa-grid { stroke: var(--line); stroke-width: 0.6; }
 .osa-birth { stroke: var(--ink); stroke-opacity: 0.35; stroke-width: 1; }
+.osa-birth.odhad { stroke-dasharray: 2 3; }
 .osa-wed { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
 .osa-name { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .osa a:hover rect:not(.osa-hit) { stroke: var(--accent); stroke-width: 1.5; }
 .osa a:hover .osa-name { fill: var(--accent); }
-.osa-hit { fill: none; pointer-events: none; }
-.osa a:target .osa-hit { fill: rgba(255, 214, 0, 0.35); }
-.osa a:target .osa-name { font-weight: 700; }
+.osa-hit { fill: none; pointer-events: all; }
+.osa a.mimo { opacity: 0.2; }
+.osa a:is(:target, .ted) .osa-hit { fill: rgba(255, 214, 0, 0.35); }
+.osa a:is(:target, .ted) .osa-name { font-weight: 700; }
+.osa-nastroje { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.8rem 0; }
+.osa-nastroje :is(input, button) { font: inherit; min-height: 2.5rem; min-width: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--ohraniceni-pole); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.osa-nastroje input { flex: 1 1 14rem; max-width: 22rem; }
+.osa-nastroje button { cursor: pointer; }
+.osa-nastroje button:hover { background: var(--accent-soft); }
+.osa-nastroje [hidden] { display: none; }
+.osa-rody { display: flex; flex-wrap: wrap; gap: 0.4rem; flex-basis: 100%; }
+.osa-rody button { min-height: 2rem; border-radius: 999px; font-size: 0.88rem; }
+.osa-rody button[aria-pressed='true'] { background: var(--hlavicka); border-color: var(--hlavicka); color: #fff; }
+@media (max-width: 600px) { .osa-rody { flex-wrap: nowrap; overflow-x: auto; min-width: 0; padding-block: 3px; } .osa-rody button { flex: none; } }
+.jen-tisk { display: none; }
 .osa-warn { fill: var(--prob); font-weight: 700; font-size: 12px; }
 .osa-warnings li { margin: 0.3rem 0; }
 .osa-warnings li.maybe { color: var(--muted); }

@@ -12,13 +12,20 @@ odkazují na pull requesty v originálu (sarsonj/rodokmen-skill).
 
 ## Připravuje se
 
+### Nové
+
+- Časová osa: hledání osoby a zvýraznění rodu (tlačítka jsou zároveň legenda barev). Po návratu z osoby je osa tam, kde byla.
+- Časová osa: jméno je nad pruhem a větší, klepnout jde na celé jméno i pruh. Předek na víc místech je označený.
+- Osoby bez dat mají na ose roky, ze kterých jsou zmínky, a leží u svých potomků, ne na začátku osy.
+- Časová osa a `kontrola.py` mírně upozorní, když se dítě narodilo před sňatkem rodičů (`overeno`: `snatek-po-diteti`).
+
 ### Opravy
 
 - Časová osa: letopočty nahoře sedí na pruhy (dřív byly posunuté až o 8 let).
 - Časová osa ukazuje u obou rodičů stejný sňatek, ten, ze kterého dítě pochází; stačí ho mít ve faktech jednoho z nich.
 - Z více údajů o narození nebo úmrtí platí nejpřesnější, který neodporuje prvnímu. Totéž používá kontrola časové návaznosti.
 - Pořadí sňatku jde psát i římsky („× II. 18. 2. 1862“).
-- Časová osa se na mobilu neotvírá prázdná a kroužek sňatku leží vždy na pruhu.
+- Časová osa se na mobilu neotvírá prázdná a kroužek sňatku leží vždy na pruhu. Místo výřezu osy se tiskne jen věta, kde ji najít.
 
 ## 0.13.1-fork.9 – 1. 1. 2027
 

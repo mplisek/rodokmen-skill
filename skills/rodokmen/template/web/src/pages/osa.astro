@@ -2,14 +2,15 @@
 // Časová osa předků: pruh života každého předka na společné ose let a pod ní, co spolu časově nesedí.
 // Data i pravidla připravuje tools/export_web.py (tools/chronologie.py), tady se jen kreslí statické SVG.
 import Base from '../layouts/Base.astro';
-import { timeline, people, lineByK, href } from '../lib/data.js';
+import Rod from '../components/Rod.astro';
+import { timeline, people, lines, lineByK, href } from '../lib/data.js';
 
 const T = timeline ?? { from: 1900, to: new Date().getFullYear(), rows: [], warnings: [] };
-const PX = 4, RH = 18, PAD = 24;                        // px na rok, výška řádku, okraj vlevo (⚠)
+const PX = 4, RH = 26, PAD = 24;                        // px na rok, výška řádku (nahoře jméno, pod ním pruh), okraj vlevo (⚠)
 const x = (y) => PAD + (y - T.from) * PX;
 const W = Math.round(x(T.to) + 16);
 const H = T.rows.length * RH + 8;
-const cy = (i) => 4 + i * RH + RH / 2;
+const cy = (i) => 4 + i * RH + 19;                      // střed pruhu
 const idx = Object.fromEntries(T.rows.map((r, i) => [r.k, i]));
 const hi = (e) => e.to ?? e.from;
 const wide = (e) => e.from == null || e.to == null || e.to - e.from > 1.01;   // „asi“, „před“, „po“ (rok ještě ne)
@@ -54,28 +55,51 @@ function vek(e, b) {
 }
 
 const geos = T.rows.map(geo);
+const prvni = new Map();   // předek na víc místech: první řádek má kotvu, další jsou označené
+T.rows.forEach((r, i) => { if (!prvni.has(r.slug)) prvni.set(r.slug, i); });
+/** Začátek jména osoby bez dat: u narození dítěte, jinak podle nejbližšího potomka s daty (generace = 28 let). */
+function mistoBezDat(k) {
+  for (let d = 1, p = k >> 1; p >= 1; d++, p >>= 1) if (geos[idx[p]]) return x(Math.max(T.from, geos[idx[p]].s - 28 * (d - 1))) + 3;
+  return PAD;
+}
+const zminka = (r) => (r.years ? '' : !r.seen ? ' – bez dat' : r.seen[0] === r.seen[1] ? ` – zmínka ${r.seen[0]}` : ` – zmínky ${r.seen[0]}–${r.seen[1]}`);
 const rows = T.rows.map((r, i) => {
   const g = geos[i];
   const kidRow = r.k > 1 && idx[r.k >> 1] != null ? T.rows[idx[r.k >> 1]] : null;
-  const kid = kidRow ? geos[idx[r.k >> 1]] : null;
-  const lx = g ? x(g.s) + 3 : kid ? x(kid.s) + 3 : PAD;   // osoba bez dat: jméno u narození dítěte
+  const lx = g ? x(g.s) + 1 : mistoBezDat(r.k);
+  const znovu = prvni.get(r.slug) !== i;
+  const popisek = `${r.name}${r.years ? ` ${r.years}` : ''}${g ? '' : zminka(r)}${znovu ? ' (opakuje se)' : ''}`;
+  const konec = Math.max(lx + popisek.length * 6.6, g ? x(g.e) : 0);   // klikací plocha: jméno i pruh
   const tip = [`${r.name}${r.years ? ` (${r.years})` : ''}`, r.birth && `* ${r.birth.text}`,
     r.marriage && `× ${r.marriage.text}${vek(r.marriage, r.birth)}`,
     kidRow?.birth && `dítě ${kidRow.name} * ${kidRow.birth.text}${vek(kidRow.birth, r.birth)}`,
     r.death && `† ${r.death.text}${vek(r.death, r.birth)}`,
-    r.living && 'žije'].filter(Boolean).join('\n');
+    r.living && 'žije', znovu && 'v rodokmenu je na víc místech'].filter(Boolean).join('\n');
   const parents = [idx[2 * r.k], idx[2 * r.k + 1]];
-  const id = T.rows.findIndex((o) => o.slug === r.slug) === i ? r.slug : undefined;   // předek na víc místech: kotva u prvního
-  return { r, i, id, g, lx, tip, y: cy(i), c: color(r), op: r.uncertain ? 0.3 : 0.55, parents };
+  const id = znovu ? undefined : r.slug;
+  return { r, i, id, g, lx, konec, popisek, tip, y: cy(i), c: color(r), op: r.uncertain ? 0.3 : 0.55, parents };
 });
 const decades = [];
 for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
+const rody = Object.values(lines).filter((l) => T.rows.some((r) => r.line === l.k)).sort((a, b) => a.k - b.k);
 ---
 <Base title="Časová osa" wide="sloupec">
   <h1>Časová osa</h1>
   <p class="lead">Každý řádek je jeden předek: otec je nad dítětem, matka pod ním. Pruh vede od narození do úmrtí,
     kroužek značí sňatek a svislá čára narození dítěte – spojuje oba rodiče s pruhem dítěte. Vybledlý konec znamená,
-    že datum neznáme přesně, čárkovaný pruh žijícího. Klepnutím na pruh otevřete stránku osoby.</p>
+    že datum neznáme přesně, čárkovaný pruh žijícího, čárkovaná svislá čára odhad. Klepnutím na jméno nebo pruh otevřete stránku osoby.</p>
+  {T.rows.length > 1 && (
+    <form class="osa-nastroje" role="search" aria-label="Hledání na časové ose" autocomplete="off" data-pagefind-ignore>
+      <input type="search" placeholder="Najít na ose…" aria-label="Najít předka na časové ose" enterkeyhint="search" />
+      <button type="button" data-krok="-1" aria-label="Předchozí nález" hidden>‹</button>
+      <button type="submit" aria-label="Další nález" hidden>›</button>
+      <span class="osa-pocet small muted" aria-live="polite"></span>
+      {rody.length > 1 && <div class="osa-rody" role="group" aria-label="Zvýraznit rod">
+        {rody.map((l) => <button type="button" data-rod={l.k} aria-pressed="false"><Rod k={l.k} odkaz={false} /></button>)}
+      </div>}
+    </form>
+  )}
+  <p class="jen-tisk">Časová osa se netiskne, je větší než papír. Najdete ji na webu.</p>
   {T.rows.length ? (
     <div class="osa-wrap" data-pagefind-ignore>
       <svg class="osa-axis" width={W} height="22" viewBox={`0 0 ${W} 22`} aria-hidden="true">
@@ -95,17 +119,17 @@ for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
         </defs>
         {decades.map((y) => <line class="osa-grid" x1={x(y)} x2={x(y)} y1="0" y2={H} />)}
         {rows.filter((o) => o.g && o.parents.some((p) => p != null)).map(({ i, g, parents }) => (
-          <line class="osa-birth" x1={x(g.s)} x2={x(g.s)} y1={cy(parents[0] ?? i)} y2={cy(parents[1] ?? i)} />
+          <line class={T.rows[i].birth ? 'osa-birth' : 'osa-birth odhad'} x1={x(g.s)} x2={x(g.s)} y1={cy(parents[0] ?? i)} y2={cy(parents[1] ?? i)} />
         ))}
-        {rows.map(({ r, i, id, g, lx, tip, y, c }) => (
-          <a id={id} href={href.person(r.slug)}>
+        {rows.map(({ r, i, id, g, lx, konec, popisek, tip, y, c }) => (
+          <a id={id} href={href.person(r.slug)} data-rod={r.line} data-jmeno={`${r.name} ${r.years ?? ''}`}>
             <title>{tip}</title>
-            <rect class="osa-hit" x="0" y={y - RH / 2} width={W} height={RH} />
-            {g && <rect x={x(g.s)} y={y - 6} width={(g.e - g.s) * PX} height="12" rx="3" fill={`url(#og${i})`}
+            <rect class="osa-hit" x={lx - 3} y={y - 19} width={Math.min(konec, W) - lx + 3} height={RH} />
+            {g && <rect x={x(g.s)} y={y - 4} width={(g.e - g.s) * PX} height="8" rx="3" fill={`url(#og${i})`}
               stroke={r.living ? c : 'none'} stroke-dasharray={r.living ? '4 3' : undefined} />}
             {g && r.marriage && <circle class="osa-wed" cx={x(r.marriage.from != null && r.marriage.to != null
-              ? (r.marriage.from + r.marriage.to) / 2 : (r.marriage.from ?? r.marriage.to))} cy={y} r="3" />}
-            <text class="osa-name" x={lx} y={y + 3.5}>{r.name}{r.years ? ` ${r.years}` : ''}{g ? '' : ' – bez dat'}</text>
+              ? (r.marriage.from + r.marriage.to) / 2 : (r.marriage.from ?? r.marriage.to))} cy={y} r="3.5" />}
+            <text class="osa-name" x={lx} y={y - 7}>{popisek}</text>
             {r.warn && g && <text class="osa-warn" x={x(g.s) - 4} y={y + 4} text-anchor="end">⚠</text>}
           </a>
         ))}
@@ -133,23 +157,73 @@ for (let y = Math.ceil(T.from / 10) * 10; y <= T.to; y += 10) decades.push(y);
   )}
   <script>
     // odkaz ze stránky osoby (/osa/#<osoba>): její řádek doprostřed; prohlížeč sám by začátek pruhu nechal pod lištou s roky
+    const osa = document.querySelector<HTMLElement>('.osa-wrap');
+    const doprostred = (a: Element) => a.querySelector('.osa-name')!.scrollIntoView({ block: 'center', inline: 'center' });
     function ukaz() {
-      const radek = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.querySelector('.osa-name');
-      if (!radek) return;
-      radek.scrollIntoView({ block: 'center', inline: 'center' });
-      radek.closest('.osa-wrap')!.scrollIntoView({ block: 'start', inline: 'nearest' });   // i s lištou s roky, pod hlavičkou webu
+      const radek = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!osa || !radek?.querySelector('.osa-name')) return;
+      doprostred(radek);
+      osa.scrollIntoView({ block: 'start', inline: 'nearest' });   // i s lištou s roky, pod hlavičkou webu
     }
     // bez odkazu na osobu: osa začíná roky, kdy nahoře ještě nikdo nežil – posunout do stran tam, kde je v prvních řádcích nejvíc celých jmen
     function zacatek() {
-      const osa = document.querySelector<HTMLElement>('.osa-wrap');
       if (!osa || location.hash.length > 1 || osa.scrollLeft) return;
-      const jmena = [...osa.querySelectorAll<SVGTextElement>('.osa-name')].slice(0, Math.ceil(osa.clientHeight / 18))
+      const jmena = [...osa.querySelectorAll<SVGTextElement>('.osa-name')].slice(0, Math.ceil(osa.clientHeight / 26))
         .map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width]; });
       const vidno = (od: number) => jmena.filter(([a, b]) => a >= od && b <= od + osa.clientWidth).length;
       const mista = [0, ...jmena.map(([a]) => Math.max(0, a - 12)).sort((a, b) => a - b)];
       osa.scrollLeft = mista.reduce((nej, m) => (vidno(m) > vidno(nej) ? m : nej), 0);
     }
     addEventListener('hashchange', ukaz);
-    addEventListener('load', () => { ukaz(); zacatek(); });
+
+    // hledání a výběr rodu: nálezy zůstanou, ostatní zeslábnou; Enter a šipky chodí po nálezech
+    const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const form = document.querySelector<HTMLFormElement>('.osa-nastroje');
+    const radky = [...document.querySelectorAll<SVGAElement>('.osa a')].map((a) => ({ a, n: norm(a.dataset.jmeno ?? ''), rod: a.dataset.rod ?? '' }));
+    const pole = form?.querySelector('input'), rody = [...(form?.querySelectorAll<HTMLButtonElement>('[data-rod]') ?? [])];
+    let rod = '', nalezy: SVGAElement[] = [], ktery = -1;
+    const popis = () => {
+      const aktivni = Boolean(rod || pole!.value.trim());
+      form!.querySelector('.osa-pocet')!.textContent = !aktivni ? '' : !nalezy.length ? 'nenalezeno' : `${ktery + 1} z ${nalezy.length}`;
+      form!.querySelectorAll<HTMLButtonElement>('[data-krok], [type=submit]').forEach((b) => { b.hidden = !aktivni || nalezy.length < 2; });
+    };
+    const krok = (o: number) => {
+      if (!nalezy.length) return;
+      nalezy[ktery]?.classList.remove('ted');
+      ktery = (ktery + o + nalezy.length) % nalezy.length;
+      nalezy[ktery].classList.add('ted');
+      // jen uvnitř osy: stránka se při psaní nesmí pohnout
+      const b = nalezy[ktery].querySelector('.osa-name')!.getBoundingClientRect(), w = osa!.getBoundingClientRect();
+      osa!.scrollBy(b.left + b.width / 2 - w.left - w.width / 2, b.top - w.top - w.height / 3);
+      popis();
+    };
+    function hledej(skoc = true) {
+      const slova = norm(pole!.value).split(/\s+/).filter(Boolean), aktivni = Boolean(slova.length || rod);
+      nalezy = [];
+      for (const r of radky) {
+        const ano = aktivni && (!rod || r.rod === rod) && slova.every((s) => r.n.includes(s));
+        r.a.classList.toggle('mimo', aktivni && !ano);
+        r.a.classList.remove('ted');
+        if (ano) nalezy.push(r.a);
+      }
+      rody.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rod === rod)));
+      ktery = -1;
+      if (skoc && nalezy.length) krok(1); else { ktery = nalezy.length ? 0 : -1; popis(); }
+    }
+    pole?.addEventListener('input', () => hledej());
+    form?.addEventListener('submit', (e) => { e.preventDefault(); krok(1); });
+    form?.querySelector('[data-krok]')!.addEventListener('click', () => krok(-1));
+    rody.forEach((b) => b.addEventListener('click', () => { rod = rod === b.dataset.rod ? '' : b.dataset.rod!; hledej(); }));
+
+    // po návratu zpět je osa tam, kde byla, i s hledáním
+    addEventListener('pagehide', () => {
+      if (osa) history.replaceState({ ...history.state, osa: { x: osa.scrollLeft, y: osa.scrollTop, text: pole?.value ?? '', rod, ktery } }, '');
+    });
+    addEventListener('load', () => {
+      const z = history.state?.osa;
+      if (!osa || !z) { ukaz(); zacatek(); return; }
+      if (form && (z.text || z.rod)) { pole!.value = z.text; rod = z.rod; hledej(false); if (nalezy[z.ktery]) { ktery = z.ktery; nalezy[ktery].classList.add('ted'); popis(); } }
+      osa.scrollTo(z.x, z.y);
+    });
   </script>
 </Base>

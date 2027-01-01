@@ -79,7 +79,11 @@ pruzích, sňatek se liší u jediného páru (v zápisu chybí jméno nevěsty)
 se navrhovalo: výchozí osoba má kolem sebe na mobilu prázdno, osa se proto posune do stran tam, kde je v prvních řádcích nejvíc jmen.
 Po svislém posunu na mobilu je dál potřeba posouvat i do stran.
 
-Zbývá O07–O14 a zbytky N03, N05, N12, N15, N22.
+O07–O14 potom také. Jméno je nad pruhem (kroužek nezakrývá nikde), písmo 12 px, řádek 26 px, hledání, výběr rodu, návrat na místo.
+Ze 173 řádků bez dat má 146 roky zmínek, u levého okraje neleží nikdo. Tisk: osa je větší než papír, místo ní se tiskne věta (O13).
+Nové upozornění „sňatek po narození dítěte“ hlásí na datech projektu dva případy. Axe čistý na 1440 i 390 px.
+
+Zbývají zbytky N03, N05, N12, N15, N22.
 
 ## Jak se měřilo
 

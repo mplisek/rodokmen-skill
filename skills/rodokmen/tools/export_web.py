@@ -823,6 +823,15 @@ def placeholder(p):
     return chronologie.zastupna(p)
 
 
+_CISLA_ZAPISU = re.compile(r"\(\d+\)|\b(?:čp|č|sn|str|fol|id|kn|sign|matriky?)\.?\s*\d+", re.I)
+
+
+def roky_ve_faktech(fakta):
+    """[první, poslední] rok zmíněný ve faktech osoby bez narození, sňatku a úmrtí, nebo None. Číslo osoby, domu ani snímku rok není."""
+    roky = [int(r) for f in fakta for r in re.findall(r"(?<![\d/])1[3-9]\d\d(?!\d)", _CISLA_ZAPISU.sub(" ", str(f)))]
+    return [min(roky), max(roky)] if roky else None
+
+
 def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
     """Časová osa: řádky v pořadí otec – dítě – matka, události jako intervaly v desetinných letech, varování."""
     dnes = datetime.date.today()
@@ -858,6 +867,9 @@ def timeline_data(P, SAME, slugs, people, line_of, skryti=None):
                          living=chronologie.zije(p, u, dnes),
                          uncertain=p.get("st") in ("prob", "mh") or any(d and d.approx for d in u.values()),
                          warn=k in s_varovanim))
+        r = rows[-1]
+        if k not in skryti and not (r["birth"] or r["marriage"] or r["death"]):
+            r["seen"] = roky_ve_faktech(people[slugs[k]].get("facts") or [])
     roky = [x for r in rows for e in (r["birth"], r["marriage"], r["death"]) if e for x in (e["from"], e["to"]) if x is not None]
     return {"from": int(min(roky)) // 10 * 10 if roky else dnes.year - 100, "to": dnes.year, "rows": rows,
             "warnings": [dict(k=v.k, slug=slugs[v.k], rule=v.pravidlo, text=v.text, maybe=v.mozna,

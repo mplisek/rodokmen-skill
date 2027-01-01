@@ -145,6 +145,17 @@ def test_otec_zemrel_text():
     assert v[0].text == "Václav Novák zemřel 1887, syn Jan Novák se narodil 1890" + JISTE
 
 
+def test_snatek_rodicu_po_diteti():
+    P = {4: dict(n="Jan Novák", f=["* 28. 5. 1863"]), 8: dict(n="Petr Novák", f=["× 5. 9. 1864, Eva Malá (9)"]), 9: dict(n="Eva Malá", f=[])}
+    v = kontrola(P)
+    assert [(x.k, x.pravidlo, x.mozna, x.osoby) for x in v] == [(4, "snatek-po-diteti", True, (4, 8, 9))]
+    assert v[0].text.endswith("možná se narodil před svatbou, nebo jeden z údajů nesedí.")
+    P[4]["overeno"] = {"snatek-po-diteti": "legitimace v křtu"}
+    assert nalez(P) == []
+    P[4] = dict(n="Jan Novák", f=["* 1864"])                                 # stejný rok: nehlásí se
+    assert nalez(P) == []
+
+
 def test_pohrobek_jen_roky():
     assert nalez(rodina(otec=["† 1889"])) == []
 
